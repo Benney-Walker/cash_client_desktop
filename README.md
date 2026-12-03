@@ -13,6 +13,8 @@ disables is presentation only.
 ## Platforms
 
 Windows and macOS. Linux is not a target, and its runner has been removed.
+The first release is Windows only, packaged as an `.exe` installer with Inno Setup
+(CASH_CLIENT_DESKTOP.md §30).
 
 ## Running
 
@@ -40,6 +42,7 @@ Receipts print the credit union's name from
 | Theme | ✅ Indigo Aurora, identical to the mobile app; light, dark and follow-the-system |
 | Font | ✅ Inter bundled (Regular, Medium, SemiBold, Bold) |
 | Window | ✅ Opens maximised on Windows and macOS; minimum size 1280×720 |
+| App icon | ✅ Option A: the "CC" monogram on the Indigo Aurora tile, as in the sidebar. Windows `.ico` with 16–256 px frames (a bolder variant for 16 and 24 px); artwork and rebuild steps in `assets/icon/`. Shown as "Cash Client" in Task Manager and file Properties |
 | Sidebar shell | ✅ Collapsible left sidebar on the light gradient panel (D3), glass highlight on the selected item, state remembered between launches (can be turned off); every section is a placeholder |
 | Settings | ✅ One column of frosted glass cards over soft gradient glows (S3), each with a gradient icon tile: Account (name, role, staff ID, Sign out), Appearance (light/dark, remember sidebar state) and About (version, server). No Password card (reset is on the sign-in screen) |
 | Sign-in screen | ✅ Light A1 design: curved gradient panel with shield, form with checks and states, version footer. "Forgot password?" (R1) under the password field opens the backend's reset page (`/password-reset`, staff ID filled in) in the browser; new staff set their first password there |
@@ -218,6 +221,9 @@ test/                  mirrors lib/
 - **2026-11-24** Reports (Phase 10, R1): three reports, statements, audit
   log and trial balance; PDFs saved or printed. New `ReportApi`; macOS
   entitlement changed to read-write for files the user picks.
+- **2026-12-03** Windows release (Phase 11) started: app icon (option A)
+  in `assets/icon/` and `windows/runner/resources/app_icon.ico`; the
+  `.exe`'s Product name and File description set to "Cash Client".
 
 ## Known limitations
 
