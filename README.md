@@ -35,6 +35,42 @@ address.
 Receipts print the credit union's name from
 `--dart-define=CREDIT_UNION_NAME=…` (without it they say "Cash Client").
 
+
+## Windows installer
+
+The Windows installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) 6.5 or later, the same way as Eazy Manage. Two files in `installer/` do the work:
+- `cash_client.iss` is the installer script.
+- `build_installer.ps1` builds the app and the setup in one go.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -ApiBaseUrl "https://api.example.com"
+# options: -CreditUnionName "..."   -MapTileUrl "..." -MapAttribution "..."   -AllowHttp
+#          -OutputDir "D:\path\to\Setups"   -Iscc "<path>\ISCC.exe"   -SkipFlutterBuild
+```
+
+Ready-to-paste commands are in `commands.md`.
+
+The script:
+1. Reads the version from `pubspec.yaml`. `version: 1.0.0+1` becomes installer version `1.0.0`; Settings > About reads the same version from the installed app.
+2. Runs `flutter build windows --release` with `--dart-define=API_BASE_URL=...` (and the optional receipt name and map tiles). The address is fixed in the build, so each server gets its own build. It refuses an `http://` address unless `-AllowHttp` is given, for test builds only.
+3. Copies `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll` from `System32` next to `cash_client_desktop.exe`, so the app starts on PCs without the Visual C++ Redistributable. The build PC needs the x64 redistributable; Visual Studio installs it.
+4. Compiles the setup to `build/installer/CashClientSetup-<version>.exe`, or to `-OutputDir`.
+
+What the installer does:
+- Installs to `Program Files\Cash Client` for all users. On a PC where the user isn't an administrator, it offers "Install for me only".
+- Adds a Start menu shortcut and an optional desktop icon, with the app icon. Windows 10 or later, x64 only.
+- **Upgrades in place:** run a newer setup over the old one. It closes the running app, replaces the program files and keeps the appearance settings. `AppId` in the script ties versions together; **never change it.**
+- **Uninstall** removes the program files only. The appearance settings in `%APPDATA%` stay; nothing else is stored (sign-in tokens are memory-only).
+
+To release a new version:
+1. Bump `version:` in `pubspec.yaml`.
+2. Run the script with the right `-ApiBaseUrl`.
+3. Test the setup on a clean PC before sending it out.
+
+The setup isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC". Users click **More info > Run anyway**. Signing needs a code-signing certificate; see the `SignTool` lines in the script.
+
+Inno Setup asks commercial users to buy a licence (since 6.5.0).
+
 ## Status
 
 | Area | State |
@@ -42,6 +78,7 @@ Receipts print the credit union's name from
 | Theme | ✅ Indigo Aurora, identical to the mobile app; light, dark and follow-the-system |
 | Font | ✅ Inter bundled (Regular, Medium, SemiBold, Bold) |
 | Window | ✅ Opens maximised on Windows and macOS; minimum size 1280×720 |
+| Windows installer | ✅ Inno Setup script and build script in `installer/` (same pattern as Eazy Manage): version from `pubspec.yaml` (1.0.0), server address fixed per build, VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
 | App icon | ✅ Option A: the "CC" monogram on the Indigo Aurora tile, as in the sidebar. Windows `.ico` with 16–256 px frames (a bolder variant for 16 and 24 px); artwork and rebuild steps in `assets/icon/`. Shown as "Cash Client" in Task Manager and file Properties |
 | Sidebar shell | ✅ Collapsible left sidebar on the light gradient panel (D3), glass highlight on the selected item, state remembered between launches (can be turned off); every section is a placeholder |
 | Settings | ✅ One column of frosted glass cards over soft gradient glows (S3), each with a gradient icon tile: Account (name, role, staff ID, Sign out), Appearance (light/dark, remember sidebar state) and About (version, server). No Password card (reset is on the sign-in screen) |
@@ -224,6 +261,9 @@ test/                  mirrors lib/
 - **2026-12-03** Windows release (Phase 11) started: app icon (option A)
   in `assets/icon/` and `windows/runner/resources/app_icon.ico`; the
   `.exe`'s Product name and File description set to "Cash Client".
+- **2026-12-03** Windows installer: `installer/cash_client.iss` and
+  `installer/build_installer.ps1` (Inno Setup, version 1.0.0, server address
+  per build), `commands.md`; the `.exe`'s company set to "Bynex Labs".
 
 ## Known limitations
 

@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.bynexlabs" "\0"
+            VALUE "CompanyName", "Bynex Labs" "\0"
             VALUE "FileDescription", "Cash Client" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "cash_client_desktop" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.bynexlabs. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Bynex Labs. All rights reserved." "\0"
             VALUE "OriginalFilename", "cash_client_desktop.exe" "\0"
             VALUE "ProductName", "Cash Client" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
