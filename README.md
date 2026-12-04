@@ -26,15 +26,22 @@ flutter run -d windows   # or: -d macos
 flutter test
 ```
 
-The backend address is fixed per build, as in the mobile app:
-`--dart-define=API_BASE_URL=https://…` (for a local backend,
-`http://localhost:8080`). Settings > About shows the address (or "Not set
-for this build"). Without it, signing in says the build has no server
-address.
+**First-run setup (one app for many credit unions).** Each credit union has
+its own backend. A release build carries the company (Bynex Labs) backend's
+address and public key instead:
+`--dart-define=COMPANY_BACKEND_URL=https://…` and
+`--dart-define=CONFIG_PUBLIC_KEY=<publicKeyRawBase64>` (and `CONFIG_KEY_ID`
+if not `bynex-config-1`). On first launch the computer asks for the credit
+union's setup code, and the company backend answers with a signed config
+holding the credit union's name and backend. The app checks the signature
+with the shipped key at every start. Details: CASH_CLIENT_DESKTOP.md §31 and
+the project doc "New feature".
 
-Receipts print the credit union's name from
-`--dart-define=CREDIT_UNION_NAME=…` (without it they say "Cash Client").
+**Developer builds** skip setup with `--dart-define=API_BASE_URL=…` (for a
+local backend, `http://localhost:8080`) and
+`--dart-define=CREDIT_UNION_NAME=…`. Setup itself runs on Windows only.
 
+Settings > About shows the credit union and its server.
 
 ## Windows installer
 
@@ -43,16 +50,17 @@ The Windows installer is built with [Inno Setup](https://jrsoftware.org/isinfo.p
 - `build_installer.ps1` builds the app and the setup in one go.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -ApiBaseUrl "https://api.example.com"
-# options: -CreditUnionName "..."   -MapTileUrl "..." -MapAttribution "..."   -AllowHttp
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -CompanyBackendUrl "https://company.example.com" -ConfigPublicKey "<publicKeyRawBase64>"
+# options: -ConfigKeyId "..."   -MapTileUrl "..." -MapAttribution "..."   -AllowHttp
 #          -OutputDir "D:\path\to\Setups"   -Iscc "<path>\ISCC.exe"   -SkipFlutterBuild
+# developer build (skips setup): -ApiBaseUrl "http://..." -CreditUnionName "..." -AllowHttp
 ```
 
 Ready-to-paste commands are in `commands.md`.
 
 The script:
 1. Reads the version from `pubspec.yaml`. `version: 1.0.0+1` becomes installer version `1.0.0`; Settings > About reads the same version from the installed app.
-2. Runs `flutter build windows --release` with `--dart-define=API_BASE_URL=...` (and the optional receipt name and map tiles). The address is fixed in the build, so each server gets its own build. It refuses an `http://` address unless `-AllowHttp` is given, for test builds only.
+2. Runs `flutter build windows --release` with the company backend's address and public key (`-CompanyBackendUrl`, `-ConfigPublicKey`; optional `-ConfigKeyId` and map tiles). One installer serves every credit union: each computer gets its credit union at first-run setup. It refuses an `http://` address unless `-AllowHttp` is given, for test builds only, and a key that isn't the 32-byte raw Ed25519 key. `-ApiBaseUrl` (with `-CreditUnionName`) makes a developer build that skips setup instead.
 3. Copies `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll` from `System32` next to `cash_client_desktop.exe`, so the app starts on PCs without the Visual C++ Redistributable. The build PC needs the x64 redistributable; Visual Studio installs it.
 4. Compiles the setup to `build/installer/CashClientSetup-<version>.exe`, or to `-OutputDir`.
 
@@ -60,11 +68,12 @@ What the installer does:
 - Installs to `Program Files\Cash Client` for all users. On a PC where the user isn't an administrator, it offers "Install for me only".
 - Adds a Start menu shortcut and an optional desktop icon, with the app icon. Windows 10 or later, x64 only.
 - **Upgrades in place:** run a newer setup over the old one. It closes the running app, replaces the program files and keeps the appearance settings. `AppId` in the script ties versions together; **never change it.**
-- **Uninstall** removes the program files only. The appearance settings in `%APPDATA%` stay; nothing else is stored (sign-in tokens are memory-only).
+- Makes `%ProgramData%\Bynex Labs\Cash Client` writable for every Windows user: this computer's app ID and signed config live there, so setup is once per computer.
+- **Uninstall** removes the program files only. The appearance settings in `%APPDATA%` and this computer's setup stay (reinstalling and entering the same credit union's code gives a fresh config); sign-in tokens are memory-only.
 
 To release a new version:
 1. Bump `version:` in `pubspec.yaml`.
-2. Run the script with the right `-ApiBaseUrl`.
+2. Run the script with the company backend's address and public key.
 3. Test the setup on a clean PC before sending it out.
 
 The setup isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC". Users click **More info > Run anyway**. Signing needs a code-signing certificate; see the `SignTool` lines in the script.
@@ -78,7 +87,8 @@ Inno Setup asks commercial users to buy a licence (since 6.5.0).
 | Theme | ✅ Indigo Aurora, identical to the mobile app; light, dark and follow-the-system |
 | Font | ✅ Inter bundled (Regular, Medium, SemiBold, Bold) |
 | Window | ✅ Opens maximised on Windows and macOS; minimum size 1280×720 |
-| Windows installer | ✅ Inno Setup script and build script in `installer/` (same pattern as Eazy Manage): version from `pubspec.yaml` (1.0.0), server address fixed per build, VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
+| Windows installer | ✅ Inno Setup script and build script in `installer/` (same pattern as Eazy Manage): version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
+| First-run setup | ✅ Option U1: setup code, then which credit union this computer now belongs to; signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`; background status check at start (released → back to setup; updated config applied; offline keeps working). The sign-in panel, receipts and About show the credit union. Developer builds skip it with `API_BASE_URL` |
 | App icon | ✅ Option A: the "CC" monogram on the Indigo Aurora tile, as in the sidebar. Windows `.ico` with 16–256 px frames (a bolder variant for 16 and 24 px); artwork and rebuild steps in `assets/icon/`. Shown as "Cash Client" in Task Manager and file Properties |
 | Sidebar shell | ✅ Collapsible left sidebar on the light gradient panel (D3), glass highlight on the selected item, state remembered between launches (can be turned off); every section is a placeholder |
 | Settings | ✅ One column of frosted glass cards over soft gradient glows (S3), each with a gradient icon tile: Account (name, role, staff ID, Sign out), Appearance (light/dark, remember sidebar state) and About (version, server). No Password card (reset is on the sign-in screen) |
@@ -264,6 +274,12 @@ test/                  mirrors lib/
 - **2026-12-03** Windows installer: `installer/cash_client.iss` and
   `installer/build_installer.ps1` (Inno Setup, version 1.0.0, server address
   per build), `commands.md`; the `.exe`'s company set to "Bynex Labs".
+- **2026-12-04** One app for many credit unions (CASH_CLIENT_DESKTOP.md §31):
+  first-run setup against the company backend's provisioning API, signed
+  config verified with the shipped Ed25519 key (`cryptography`), machine-wide
+  storage, status check at start, `ProvisioningGate` and `AppServices` per
+  credit union backend; installer takes `-CompanyBackendUrl` and
+  `-ConfigPublicKey`.
 
 ## Known limitations
 
@@ -276,8 +292,8 @@ test/                  mirrors lib/
   `flutter pub get`, `flutter analyze` and `flutter test` locally;
   `pubspec.lock` will update to add `shared_preferences`,
   `package_info_plus`, `http`, `http_parser`, `file_selector`,
-  `desktop_drop`, `url_launcher`, `pdf`, `printing`, `flutter_map` and
-  `latlong2`.
+  `desktop_drop`, `url_launcher`, `pdf`, `printing`, `flutter_map`,
+  `latlong2` and `cryptography`.
 - Register member and Add staff need the backend's `claude/backend-progress`
   branch (branch list, add-staff without a password). Until
   the backend reads `idempotencyKey` on add-member, a retry after a lost

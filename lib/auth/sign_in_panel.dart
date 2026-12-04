@@ -9,8 +9,15 @@ import 'shield_illustration.dart';
 
 /// The left side of the sign-in screen: a light gradient panel whose right
 /// edge curves outward, with the app name and the shield illustration.
+/// Also the left side of first-run setup, with its own [subtitle].
 class SignInPanel extends StatelessWidget {
-  const SignInPanel({super.key});
+  const SignInPanel({super.key, this.subtitle = SignInPanel.defaultSubtitle});
+
+  static const String defaultSubtitle = 'For administrators and agents';
+
+  /// The line under "Cash Client": the credit union's name once this
+  /// computer is set up.
+  final String subtitle;
 
   /// How far the curve's ends sit inside the panel's width. The middle of
   /// the curve bulges back out to within a quarter of this from the edge.
@@ -45,7 +52,8 @@ class SignInPanel extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'For administrators and agents',
+                        subtitle,
+                        key: const Key('panel.subtitle'),
                         style: textTheme.bodyMedium?.copyWith(
                           color: gradients.panelTextSecondary,
                         ),

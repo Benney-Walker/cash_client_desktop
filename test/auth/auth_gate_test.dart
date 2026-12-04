@@ -68,13 +68,13 @@ void main() {
     expect(find.textContaining('$testBaseUrl/password-reset'), findsOneWidget);
   });
 
-  testWidgets('a build without a server address says so', (tester) async {
+  testWidgets('a computer without a server address says so', (tester) async {
     await pumpGate(tester, baseUrl: '');
 
     await tester.tap(link);
     await tester.pumpAndSettle();
 
     expect(opened, isEmpty);
-    expect(find.textContaining('no server address'), findsOneWidget);
+    expect(find.textContaining('no credit union server'), findsOneWidget);
   });
 }

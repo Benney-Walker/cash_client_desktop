@@ -2,13 +2,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../config/app_config.dart';
 
-/// What the About card shows: the installed version and the backend this
-/// build talks to.
+/// What the About card shows: the installed version, and the credit union
+/// and backend this computer is set up for.
 class AppInfo {
   const AppInfo({
     required this.version,
     required this.buildNumber,
     required this.apiBaseUrl,
+    this.creditUnionName = '',
   });
 
   /// Reads the version from the installed app, so it always matches the
@@ -34,6 +35,18 @@ class AppInfo {
   final String buildNumber;
   final String apiBaseUrl;
 
+  /// Empty until this computer is set up.
+  final String creditUnionName;
+
+  /// The same version, for the credit union in this computer's config.
+  AppInfo forCreditUnion({required String name, required String serverUrl}) =>
+      AppInfo(
+        version: version,
+        buildNumber: buildNumber,
+        apiBaseUrl: serverUrl,
+        creditUnionName: name,
+      );
+
   /// For example "1.0.0 (build 1)".
   String get versionLabel {
     if (version.isEmpty) return 'Unknown';
@@ -42,5 +55,5 @@ class AppInfo {
   }
 
   String get serverLabel =>
-      apiBaseUrl.isEmpty ? 'Not set for this build' : apiBaseUrl;
+      apiBaseUrl.isEmpty ? 'Not set up yet' : apiBaseUrl;
 }

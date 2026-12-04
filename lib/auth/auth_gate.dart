@@ -24,6 +24,7 @@ class AuthGate extends StatefulWidget {
     required this.sidebar,
     required this.appInfo,
     this.baseUrl = AppConfig.apiBaseUrl,
+    this.creditUnionName = '',
     this.openInBrowser = openUrlInBrowser,
   });
 
@@ -36,6 +37,10 @@ class AuthGate extends StatefulWidget {
 
   /// The server whose password reset page "Forgot password?" opens.
   final String baseUrl;
+
+  /// Shown on the sign-in screen and printed on receipts; empty before
+  /// this computer is set up (and in tests).
+  final String creditUnionName;
 
   /// Replaced in tests; the real one opens the default browser.
   final OpenInBrowser openInBrowser;
@@ -89,8 +94,8 @@ class _AuthGateState extends State<AuthGate> {
     try {
       uri = passwordResetUri(widget.baseUrl, staffId: staffId);
     } catch (_) {
-      return "Password reset can't be opened: this build has no server "
-          'address. It needs to be rebuilt with API_BASE_URL.';
+      return "Password reset can't be opened: this computer has no "
+          "credit union server. Contact Bynex Labs.";
     }
     final opened = await widget.openInBrowser(uri);
     return opened
@@ -108,6 +113,7 @@ class _AuthGateState extends State<AuthGate> {
         if (session == null) {
           return LoginScreen(
             appInfo: widget.appInfo,
+            creditUnionName: widget.creditUnionName,
             onSignIn: _signIn,
             onForgotPassword: _forgotPassword,
             notice: sessions.signInNotice,
@@ -124,6 +130,9 @@ class _AuthGateState extends State<AuthGate> {
           theme: widget.theme,
           sidebar: widget.sidebar,
           appInfo: widget.appInfo,
+          creditUnionName: widget.creditUnionName.isEmpty
+              ? AppConfig.creditUnionName
+              : widget.creditUnionName,
         );
       },
     );

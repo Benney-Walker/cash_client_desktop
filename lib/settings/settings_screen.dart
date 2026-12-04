@@ -249,6 +249,14 @@ class _AboutSection extends StatelessWidget {
           value: appInfo.versionLabel,
         ),
         const SizedBox(height: 8),
+        if (appInfo.creditUnionName.isNotEmpty) ...[
+          _AboutRow(
+            key: const Key('settings.creditUnion'),
+            label: 'Credit union',
+            value: appInfo.creditUnionName,
+          ),
+          const SizedBox(height: 8),
+        ],
         _AboutRow(
           key: const Key('settings.server'),
           label: 'Server',

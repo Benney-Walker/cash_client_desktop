@@ -35,6 +35,7 @@ class AppShell extends StatefulWidget {
     required this.theme,
     required this.sidebar,
     required this.appInfo,
+    this.creditUnionName = AppConfig.creditUnionName,
     this.showMapTiles = true,
   });
 
@@ -47,6 +48,9 @@ class AppShell extends StatefulWidget {
   final ThemeController theme;
   final SidebarController sidebar;
   final AppInfo appInfo;
+
+  /// Printed at the top of receipts.
+  final String creditUnionName;
 
   /// Off in tests, so the Collectors map downloads no tiles.
   final bool showMapTiles;
@@ -196,7 +200,7 @@ class _AppShellState extends State<AppShell> {
             api: widget.apis.transactions,
             memberApi: widget.apis.members,
             staffId: widget.session.staffId,
-            creditUnionName: AppConfig.creditUnionName,
+            creditUnionName: widget.creditUnionName,
           ),
         AppSection.submissions => SubmissionsPage(
             api: widget.apis.submissions,

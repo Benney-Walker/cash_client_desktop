@@ -1,7 +1,8 @@
 ; Cash Client - Windows installer (Inno Setup 6.5+)
 ;
 ; Build it with installer\build_installer.ps1, which runs `flutter build
-; windows --release` with the server address, copies the Visual C++ runtime
+; windows --release` with the company backend's address and public key
+; (one installer for every credit union), copies the Visual C++ runtime
 ; next to the exe and then compiles this script with the version from
 ; pubspec.yaml. See README.md -> "Windows installer".
 ;
@@ -33,7 +34,7 @@
 
 ; ---- Fail early instead of producing a broken installer --------------------
 #if !FileExists(BuildDir + "\" + MyAppExeName)
-#error The release build is missing. Run installer\build_installer.ps1 -ApiBaseUrl https://...
+#error The release build is missing. Run installer\build_installer.ps1 -CompanyBackendUrl https://... -ConfigPublicKey ...
 #endif
 #if !FileExists(BuildDir + "\vcruntime140_1.dll")
 #error The Visual C++ runtime DLLs are missing from the release folder. Run installer\build_installer.ps1 (it copies them from System32).
@@ -104,6 +105,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; are not here (they live in %APPDATA%), so nothing the user chose is touched.
 Type: filesandordirs; Name: "{app}\data"
 
+[Dirs]
+; Which credit union this computer belongs to (its app ID and signed config,
+; CASH_CLIENT_DESKTOP.md section 31) is kept once for the whole PC, so every
+; Windows user can read and update it. Kept on uninstall: reinstalling and
+; entering the same credit union's code gives a fresh config without Bynex
+; Labs having to release the computer.
+Name: "{commonappdata}\Bynex Labs\Cash Client"; Permissions: users-modify; Flags: uninsneveruninstall
+
 [Files]
 ; Everything flutter build produced: cash_client_desktop.exe,
 ; flutter_windows.dll, plugin DLLs (printing, file selector, drag and drop,
@@ -121,6 +130,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#DoubleAmp(MyAppName)}}"; Flags: nowait postinstall skipifsilent
 
 ; Uninstalling removes the program files only. The appearance settings in
-; %APPDATA% (light/dark choice, sidebar state) are kept, so a reinstall or
-; upgrade keeps them. Nothing else is stored: sign-in tokens live in memory
-; only and are never written to disk.
+; %APPDATA% (light/dark choice, sidebar state) and this computer's setup in
+; %ProgramData%\Bynex Labs\Cash Client are kept, so a reinstall or upgrade
+; keeps them. Sign-in tokens live in memory only and are never written to
+; disk.

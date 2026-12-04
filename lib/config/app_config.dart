@@ -4,17 +4,36 @@
 /// flutter run -d windows --dart-define=API_BASE_URL=http://localhost:8080
 /// ```
 ///
-/// The backend address is fixed per build and can't be changed in the app,
-/// so nobody at the computer can point it at another server (owner
-/// decision). Release builds must use an `https://` address. Settings shows
-/// the address so support can tell which server a build talks to.
+/// Nothing here can be changed in the app. A release build carries the
+/// company backend's address and public key; each computer then gets its
+/// credit union's backend from the signed config at first-run setup
+/// (CASH_CLIENT_DESKTOP.md section 31).
 abstract final class AppConfig {
+  /// A credit union backend for developers only. When set, the app skips
+  /// first-run setup and talks to this server directly (project doc "New
+  /// feature", Builds). Release builds leave it empty and get the address
+  /// from the signed config instead.
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// The credit union's name, printed at the top of receipts. Set with
-  /// `--dart-define=CREDIT_UNION_NAME=...`; without it receipts say
-  /// "Cash Client". (Asked of the backend in CASH_CLIENT_DESKTOP.md
-  /// section 21, so it can come from one place.)
+  /// The company (Bynex Labs) backend that sets up each computer and tells
+  /// it which credit union's backend to use.
+  static const companyBackendUrl =
+      String.fromEnvironment('COMPANY_BACKEND_URL');
+
+  /// The company's Ed25519 public key (the 32-byte raw key, base64), shipped
+  /// in the build so a fake server can't swap in its own key. Every config
+  /// is checked against it.
+  static const configPublicKey = String.fromEnvironment('CONFIG_PUBLIC_KEY');
+
+  /// The id of [configPublicKey]; a config signed with another key is
+  /// refused.
+  static const configKeyId = String.fromEnvironment(
+    'CONFIG_KEY_ID',
+    defaultValue: 'bynex-config-1',
+  );
+
+  /// The credit union's name for a developer build with [apiBaseUrl].
+  /// Release builds take the name from the signed config instead.
   static const creditUnionName = String.fromEnvironment(
     'CREDIT_UNION_NAME',
     defaultValue: 'Cash Client',
