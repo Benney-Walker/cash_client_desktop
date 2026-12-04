@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cryptography/cryptography.dart';
-
 import 'provisioning_exception.dart';
 import 'provisioning_failure.dart';
 
@@ -12,12 +10,9 @@ typedef ReadDeviceId = Future<String> Function();
 const String _cryptographyKey = r'HKLM\SOFTWARE\Microsoft\Cryptography';
 const String _machineGuidValue = 'MachineGuid';
 
-/// Mixed into the hash, so the ID sent is only meaningful to Cash Client.
-const String _deviceIdSalt = 'bynexlabs-cash-client:';
-
-/// This computer's ID: a SHA-256 of Windows' `MachineGuid`, so the company
-/// backend gets a stable ID without the raw Windows value. `MachineGuid`
-/// is set when Windows is installed and survives app reinstalls.
+/// This computer's ID: Windows' `MachineGuid`, sent as it is (owner
+/// decision, 4 December 2026). It's set when Windows is installed and
+/// survives app reinstalls.
 ///
 /// Throws [ProvisioningException] (`deviceUnavailable`) when it can't be
 /// read, including on macOS, where setup isn't supported (developer builds
@@ -49,7 +44,7 @@ Future<String> readWindowsDeviceId() async {
       detail: 'MachineGuid not found',
     );
   }
-  return hashDeviceId(guid);
+  return guid;
 }
 
 /// Pulls the value out of `reg query` output such as
@@ -67,10 +62,3 @@ String? machineGuidFromRegOutput(String output) {
   return null;
 }
 
-/// The lowercase hex SHA-256 of the salted, lowercased [machineGuid].
-Future<String> hashDeviceId(String machineGuid) async {
-  final hash = await Sha256().hash(
-    utf8.encode('$_deviceIdSalt${machineGuid.trim().toLowerCase()}'),
-  );
-  return hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-}

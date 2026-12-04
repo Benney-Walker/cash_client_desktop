@@ -9,7 +9,7 @@ class ConfigSigner {
 
   static const String keyId = 'bynex-config-1';
   static const String appId = '0f8fad5b-d9cb-469f-a165-70867728950e';
-  static const String deviceId = 'device-hash-1';
+  static const String deviceId = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
 
   static Future<ConfigSigner> create() async {
     final keyPair = await Ed25519().newKeyPair();
