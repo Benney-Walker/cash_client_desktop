@@ -1,5 +1,6 @@
 import 'package:cash_client_desktop/auth/auth_session.dart';
 import 'package:cash_client_desktop/common/gradient_switch.dart';
+import 'package:cash_client_desktop/settings/app_info.dart';
 import 'package:cash_client_desktop/settings/settings_screen.dart';
 import 'package:cash_client_desktop/settings/theme_controller.dart';
 import 'package:cash_client_desktop/shell/sidebar_controller.dart';
@@ -22,6 +23,7 @@ void main() {
     ThemeMode? saved,
     bool? rememberSidebar,
     AuthSession session = adminSession,
+    AppInfo appInfo = testAppInfo,
   }) async {
     // Tall enough that every card is on screen without scrolling.
     tester.view.physicalSize = const Size(1280, 1000);
@@ -45,7 +47,7 @@ void main() {
             onSignOut: () => signOuts++,
             theme: theme,
             sidebar: sidebar,
-            appInfo: testAppInfo,
+            appInfo: appInfo,
           ),
         ),
       ),
@@ -206,5 +208,38 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('About shows the credit union once the computer is set up',
+      (tester) async {
+    await pumpSettings(
+      tester,
+      appInfo: testAppInfo.forCreditUnion(
+        name: 'Tarkwa Credit Union',
+        serverUrl: 'https://api.tarkwacu.com',
+      ),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('settings.creditUnion')),
+        matching: find.text('Tarkwa Credit Union'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('settings.server')),
+        matching: find.text('https://api.tarkwacu.com'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('About leaves the credit union out before setup',
+      (tester) async {
+    await pumpSettings(tester);
+
+    expect(find.byKey(const Key('settings.creditUnion')), findsNothing);
   });
 }

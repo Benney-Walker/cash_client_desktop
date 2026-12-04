@@ -4,6 +4,7 @@ import '../api/apis.dart';
 import '../approvals/approvals_page.dart';
 import '../auth/auth_session.dart';
 import '../auth/profile_controller.dart';
+import '../branches/branches_page.dart';
 import '../common/brand_mark.dart';
 import '../common/gradient_backdrop.dart';
 import '../collectors/collectors_page.dart';
@@ -35,6 +36,7 @@ class AppShell extends StatefulWidget {
     required this.theme,
     required this.sidebar,
     required this.appInfo,
+    this.creditUnionName = AppConfig.creditUnionName,
     this.showMapTiles = true,
   });
 
@@ -47,6 +49,9 @@ class AppShell extends StatefulWidget {
   final ThemeController theme;
   final SidebarController sidebar;
   final AppInfo appInfo;
+
+  /// Printed at the top of receipts.
+  final String creditUnionName;
 
   /// Off in tests, so the Collectors map downloads no tiles.
   final bool showMapTiles;
@@ -119,6 +124,9 @@ class _AppShellState extends State<AppShell> {
               // Labels show beside the icons when expanded. Collapsed, the
               // rail is icons only and each icon has a tooltip instead.
               labelType: NavigationRailLabelType.none,
+              // Twelve sections are taller than the 720-pixel minimum window,
+              // so the list scrolls instead of overflowing.
+              scrollable: true,
               leading: _SidebarHeader(
                 expanded: expanded,
                 onToggle: widget.sidebar.toggle,
@@ -196,7 +204,7 @@ class _AppShellState extends State<AppShell> {
             api: widget.apis.transactions,
             memberApi: widget.apis.members,
             staffId: widget.session.staffId,
-            creditUnionName: AppConfig.creditUnionName,
+            creditUnionName: widget.creditUnionName,
           ),
         AppSection.submissions => SubmissionsPage(
             api: widget.apis.submissions,
@@ -208,6 +216,7 @@ class _AppShellState extends State<AppShell> {
             branchApi: widget.apis.branches,
             scopeBranch: _scopeBranch,
           ),
+        AppSection.branches => BranchesPage(api: widget.apis.branches),
         AppSection.settings => SettingsScreen(
             session: widget.session,
             branchName: _branchName,

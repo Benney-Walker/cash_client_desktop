@@ -1,11 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../api/api_call.dart';
+import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import 'branch.dart';
 
-/// Reads the branch list, for the branch pickers in Add staff and Register
-/// member. [client] should be the app's `AuthenticatedClient`.
+/// Reads the branch list (for the branch pickers and the Branches page) and
+/// adds branches. [client] should be the app's `AuthenticatedClient`.
 class BranchApi {
   BranchApi({
     required String baseUrl,
@@ -14,16 +18,17 @@ class BranchApi {
   })  : _baseUrl = baseUrl,
         _client = client;
 
-  /// The branch list endpoint doesn't exist on the backend yet. This is the
-  /// contract in CASH_CLIENT_DESKTOP.md section 16 (each branch's id and
-  /// name); change it here if the backend settles on another path.
+  /// Every branch's id and name (CASH_CLIENT_DESKTOP.md section 16).
   static const branchesPath = '/api/branch/v1/all';
+
+  /// Administrators add a branch here (CASH_CLIENT_DESKTOP.md section 32).
+  static const addBranchPath = '/api/admin/v1/branches';
 
   final String _baseUrl;
   final http.Client _client;
   final Duration timeout;
 
-  /// `GET /api/branch/v1/all` (proposed): every branch, sorted by name.
+  /// `GET /api/branch/v1/all`: every branch, sorted by name.
   Future<List<Branch>> fetchBranches() async {
     final response = await sendChecked(
       () => _client.get(
@@ -37,4 +42,39 @@ class BranchApi {
     return json.map(Branch.fromJson).whereType<Branch>().toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
+
+  /// `POST /api/admin/v1/branches` (Administrators; answers 201 with the
+  /// new branch's id and name). The backend trims both fields and refuses
+  /// a name another branch already has, whatever the case (409).
+  Future<Branch> addBranch({
+    required String name,
+    required String location,
+  }) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            apiUri(_baseUrl, addBranchPath),
+            headers: const {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({'name': name, 'location': location}),
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const ApiException(ApiFailure.network);
+    } on http.ClientException {
+      throw const ApiException(ApiFailure.network);
+    }
+    if (response.statusCode != createdStatus &&
+        response.statusCode != okStatus) {
+      throw ApiException.fromResponse(response.statusCode, response.body);
+    }
+    return Branch.fromJson(decodeJson(response.body)) ??
+        (throw unexpectedOk());
+  }
+
+  static const int createdStatus = 201;
+  static const int okStatus = 200;
 }

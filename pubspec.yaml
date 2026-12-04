@@ -46,6 +46,10 @@ dependencies:
   # 2026); see AppConfig.mapTileUrl.
   flutter_map: ^8.2.2
   latlong2: ^0.9.1
+  # Checks the Ed25519 signature on the config the company backend sends at
+  # setup (project doc "New feature", section 6). Pure Dart, so it runs on
+  # Windows and macOS without a plugin.
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

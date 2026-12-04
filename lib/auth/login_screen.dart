@@ -31,12 +31,18 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.appInfo,
+    this.creditUnionName = '',
     required this.onSignIn,
     this.onForgotPassword,
     this.notice,
   });
 
   final AppInfo appInfo;
+
+  /// Shown under the app name on the panel, so staff can see which credit
+  /// union this computer belongs to.
+  final String creditUnionName;
+
   final SignInHandler onSignIn;
 
   /// Shows the "Forgot password?" link when set.
@@ -114,7 +120,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 top: 0,
                 bottom: 0,
                 width: panelWidth,
-                child: const SignInPanel(),
+                child: SignInPanel(
+                  subtitle: widget.creditUnionName.isEmpty
+                      ? SignInPanel.defaultSubtitle
+                      : widget.creditUnionName,
+                ),
               ),
               Positioned(
                 left: panelWidth,

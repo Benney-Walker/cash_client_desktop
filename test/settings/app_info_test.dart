@@ -27,6 +27,17 @@ void main() {
 
   test('shows the server address, or says it is not set', () {
     expect(info().serverLabel, 'https://api.test.example');
-    expect(info(apiBaseUrl: '').serverLabel, 'Not set for this build');
+    expect(info(apiBaseUrl: '').serverLabel, 'Not set up yet');
+  });
+
+  test('takes the credit union and server from the config', () {
+    final configured = info(apiBaseUrl: '').forCreditUnion(
+      name: 'Tarkwa Credit Union',
+      serverUrl: 'https://api.tarkwacu.com',
+    );
+
+    expect(configured.creditUnionName, 'Tarkwa Credit Union');
+    expect(configured.serverLabel, 'https://api.tarkwacu.com');
+    expect(configured.versionLabel, '1.2.0 (build 7)');
   });
 }
