@@ -4,6 +4,7 @@ import '../api/apis.dart';
 import '../approvals/approvals_page.dart';
 import '../auth/auth_session.dart';
 import '../auth/profile_controller.dart';
+import '../branches/branches_page.dart';
 import '../common/brand_mark.dart';
 import '../common/gradient_backdrop.dart';
 import '../collectors/collectors_page.dart';
@@ -123,6 +124,9 @@ class _AppShellState extends State<AppShell> {
               // Labels show beside the icons when expanded. Collapsed, the
               // rail is icons only and each icon has a tooltip instead.
               labelType: NavigationRailLabelType.none,
+              // Twelve sections are taller than the 720-pixel minimum window,
+              // so the list scrolls instead of overflowing.
+              scrollable: true,
               leading: _SidebarHeader(
                 expanded: expanded,
                 onToggle: widget.sidebar.toggle,
@@ -212,6 +216,7 @@ class _AppShellState extends State<AppShell> {
             branchApi: widget.apis.branches,
             scopeBranch: _scopeBranch,
           ),
+        AppSection.branches => BranchesPage(api: widget.apis.branches),
         AppSection.settings => SettingsScreen(
             session: widget.session,
             branchName: _branchName,

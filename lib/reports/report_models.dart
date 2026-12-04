@@ -308,6 +308,8 @@ const auditActionLabels = <String, String>{
   'LOAN_APPLICATION_SUBMITTED': 'Loan applied for',
   'LOAN_APPROVED': 'Loan approved and paid out',
   'LOAN_REJECTED': 'Loan rejected',
+  'FIRST_ADMINISTRATOR_PROVISIONED': 'First administrator set up',
+  'BRANCH_CREATED': 'Branch added',
 };
 
 /// What an audit entry is about (`AuditTargetType`).
@@ -319,6 +321,7 @@ const auditTargetLabels = <String, String>{
   'LOAN_PRODUCT': 'Loan product',
   'LOAN_APPLICATION': 'Loan application',
   'REQUEST': 'Request',
+  'BRANCH': 'Branch',
 };
 
 /// One audit log entry (`AuditLogEntryResponse`).

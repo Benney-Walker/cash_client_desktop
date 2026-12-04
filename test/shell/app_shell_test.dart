@@ -20,9 +20,11 @@ void main() {
     bool? savedExpanded,
     AuthSession session = adminSession,
     ProfileController? profile,
+    Size windowSize = const Size(1280, 900),
   }) async {
-    // Roughly a small laptop screen, so the expanded sidebar and a page fit.
-    tester.view.physicalSize = const Size(1280, 720);
+    // A laptop screen tall enough for every sidebar item; the 720-pixel
+    // minimum window has its own test, where the sidebar scrolls.
+    tester.view.physicalSize = windowSize;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -124,6 +126,19 @@ void main() {
     expect(find.byKey(const Key('staff.add')), findsOneWidget);
   });
 
+  testWidgets('at the smallest window the sidebar scrolls to Settings',
+      (tester) async {
+    await pumpShell(tester, windowSize: const Size(1280, 720));
+
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('settings.themeMode')), findsOneWidget);
+  });
+
   testWidgets('settings opens the theme choice', (tester) async {
     await pumpShell(tester);
 
@@ -189,7 +204,8 @@ void main() {
         labels(tester),
         [for (final s in AppSection.visibleTo(StaffRole.agent)) s.label],
       );
-      expect(labels(tester), hasLength(AppSection.values.length - 1));
+      expect(labels(tester), isNot(contains('Branches')));
+      expect(labels(tester), hasLength(AppSection.values.length - 2));
 
       // Indexes follow the shorter list.
       await tester.tap(find.text('Staff'));
@@ -204,6 +220,15 @@ void main() {
       await tester.tap(find.text('Approvals'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page.approvals')), findsOneWidget);
+    });
+
+    testWidgets('administrators see Branches', (tester) async {
+      await pumpShell(tester);
+
+      expect(labels(tester), contains('Branches'));
+      await tester.tap(find.text('Branches'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('page.branches')), findsOneWidget);
     });
 
     Future<ProfileController> signedIn(List<String> roles) async {

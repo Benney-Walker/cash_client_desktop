@@ -88,6 +88,7 @@ Inno Setup asks commercial users to buy a licence (since 6.5.0).
 | Font | ✅ Inter bundled (Regular, Medium, SemiBold, Bold) |
 | Window | ✅ Opens maximised on Windows and macOS; minimum size 1280×720 |
 | Windows installer | ✅ Inno Setup script and build script in `installer/` (same pattern as Eazy Manage): version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
+| Branches | ✅ Option B1: Administrators only; every branch by name, Add branch (name and location, checked before sending; refusals shown as the backend words them). Needs the backend's `claude/first-admin-provisioning` (PR #17) |
 | First-run setup | ✅ Option U1: setup code, then which credit union this computer now belongs to; signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`; background status check at start (released → back to setup; updated config applied; offline keeps working). The sign-in panel, receipts and About show the credit union. Developer builds skip it with `API_BASE_URL` |
 | App icon | ✅ Option A: the "CC" monogram on the Indigo Aurora tile, as in the sidebar. Windows `.ico` with 16–256 px frames (a bolder variant for 16 and 24 px); artwork and rebuild steps in `assets/icon/`. Shown as "Cash Client" in Task Manager and file Properties |
 | Sidebar shell | ✅ Collapsible left sidebar on the light gradient panel (D3), glass highlight on the selected item, state remembered between launches (can be turned off); every section is a placeholder |
@@ -280,6 +281,10 @@ test/                  mirrors lib/
   storage, status check at start, `ProvisioningGate` and `AppServices` per
   credit union backend; installer takes `-CompanyBackendUrl` and
   `-ConfigPublicKey`.
+- **2026-12-04** Branches section (CASH_CLIENT_DESKTOP.md §32): list and
+  Add branch for Administrators against `POST /api/admin/v1/branches`;
+  audit labels for branch and first-administrator entries; the sidebar
+  scrolls at the smallest window.
 
 ## Known limitations
 

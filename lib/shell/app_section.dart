@@ -28,6 +28,12 @@ enum AppSection {
   loans('Loans', Icons.request_quote_outlined, Icons.request_quote),
   reports('Reports', Icons.insert_chart_outlined, Icons.insert_chart),
   staff('Staff', Icons.groups_outlined, Icons.groups),
+  branches(
+    'Branches',
+    Icons.store_outlined,
+    Icons.store,
+    administratorsOnly: true,
+  ),
   settings('Settings', Icons.settings_outlined, Icons.settings);
 
   const AppSection(
