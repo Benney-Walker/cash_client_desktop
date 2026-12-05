@@ -15,10 +15,12 @@ import 'provisioning_phase.dart';
 import 'provisioning_store.dart';
 import 'registration_ticket.dart';
 import 'status_check.dart';
+import 'status_check_outcome.dart';
+import 'status_check_trigger.dart';
 
-/// Decides whether this computer needs first-run setup, runs it, and keeps
-/// the verified config the rest of the app uses (project doc "New feature",
-/// section 8).
+/// Decides whether this computer needs first-run setup, runs it, keeps the
+/// verified config the rest of the app uses, and acts on the status checks
+/// (Company Backend doc, Part 3.9).
 class ProvisioningController extends ChangeNotifier {
   ProvisioningController({
     required ProvisioningApi api,
@@ -42,6 +44,10 @@ class ProvisioningController extends ChangeNotifier {
       "This computer's setup couldn't be confirmed, so it has to be set up "
       'again. Enter your setup code.';
 
+  /// A foreground check this soon after the last one that reached the
+  /// server is skipped (Part 3.6).
+  static const Duration foregroundQuietPeriod = Duration(minutes: 5);
+
   final ProvisioningApi _api;
   final ProvisioningStore _store;
   final ConfigVerifier? _verifier;
@@ -56,11 +62,14 @@ class ProvisioningController extends ChangeNotifier {
   String? _appId;
   String? _deviceId;
   RegistrationTicket? _ticket;
-  Future<void>? _statusCheck;
+  Future<StatusCheckOutcome>? _checkInFlight;
+  Future<StatusCheckOutcome>? _startCheck;
+  DateTime? _lastReachedAt;
+  DateTime? _lastCheckedAt;
 
   ProvisioningPhase get phase => _phase;
 
-  /// The verified config while [phase] is `ready`.
+  /// The verified config while [phase] is `ready` or `suspended`.
   CreditUnionConfig? get config => _config;
 
   /// Why [phase] is `failed`.
@@ -69,12 +78,16 @@ class ProvisioningController extends ChangeNotifier {
   /// Shown on the setup screen after a release or a refused config.
   String? get setupNotice => _setupNotice;
 
-  /// The background status check started by [start], for tests.
-  @visibleForTesting
-  Future<void>? get statusCheck => _statusCheck;
+  /// When the last status check finished, whatever its result; the
+  /// 30-minute timer counts from here.
+  DateTime? get lastCheckedAt => _lastCheckedAt;
 
-  /// Reads the stored setup. Starts the background status check when there
-  /// is a valid config; never waits for it.
+  /// The status check started by [start], for tests.
+  @visibleForTesting
+  Future<StatusCheckOutcome>? get statusCheck => _startCheck;
+
+  /// Reads the stored setup. Starts the first status check when there is a
+  /// valid config; never waits for it.
   Future<void> start() async {
     final developerConfig = _developerConfig;
     if (developerConfig != null) {
@@ -105,7 +118,7 @@ class ProvisioningController extends ChangeNotifier {
       return;
     }
     _becomeReady(config);
-    _statusCheck = _checkStatus(config);
+    _startCheck = checkStatus(StatusCheckTrigger.start);
   }
 
   /// Sends [setupCode] and returns the verified config, which is already
@@ -134,6 +147,100 @@ class ProvisioningController extends ChangeNotifier {
     _becomeReady(config);
   }
 
+  /// The credit union's own backend answered `403 SERVICE_SUSPENDED`
+  /// (Part 3.7): the instant path, which also works when the company
+  /// backend can't be reached.
+  void markSuspended() {
+    if (_phase != ProvisioningPhase.ready) {
+      return;
+    }
+    _phase = ProvisioningPhase.suspended;
+    notifyListeners();
+  }
+
+  /// "Try again" on the suspended screen.
+  Future<StatusCheckOutcome> retryAfterSuspension() async {
+    final developerConfig = _developerConfig;
+    if (developerConfig != null) {
+      // No company backend to ask: go back to sign-in, where the credit
+      // union's backend answers again if it's still suspended.
+      _becomeReady(developerConfig);
+      return StatusCheckOutcome.active;
+    }
+    return checkStatus(StatusCheckTrigger.retry);
+  }
+
+  /// Asks the company backend about this computer (Part 3.4). One check
+  /// runs at a time; a second request while one runs gets its result.
+  /// Never throws: a failure leaves everything as it was.
+  Future<StatusCheckOutcome> checkStatus(StatusCheckTrigger trigger) {
+    final running = _checkInFlight;
+    if (running != null) {
+      return running;
+    }
+    if (!_canCheck(trigger)) {
+      return Future.value(StatusCheckOutcome.skipped);
+    }
+    final check = _runCheck(_config!).whenComplete(() {
+      _checkInFlight = null;
+      _lastCheckedAt = _now();
+    });
+    _checkInFlight = check;
+    return check;
+  }
+
+  bool _canCheck(StatusCheckTrigger trigger) {
+    final hasConfig = _phase == ProvisioningPhase.ready ||
+        _phase == ProvisioningPhase.suspended;
+    if (_developerConfig != null || !hasConfig || _config == null) {
+      return false;
+    }
+    final lastReached = _lastReachedAt;
+    final tooSoon = lastReached != null &&
+        _now().difference(lastReached) < foregroundQuietPeriod;
+    return !(trigger == StatusCheckTrigger.foreground && tooSoon);
+  }
+
+  Future<StatusCheckOutcome> _runCheck(CreditUnionConfig config) async {
+    final StatusCheck result;
+    try {
+      result = await _api.status(config.signedConfig);
+    } on ProvisioningException catch (error) {
+      if (error.failure == ProvisioningFailure.invalidConfig) {
+        _lastReachedAt = _now();
+        await _returnToSetup(invalidConfigNotice);
+        return StatusCheckOutcome.backToSetup;
+      }
+      return StatusCheckOutcome.unreachable;
+    }
+    _lastReachedAt = _now();
+    switch (result.status) {
+      case DeviceStatus.released:
+        await _returnToSetup(releasedNotice);
+        return StatusCheckOutcome.backToSetup;
+      case DeviceStatus.suspended:
+        _becomeSuspended();
+        return StatusCheckOutcome.suspended;
+      case DeviceStatus.active:
+        await _applyActive(result.updatedConfig);
+        return StatusCheckOutcome.active;
+    }
+  }
+
+  /// Back to sign-in if the computer was suspended, with the newer config
+  /// when one came and verifies; otherwise the old one stays.
+  Future<void> _applyActive(String? updatedSigned) async {
+    final updated =
+        updatedSigned == null ? null : await _verifyOrNull(updatedSigned);
+    if (updated != null && await _tryStore(updatedSigned!)) {
+      _config = updated;
+    }
+    final current = _config;
+    if (current != null) {
+      _becomeReady(current);
+    }
+  }
+
   Future<String> _activateWithRetries(
     String setupCode,
     String appId,
@@ -147,14 +254,14 @@ class ProvisioningController extends ChangeNotifier {
         rethrow;
       }
       // The token ran out or was refused: register again silently and try
-      // once more (spec section 3).
+      // once more (Part 3.3).
       _ticket = null;
       ticket = await _usableTicket(appId, deviceId);
       return _activateOnceMore(ticket.token, setupCode);
     }
   }
 
-  /// A plain 409 means two activations met at the same moment; the spec
+  /// A plain 409 means two activations met at the same moment; Part 3.3
   /// says to retry once.
   Future<String> _activateOnceMore(String token, String setupCode) async {
     try {
@@ -187,44 +294,6 @@ class ProvisioningController extends ChangeNotifier {
     return ticket;
   }
 
-  /// Spec section 4. A network or server failure changes nothing: the
-  /// stored, verified config keeps the credit union's staff working.
-  Future<void> _checkStatus(CreditUnionConfig config) async {
-    final StatusCheck result;
-    try {
-      result = await _api.status(config.signedConfig);
-    } on ProvisioningException catch (error) {
-      if (error.failure == ProvisioningFailure.invalidConfig) {
-        await _returnToSetup(invalidConfigNotice);
-      }
-      return;
-    }
-    if (result.status == DeviceStatus.released) {
-      await _returnToSetup(releasedNotice);
-      return;
-    }
-    final updated = result.updatedConfig;
-    if (updated != null) {
-      await _applyUpdatedConfig(updated);
-    }
-  }
-
-  /// A newer config is used only if it verifies; otherwise the old one
-  /// stays.
-  Future<void> _applyUpdatedConfig(String signed) async {
-    final config = await _verifyOrNull(signed);
-    if (config == null || _phase != ProvisioningPhase.ready) {
-      return;
-    }
-    try {
-      await _store.writeConfig(signed);
-    } on Exception {
-      return;
-    }
-    _config = config;
-    notifyListeners();
-  }
-
   Future<void> _returnToSetup(String notice) async {
     await _forgetConfig();
     _config = null;
@@ -235,8 +304,19 @@ class ProvisioningController extends ChangeNotifier {
   }
 
   void _becomeReady(CreditUnionConfig config) {
+    final changed = _phase != ProvisioningPhase.ready || _config != config;
     _config = config;
     _phase = ProvisioningPhase.ready;
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  void _becomeSuspended() {
+    if (_phase == ProvisioningPhase.suspended) {
+      return;
+    }
+    _phase = ProvisioningPhase.suspended;
     notifyListeners();
   }
 
@@ -293,6 +373,17 @@ class ProvisioningController extends ChangeNotifier {
         ProvisioningFailure.deviceUnavailable,
         detail: 'could not save the config: $error',
       );
+    }
+  }
+
+  /// An updated config that can't be saved isn't used, so the stored and
+  /// in-memory configs never disagree.
+  Future<bool> _tryStore(String signed) async {
+    try {
+      await _store.writeConfig(signed);
+      return true;
+    } on Exception {
+      return false;
     }
   }
 

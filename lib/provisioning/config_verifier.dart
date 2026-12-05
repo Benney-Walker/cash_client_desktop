@@ -9,8 +9,8 @@ import 'provisioning_exception.dart';
 import 'provisioning_failure.dart';
 
 /// Checks a signed config (a compact JWS signed with Ed25519) before the app
-/// stores or uses it, and again at every start (project doc "New feature",
-/// section 6). The backend URL inside is where staff type their passwords,
+/// stores or uses it, and again at every start (Company Backend doc,
+/// Part 3.5). The backend URL inside is where staff type their passwords,
 /// so a config that fails any check is never used.
 class ConfigVerifier {
   ConfigVerifier({

@@ -1,6 +1,6 @@
 /// Why setup or the status check failed, in terms the setup screen can act
-/// on. The first five match the company backend's `code` values (project
-/// doc "New feature", sections 3, 4 and 7).
+/// on. The first five match the company backend's `code` values (Company
+/// Backend doc, Part 3.3, 3.4 and 3.8).
 enum ProvisioningFailure {
   /// 400 `INVALID_SETUP_CODE`: no credit union has this code.
   invalidSetupCode,

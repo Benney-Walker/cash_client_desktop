@@ -13,7 +13,7 @@ import 'registration_ticket.dart';
 import 'status_check.dart';
 
 /// Calls to the company (Bynex Labs) backend that set this computer up
-/// (project doc "New feature", "Company backend API spec for the apps").
+/// (Company Backend doc, Part 3).
 /// They're made before anyone signs in, so no token is sent.
 class ProvisioningApi {
   ProvisioningApi({
@@ -85,12 +85,14 @@ class ProvisioningApi {
     return config;
   }
 
-  /// At every start: is this computer still tied to its credit union?
+  /// Is this computer still tied to its credit union, and is the credit
+  /// union active? Run on the schedule in Part 3.6.
   Future<StatusCheck> status(String signedConfig) async {
     final body = await _post(statusPath, {'config': signedConfig});
     final status = switch (body['status']) {
       'ACTIVE' => DeviceStatus.active,
       'RELEASED' => DeviceStatus.released,
+      'SUSPENDED' => DeviceStatus.suspended,
       _ => throw const ProvisioningException(
           ProvisioningFailure.unexpected,
           detail: 'status answered with an unknown status',
