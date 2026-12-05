@@ -7,12 +7,18 @@ import '../shell/sidebar_controller.dart';
 import 'provisioning_controller.dart';
 import 'provisioning_gate_state.dart';
 
-/// Builds the services for a credit union backend. Replaced in tests.
-typedef ConnectServices = AppServices Function(String backendBaseUrl);
+/// Builds the services for a credit union backend; [onServiceSuspended]
+/// runs when that backend answers `403 SERVICE_SUSPENDED`. Replaced in
+/// tests.
+typedef ConnectServices = AppServices Function(
+  String backendBaseUrl,
+  VoidCallback onServiceSuspended,
+);
 
 /// Shows first-run setup until this computer has a verified config, then
 /// the credit union's app; goes back to setup if Bynex Labs releases the
-/// computer (CASH_CLIENT_DESKTOP.md section 31).
+/// computer, and to the suspended screen while its credit union is
+/// suspended (CASH_CLIENT_DESKTOP.md sections 31 and 33).
 class ProvisioningGate extends StatefulWidget {
   const ProvisioningGate({
     super.key,

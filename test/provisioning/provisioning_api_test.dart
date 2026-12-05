@@ -130,6 +130,11 @@ void main() {
         .status('x');
     expect(released.status, DeviceStatus.released);
 
+    final suspended = await api((_) async =>
+            json(200, {'status': 'SUSPENDED', 'updatedConfig': null}))
+        .status('x');
+    expect(suspended.status, DeviceStatus.suspended);
+
     await expectLater(
       api((_) async => error(401, 'INVALID_CONFIG')).status('x'),
       fails(ProvisioningFailure.invalidConfig),

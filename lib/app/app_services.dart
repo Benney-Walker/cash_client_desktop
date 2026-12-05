@@ -7,6 +7,7 @@ import '../auth/auth_api.dart';
 import '../auth/inactivity_lock.dart';
 import '../auth/profile_controller.dart';
 import '../auth/session_manager.dart';
+import '../provisioning/suspension_watching_client.dart';
 
 /// Everything that talks to one credit union's backend: the session, the
 /// authenticated client, the APIs, the staff profile and the inactivity
@@ -20,13 +21,24 @@ class AppServices {
     this.profile,
   });
 
-  /// Connects to [baseUrl], the credit union's backend.
-  factory AppServices.connect(String baseUrl) {
+  /// Connects to [baseUrl], the credit union's backend. [onServiceSuspended]
+  /// runs when any answer from it, sign-in included, is
+  /// `403 SERVICE_SUSPENDED` (Company Backend doc, Part 3.7).
+  factory AppServices.connect(
+    String baseUrl,
+    VoidCallback onServiceSuspended,
+  ) {
+    final transport = SuspensionWatchingClient(
+      http.Client(),
+      onSuspended: onServiceSuspended,
+    );
     // No stored session to restore: staff sign in each time the app opens.
-    final sessions = SessionManager(api: AuthApi(baseUrl: baseUrl));
+    final sessions = SessionManager(
+      api: AuthApi(baseUrl: baseUrl, client: transport),
+    );
     // Every call to a protected endpoint goes through this client, which
     // adds the access token and refreshes it when it expires.
-    final client = AuthenticatedClient(http.Client(), sessions);
+    final client = AuthenticatedClient(transport, sessions);
     final apis = Apis.connect(baseUrl: baseUrl, client: client);
     // The signed-in staff member's own profile (branch, current roles); a
     // 403 anywhere makes it check whether their roles changed.

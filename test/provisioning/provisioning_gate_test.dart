@@ -4,6 +4,7 @@ import 'package:cash_client_desktop/auth/session_manager.dart';
 import 'package:cash_client_desktop/provisioning/config_verifier.dart';
 import 'package:cash_client_desktop/provisioning/provisioning_controller.dart';
 import 'package:cash_client_desktop/provisioning/provisioning_gate.dart';
+import 'package:cash_client_desktop/provisioning/suspended_screen_state.dart';
 import 'package:cash_client_desktop/settings/theme_controller.dart';
 import 'package:cash_client_desktop/shell/sidebar_controller.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ void main() {
   late FakeCompanyBackend backend;
   late MemoryProvisioningStore store;
   late List<String> connectedTo;
+  late VoidCallback reportSuspended;
 
   setUp(() async {
     signer = await ConfigSigner.create();
@@ -53,8 +55,9 @@ void main() {
       theme: theme,
       sidebar: sidebar,
       appInfo: testAppInfo,
-      connect: (url) {
+      connect: (url, onServiceSuspended) {
         connectedTo.add(url);
+        reportSuspended = onServiceSuspended;
         return AppServices(
           sessions: SessionManager(api: fakeAuthApi(200, loginBody())),
           apis: fakeApis(),
@@ -170,5 +173,81 @@ void main() {
     expect(find.byKey(const Key('setup.screen')), findsOneWidget);
     expect(find.byKey(const Key('setup.notice')), findsOneWidget);
     expect(find.text(ProvisioningController.releasedNotice), findsOneWidget);
+  });
+
+  testWidgets('a suspension found at start shows the suspended screen',
+      (tester) async {
+    store.config = await signer.sign();
+    backend.statusAnswer =
+        FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+
+    final provisioning = await pumpGate(tester);
+    await tester.runAsync(() async => provisioning.statusCheck);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('suspended.screen')), findsOneWidget);
+    expect(find.text('Access suspended'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('panel.subtitle'))).data,
+      'Tarkwa Credit Union',
+    );
+    expect(store.config, isNotNull);
+    expect(find.byKey(const Key('setup.screen')), findsNothing);
+  });
+
+  testWidgets('Try again returns to sign-in once the credit union is active',
+      (tester) async {
+    store.config = await signer.sign();
+    backend.statusAnswer =
+        FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+    final provisioning = await pumpGate(tester);
+    await tester.runAsync(() async => provisioning.statusCheck);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('suspended.tryAgain')));
+    await settleAsync(tester);
+    expect(
+      find.text(SuspendedScreenState.stillSuspendedNotice),
+      findsOneWidget,
+    );
+
+    backend.statusAnswer =
+        FakeCompanyBackend.ok({'status': 'ACTIVE', 'updatedConfig': null});
+    await tester.tap(find.byKey(const Key('suspended.tryAgain')));
+    await settleAsync(tester);
+
+    expect(find.byKey(const Key('suspended.screen')), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(connectedTo, hasLength(2));
+  });
+
+  testWidgets('Try again without a connection says so and stays',
+      (tester) async {
+    store.config = await signer.sign();
+    backend.statusAnswer =
+        FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+    final provisioning = await pumpGate(tester);
+    await tester.runAsync(() async => provisioning.statusCheck);
+    await tester.pumpAndSettle();
+
+    backend.statusAnswer = null;
+    await tester.tap(find.byKey(const Key('suspended.tryAgain')));
+    await settleAsync(tester);
+
+    expect(find.text(SuspendedScreenState.unreachableNotice), findsOneWidget);
+    expect(find.byKey(const Key('suspended.screen')), findsOneWidget);
+  });
+
+  testWidgets('SERVICE_SUSPENDED from the credit union signs out at once',
+      (tester) async {
+    store.config = await signer.sign();
+    await pumpGate(tester);
+    expect(find.text('Welcome back'), findsOneWidget);
+
+    reportSuspended();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('suspended.screen')), findsOneWidget);
+    expect(store.config, isNotNull);
   });
 }

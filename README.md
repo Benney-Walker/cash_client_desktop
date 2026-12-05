@@ -35,7 +35,7 @@ if not `bynex-config-1`). On first launch the computer asks for the credit
 union's setup code, and the company backend answers with a signed config
 holding the credit union's name and backend. The app checks the signature
 with the shipped key at every start. Details: CASH_CLIENT_DESKTOP.md §31 and
-the project doc "New feature".
+§33 and the project's Company Backend doc (Part 3).
 
 **Developer builds** skip setup with `--dart-define=API_BASE_URL=…` (for a
 local backend, `http://localhost:8080`) and
@@ -88,6 +88,7 @@ Inno Setup asks commercial users to buy a licence (since 6.5.0).
 | Font | ✅ Inter bundled (Regular, Medium, SemiBold, Bold) |
 | Window | ✅ Opens maximised on Windows and macOS; minimum size 1280×720 |
 | Windows installer | ✅ Inno Setup script and build script in `installer/` (same pattern as Eazy Manage): version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
+| Suspension | ✅ Option X1: when Bynex Labs suspends the credit union (status check `SUSPENDED` or any `403 SERVICE_SUSPENDED`), staff are signed out and a suspended screen with Try again is shown; the setup is kept. Status checks at start, when the window comes back, after sleep and every 30 minutes (+0–5 min) |
 | Branches | ✅ Option B1: Administrators only; every branch by name, Add branch (name and location, checked before sending; refusals shown as the backend words them). Needs the backend's `claude/first-admin-provisioning` (PR #17) |
 | First-run setup | ✅ Option U1: setup code, then which credit union this computer now belongs to; signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`; background status check at start (released → back to setup; updated config applied; offline keeps working). The sign-in panel, receipts and About show the credit union. Developer builds skip it with `API_BASE_URL` |
 | App icon | ✅ Option A: the "CC" monogram on the Indigo Aurora tile, as in the sidebar. Windows `.ico` with 16–256 px frames (a bolder variant for 16 and 24 px); artwork and rebuild steps in `assets/icon/`. Shown as "Cash Client" in Task Manager and file Properties |
@@ -285,6 +286,9 @@ test/                  mirrors lib/
   Add branch for Administrators against `POST /api/admin/v1/branches`;
   audit labels for branch and first-administrator entries; the sidebar
   scrolls at the smallest window.
+- **2026-12-05** Suspension and the status-check schedule (CASH_CLIENT_DESKTOP.md
+  §33, Company Backend doc Part 3.4, 3.6, 3.7): suspended screen,
+  `SERVICE_SUSPENDED` watcher on every credit union call, scheduler.
 
 ## Known limitations
 

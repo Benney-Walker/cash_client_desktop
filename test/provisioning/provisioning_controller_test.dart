@@ -4,6 +4,8 @@ import 'package:cash_client_desktop/provisioning/provisioning_controller.dart';
 import 'package:cash_client_desktop/provisioning/provisioning_exception.dart';
 import 'package:cash_client_desktop/provisioning/provisioning_failure.dart';
 import 'package:cash_client_desktop/provisioning/provisioning_phase.dart';
+import 'package:cash_client_desktop/provisioning/status_check_outcome.dart';
+import 'package:cash_client_desktop/provisioning/status_check_trigger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'config_signer.dart';
@@ -346,6 +348,181 @@ void main() {
 
       expect(provisioning.config!.backendBaseUrl, 'https://api.tarkwacu.com');
       expect(store.config, original);
+    });
+  });
+
+  group('suspension (Part 3.4 and 3.7)', () {
+    Future<ProvisioningController> startReady({
+      DateTime Function()? now,
+    }) async {
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign();
+      final provisioning = controller(now: now);
+      await provisioning.start();
+      await provisioning.statusCheck;
+      return provisioning;
+    }
+
+    test('SUSPENDED keeps the config and app ID', () async {
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+      final provisioning = await startReady();
+
+      expect(provisioning.phase, ProvisioningPhase.suspended);
+      expect(provisioning.config, isNotNull);
+      expect(store.config, isNotNull);
+      expect(store.appId, ConfigSigner.appId);
+      expect(provisioning.setupNotice, isNull);
+    });
+
+    test('ACTIVE again returns to sign-in', () async {
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+      final provisioning = await startReady();
+
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'ACTIVE', 'updatedConfig': null});
+      final outcome = await provisioning.retryAfterSuspension();
+
+      expect(outcome, StatusCheckOutcome.active);
+      expect(provisioning.phase, ProvisioningPhase.ready);
+    });
+
+    test('still suspended, or no connection, stays suspended', () async {
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+      final provisioning = await startReady();
+
+      expect(await provisioning.retryAfterSuspension(),
+          StatusCheckOutcome.suspended);
+      backend.statusAnswer = null;
+      expect(await provisioning.retryAfterSuspension(),
+          StatusCheckOutcome.unreachable);
+      expect(provisioning.phase, ProvisioningPhase.suspended);
+    });
+
+    test('a release while suspended goes back to setup', () async {
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'SUSPENDED', 'updatedConfig': null});
+      final provisioning = await startReady();
+
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'RELEASED', 'updatedConfig': null});
+      final outcome = await provisioning.retryAfterSuspension();
+
+      expect(outcome, StatusCheckOutcome.backToSetup);
+      expect(provisioning.phase, ProvisioningPhase.needsSetup);
+      expect(store.config, isNull);
+    });
+
+    test('SERVICE_SUSPENDED from the credit union suspends a ready computer',
+        () async {
+      final provisioning = await startReady();
+
+      provisioning.markSuspended();
+
+      expect(provisioning.phase, ProvisioningPhase.suspended);
+      expect(store.config, isNotNull);
+    });
+
+    test('SERVICE_SUSPENDED is ignored during setup', () async {
+      final provisioning = controller();
+      await provisioning.start();
+
+      provisioning.markSuspended();
+
+      expect(provisioning.phase, ProvisioningPhase.needsSetup);
+    });
+
+    test('a developer build goes back to sign-in on Try again', () async {
+      final provisioning = controller(
+        developerConfig: const CreditUnionConfig.developer(
+          creditUnionName: 'Local',
+          backendBaseUrl: 'http://localhost:8080',
+        ),
+      );
+      await provisioning.start();
+      provisioning.markSuspended();
+
+      expect(await provisioning.retryAfterSuspension(),
+          StatusCheckOutcome.active);
+      expect(provisioning.phase, ProvisioningPhase.ready);
+      expect(backend.statusCalls, 0);
+    });
+  });
+
+  group('when checks run (Part 3.6)', () {
+    late DateTime now;
+
+    Future<ProvisioningController> startReady() async {
+      now = DateTime.utc(2026, 12, 5, 9);
+      store
+        ..appId = ConfigSigner.appId
+        ..config = await signer.sign();
+      final provisioning = controller(now: () => now);
+      await provisioning.start();
+      await provisioning.statusCheck;
+      return provisioning;
+    }
+
+    test('a foreground check within five minutes is skipped', () async {
+      final provisioning = await startReady();
+
+      now = now.add(const Duration(minutes: 4));
+      expect(await provisioning.checkStatus(StatusCheckTrigger.foreground),
+          StatusCheckOutcome.skipped);
+      now = now.add(const Duration(minutes: 2));
+      expect(await provisioning.checkStatus(StatusCheckTrigger.foreground),
+          StatusCheckOutcome.active);
+
+      expect(backend.statusCalls, 2);
+    });
+
+    test('periodic and Try again checks are never skipped', () async {
+      final provisioning = await startReady();
+
+      await provisioning.checkStatus(StatusCheckTrigger.periodic);
+      await provisioning.checkStatus(StatusCheckTrigger.retry);
+
+      expect(backend.statusCalls, 3);
+    });
+
+    test('a failed check does not count as reaching the server', () async {
+      backend.statusAnswer = null;
+      final provisioning = await startReady();
+
+      now = now.add(const Duration(minutes: 1));
+      backend.statusAnswer =
+          FakeCompanyBackend.ok({'status': 'ACTIVE', 'updatedConfig': null});
+      expect(await provisioning.checkStatus(StatusCheckTrigger.foreground),
+          StatusCheckOutcome.active);
+    });
+
+    test('one check at a time', () async {
+      final provisioning = await startReady();
+
+      final first = provisioning.checkStatus(StatusCheckTrigger.periodic);
+      final second = provisioning.checkStatus(StatusCheckTrigger.retry);
+      await Future.wait([first, second]);
+
+      expect(identical(first, second), isTrue);
+      expect(backend.statusCalls, 2);
+    });
+
+    test('records when the last check finished', () async {
+      final provisioning = await startReady();
+
+      expect(provisioning.lastCheckedAt, now);
+    });
+
+    test('nothing is checked without a config', () async {
+      final provisioning = controller();
+      await provisioning.start();
+
+      expect(await provisioning.checkStatus(StatusCheckTrigger.periodic),
+          StatusCheckOutcome.skipped);
+      expect(backend.statusCalls, 0);
     });
   });
 }

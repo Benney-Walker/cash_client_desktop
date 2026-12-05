@@ -1,12 +1,16 @@
 import 'provisioning_failure.dart';
 
-/// What the setup screen says when sending the setup code fails (project
-/// doc "New feature", section 3).
+/// Shown when the credit union is suspended, at setup and on the suspended
+/// screen (Company Backend doc, Part 3.3 and 3.4).
+const String suspendedMessage =
+    "This credit union's access is suspended. Contact Bynex Labs.";
+
+/// What the setup screen says when sending the setup code fails (Company
+/// Backend doc, Part 3.3).
 String setupErrorMessage(ProvisioningFailure failure) => switch (failure) {
       ProvisioningFailure.invalidSetupCode =>
         "That setup code isn't valid. Check it with your credit union.",
-      ProvisioningFailure.creditUnionInactive =>
-        "This credit union's account isn't active. Contact Bynex Labs.",
+      ProvisioningFailure.creditUnionInactive => suspendedMessage,
       ProvisioningFailure.deviceAlreadyTied =>
         'This computer is already set up for another credit union. '
             'Contact Bynex Labs to release it.',

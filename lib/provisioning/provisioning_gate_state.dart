@@ -7,6 +7,7 @@ import 'provisioning_phase.dart';
 import 'provisioning_starting_screen.dart';
 import 'setup_app.dart';
 import 'setup_screen.dart';
+import 'suspended_screen.dart';
 
 /// Keeps one set of [AppServices] for the configured backend, and closes
 /// it (signing out) when the computer is released or its backend changes.
@@ -53,7 +54,9 @@ class ProvisioningGateState extends State<ProvisioningGate> {
       return;
     }
     _services?.close();
-    _services = wantedUrl == null ? null : widget.connect(wantedUrl);
+    _services = wantedUrl == null
+        ? null
+        : widget.connect(wantedUrl, provisioning.markSuspended);
     _servicesUrl = wantedUrl;
   }
 
@@ -81,9 +84,15 @@ class ProvisioningGateState extends State<ProvisioningGate> {
         serverUrl: config.backendBaseUrl,
       );
     }
-    final home = provisioning.phase == ProvisioningPhase.starting
-        ? const ProvisioningStartingScreen()
-        : SetupScreen(provisioning: provisioning, appInfo: widget.appInfo);
+    final Widget home = switch (provisioning.phase) {
+      ProvisioningPhase.starting => const ProvisioningStartingScreen(),
+      ProvisioningPhase.suspended when config != null => SuspendedScreen(
+          provisioning: provisioning,
+          appInfo: widget.appInfo,
+          creditUnionName: config.creditUnionName,
+        ),
+      _ => SetupScreen(provisioning: provisioning, appInfo: widget.appInfo),
+    };
     return SetupApp(theme: widget.theme, home: home);
   }
 }
