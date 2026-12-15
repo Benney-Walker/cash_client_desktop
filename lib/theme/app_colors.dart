@@ -150,6 +150,14 @@ abstract final class AppColors {
   static const lightOnMark = _yellow;
   static const darkOnMark = _black;
 
+  // The small pictures of each theme in Settings (chosen design 19 C):
+  // the same in both modes, since each shows one particular theme.
+  static const themePreviewBrandLight = _yellow;
+  static const themePreviewBrandDark = _pureBlack;
+  static const themePreviewPageLight = _white;
+  static const themePreviewPageDark = _darkPage;
+  static const themePreviewEdge = lightBorder;
+
   // The collector's map (chosen design 11 B). Map tiles are light in both
   // modes, so these don't change with the theme: a black route, yellow
   // payment pins with a black edge, a white start dot and a black end.

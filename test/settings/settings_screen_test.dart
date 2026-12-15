@@ -2,6 +2,7 @@ import 'package:cash_client_desktop/auth/auth_session.dart';
 import 'package:cash_client_desktop/common/gradient_switch.dart';
 import 'package:cash_client_desktop/settings/app_info.dart';
 import 'package:cash_client_desktop/settings/settings_screen.dart';
+import 'package:cash_client_desktop/settings/theme_choice_tiles.dart';
 import 'package:cash_client_desktop/settings/theme_controller.dart';
 import 'package:cash_client_desktop/shell/sidebar_controller.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
@@ -54,7 +55,7 @@ void main() {
     );
   }
 
-  SegmentedButton<ThemeMode> picker(WidgetTester tester) =>
+  ThemeChoiceTiles picker(WidgetTester tester) =>
       tester.widget(find.byKey(const Key('settings.themeMode')));
 
   GradientSwitch rememberSwitch(WidgetTester tester) => tester.widget(
@@ -113,14 +114,14 @@ void main() {
     expect(find.text('System'), findsOneWidget);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
-    expect(picker(tester).selected, {ThemeMode.system});
+    expect(picker(tester).selected, ThemeMode.system);
     expect(find.textContaining("computer's light or dark"), findsOneWidget);
   });
 
   testWidgets('shows a saved theme choice as selected', (tester) async {
     await pumpSettings(tester, saved: ThemeMode.light);
 
-    expect(picker(tester).selected, {ThemeMode.light});
+    expect(picker(tester).selected, ThemeMode.light);
     expect(find.text('Always light.'), findsOneWidget);
   });
 
@@ -132,19 +133,16 @@ void main() {
 
     expect(theme.mode, ThemeMode.dark);
     expect(themeStore.mode, ThemeMode.dark);
-    expect(picker(tester).selected, {ThemeMode.dark});
+    expect(picker(tester).selected, ThemeMode.dark);
     expect(find.text('Always dark.'), findsOneWidget);
   });
 
   testWidgets('each theme choice is at least 48dp tall', (tester) async {
     await pumpSettings(tester);
 
-    for (final label in ['System', 'Light', 'Dark']) {
-      final segment = find.ancestor(
-        of: find.text(label),
-        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-      );
-      expect(tester.getSize(segment.first).height,
+    for (final mode in ThemeMode.values) {
+      final tile = find.byKey(Key('settings.theme.${mode.name}'));
+      expect(tester.getSize(tile).height,
           greaterThanOrEqualTo(AppTheme.minTouchTarget));
     }
   });
@@ -178,11 +176,12 @@ void main() {
     expect(sidebar.remember, isFalse);
   });
 
-  testWidgets('cards have gradient icon tiles', (tester) async {
+  testWidgets('each part has a small capital heading', (tester) async {
     await pumpSettings(tester);
 
-    expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.info_outline), findsOneWidget);
+    expect(find.text('ACCOUNT'), findsOneWidget);
+    expect(find.text('APPEARANCE'), findsOneWidget);
+    expect(find.text('ABOUT'), findsOneWidget);
   });
 
   testWidgets('shows a saved off choice', (tester) async {

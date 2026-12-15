@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/small_caps_heading.dart';
 import 'staff_card.dart';
 import 'staff_models.dart';
 
@@ -21,27 +22,13 @@ class StaffRoleGroup extends StatelessWidget {
 
   static const int _columns = 3;
   static const double _gap = 10;
-  static const double _headingSize = 13;
-  static const double _headingSpacing = 1;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title.toUpperCase(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  fontSize: _headingSize,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: _headingSpacing,
-                  color: scheme.onSurfaceVariant,
-                ),
-          ),
-        ),
+        SmallCapsHeading(title),
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {

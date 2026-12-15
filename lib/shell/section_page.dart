@@ -38,10 +38,7 @@ class SectionPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
       children: [
-        Text(
-          title,
-          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-        ),
+        Text(title, style: textTheme.headlineMedium),
         const SizedBox(height: 24),
         content,
       ],
