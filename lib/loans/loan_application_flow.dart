@@ -12,7 +12,7 @@ import '../common/step_flow.dart';
 import '../members/member_api.dart';
 import '../theme/app_gradients.dart';
 import 'loan_api.dart';
-import 'loan_widgets.dart';
+import 'loan_quote_rows.dart';
 
 /// A member the application is for, or a guarantor.
 class PickedMember {
