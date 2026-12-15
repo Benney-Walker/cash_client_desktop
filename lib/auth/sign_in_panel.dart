@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../common/brand_mark.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/brand_surface.dart';
 import '../theme/app_gradients.dart';
 import 'panel_rule.dart';
 
@@ -59,7 +59,7 @@ class SignInPanel extends StatelessWidget {
               )
             : null,
       ),
-      child: GradientBackdrop(
+      child: BrandSurface(
         child: Padding(
           padding: const EdgeInsets.all(_padding),
           child: Column(
