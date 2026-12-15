@@ -220,8 +220,15 @@ void main() {
       await tester.tap(key('back'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ama'), findsOneWidget);
-      expect(find.text('1994-03-21'), findsOneWidget);
+      // Scoped to the step: the "Adding" summary beside it shows them too.
+      expect(
+        find.descendant(of: key('personal'), matching: find.text('Ama')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: key('personal'), matching: find.text('1994-03-21')),
+        findsOneWidget,
+      );
     });
   });
 
@@ -250,7 +257,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(key('contact'), findsOneWidget);
-      expect(find.text('0241234567'), findsOneWidget);
+      expect(
+        find.descendant(of: key('contact'), matching: find.text('0241234567')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('adding sends the details and shows the SMS message',

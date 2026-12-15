@@ -3,11 +3,16 @@ import 'package:flutter/services.dart';
 
 import '../branches/branch_api.dart';
 import '../branches/branch_field.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/breadcrumb.dart';
 import '../common/gradient_button.dart';
+import '../common/outlined_section.dart';
+import '../common/page_title.dart';
+import '../common/question_step.dart';
+import '../common/ruled_rows.dart';
 import '../common/step_flow.dart';
+import '../common/summary_row.dart';
 import '../theme/app_gradients.dart';
+import 'added_staff_view.dart';
 import 'role_tile.dart';
 import 'staff_api.dart';
 import 'staff_models.dart';
@@ -45,6 +50,11 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
     'Role and branch',
     'Review',
   ];
+  static const double _progressMaxWidth = 640;
+  static const double _formMaxWidth = 580;
+  static const double _summaryWidth = 340;
+  static const double _columnGap = 32;
+  static const _notYet = '—';
 
   // Same rules as the backend: PhoneNumberRules (0 and nine more digits).
   static final _phonePattern = RegExp(r'^0\d{9}$');
@@ -253,68 +263,113 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final added = _added;
 
-    return Stack(
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(32, 20, 32, 32),
       children: [
-        const Positioned.fill(child: PageGlows()),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(32, 20, 32, 32),
-          children: [
-            Row(
-              children: [
-                TextButton(
-                  key: const Key('addStaff.breadcrumb'),
-                  onPressed: added == null ? _leave : widget.onClose,
-                  child: const Text('Staff'),
-                ),
-                Icon(Icons.chevron_right,
-                    size: 18, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 4),
-                Text(
-                  'Add staff',
-                  style: textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-            Text(
-              'Add staff',
-              style: textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 20),
-            Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: added != null
-                    ? _AddedCard(
-                        staff: added,
-                        onAddAnother: _addAnother,
-                        onDone: widget.onClose,
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          StepIndicator(
-                            titles: _stepTitles,
-                            current: _step,
-                            keyPrefix: 'addStaff',
-                          ),
-                          const SizedBox(height: 20),
-                          _buildStep(context),
-                          const SizedBox(height: 20),
-                          _buildButtons(),
-                        ],
-                      ),
+        Breadcrumb(
+          parentKey: const Key('addStaff.breadcrumb'),
+          parentLabel: 'Staff',
+          currentLabel: 'Add staff',
+          onParent: added == null ? _leave : widget.onClose,
+        ),
+        const SizedBox(height: 4),
+        const PageTitle('Add staff'),
+        const SizedBox(height: 24),
+        if (added != null)
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _formMaxWidth),
+              child: AddedStaffView(
+                staff: added,
+                onAddAnother: _addAnother,
+                onDone: widget.onClose,
               ),
             ),
-          ],
-        ),
+          )
+        else ...[
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _progressMaxWidth),
+              child: StepIndicator(
+                titles: _stepTitles,
+                current: _step,
+                keyPrefix: 'addStaff',
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+          // Chosen design 17 C: the step on the left and what's been
+          // entered so far beside it.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _formMaxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildStep(context),
+                      const SizedBox(height: 24),
+                      _buildButtons(),
+                    ],
+                  ),
+                ),
+              ),
+              // Review lists everything itself.
+              if (_step < _stepTitles.length - 1) ...[
+                const SizedBox(width: _columnGap),
+                SizedBox(width: _summaryWidth, child: _summary()),
+              ],
+            ],
+          ),
+        ],
       ],
+    );
+  }
+
+  /// "Adding": what has been entered so far, updated as it's typed.
+  Widget _summary() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _firstName,
+        _middleName,
+        _lastName,
+        _dateOfBirth,
+        _phone,
+        _email,
+      ]),
+      builder: (context, _) {
+        final name = [_firstName, _middleName, _lastName]
+            .map((c) => c.text.trim())
+            .where((part) => part.isNotEmpty)
+            .join(' ');
+        String shown(String value) => value.isEmpty ? _notYet : value;
+        final roles =
+            StaffRoleOption.values.where(_roles.contains).map((r) => r.label);
+
+        return OutlinedSection(
+          key: const Key('addStaff.summary'),
+          title: 'Adding',
+          child: RuledRows(
+            children: [
+              SummaryRow(label: 'Name', value: shown(name)),
+              SummaryRow(
+                label: 'Date of birth',
+                value: shown(_dateOfBirth.text.trim()),
+              ),
+              SummaryRow(label: 'Phone', value: shown(_phone.text.trim())),
+              SummaryRow(label: 'Email', value: shown(_email.text.trim())),
+              SummaryRow(label: 'Roles', value: shown(roles.join(', '))),
+              SummaryRow(label: 'Branch', value: _branch?.name ?? _notYet),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -372,10 +427,9 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
   Widget _personalStep() {
     return Form(
       key: _formKeys[0],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('addStaff.personal'),
-        title: 'Personal details',
-        icon: Icons.person_outline,
+        question: 'Who are you adding?',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -458,10 +512,9 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
   Widget _contactStep() {
     return Form(
       key: _formKeys[1],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('addStaff.contact'),
-        title: 'Contact',
-        icon: Icons.phone_outlined,
+        question: 'How do we reach them?',
         child: Column(
           children: [
             Row(
@@ -534,14 +587,13 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
 
     return Form(
       key: _formKeys[2],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('addStaff.roleAndBranch'),
-        title: 'Role and branch',
-        icon: Icons.badge_outlined,
+        question: 'What will they do, and where?',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Roles', style: textTheme.labelLarge),
+            Text('Roles', style: textTheme.labelMedium),
             const SizedBox(height: 8),
             FormField<Set<StaffRoleOption>>(
               initialValue: _roles,
@@ -616,10 +668,10 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
     final error = _submitError;
     final errorStep = _submitErrorStep;
 
-    return GlassCard(
+    return QuestionStep(
       key: const Key('addStaff.review'),
-      title: 'Review',
-      icon: Icons.fact_check_outlined,
+      question: 'Is everything right?',
+      hint: 'Check the details before you add them.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -673,68 +725,6 @@ class _AddStaffFlowState extends State<AddStaffFlow> {
               onAction: errorStep == null ? null : () => _goTo(errorStep),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A role that can be ticked. Shows a checkbox as well as the colour, so the
-/// choice doesn't rely on colour alone.
-/// Shown after the backend accepted the new staff member.
-class _AddedCard extends StatelessWidget {
-  const _AddedCard({
-    required this.staff,
-    required this.onAddAnother,
-    required this.onDone,
-  });
-
-  final NewStaff staff;
-  final VoidCallback onAddAnother;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final roles = staff.orderedRoles.map((role) => role.label).join(' and ');
-
-    return GlassCard(
-      key: const Key('addStaff.added'),
-      title: 'Staff added',
-      icon: Icons.how_to_reg_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const StatusPill(label: 'Added', tone: StatusTone.success),
-          const SizedBox(height: 12),
-          Text(
-            '${staff.fullName} has been added as $roles at '
-            '${staff.branch.name}.',
-            style: textTheme.titleMedium,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Their staff ID has been sent by SMS to ${staff.phoneNumber}. '
-            "They'll set their own password with the password reset.",
-            style: textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              OutlinedButton(
-                key: const Key('addStaff.addAnother'),
-                onPressed: onAddAnother,
-                child: const Text('Add another'),
-              ),
-              const SizedBox(width: 12),
-              GradientButton(
-                key: const Key('addStaff.done'),
-                onPressed: onDone,
-                child: const Text('Back to staff'),
-              ),
-            ],
-          ),
         ],
       ),
     );
