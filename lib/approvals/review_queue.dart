@@ -32,7 +32,6 @@ class ReviewQueue<S, T> extends StatefulWidget {
     required this.pane,
     required this.emptyText,
     required this.nothingSelected,
-    required this.nothingSelectedIcon,
     this.onWaitingCount,
     this.oneAtATime = false,
   });
@@ -53,7 +52,6 @@ class ReviewQueue<S, T> extends StatefulWidget {
   final Widget Function(T item, OnReviewed onReviewed) pane;
   final String Function(S status) emptyText;
   final String nothingSelected;
-  final IconData nothingSelectedIcon;
 
   /// The number waiting, each time the waiting list loads or shrinks.
   final ValueChanged<int>? onWaitingCount;

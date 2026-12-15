@@ -152,7 +152,6 @@ class LoansPageState extends State<LoansPage>
                   },
                   nothingSelected: 'Choose an application on the left to '
                       'see what the member asked for and what it costs.',
-                  nothingSelectedIcon: Icons.request_quote_outlined,
                   onWaitingCount: (n) => setState(() => _waiting = n),
                 ),
                 ActiveLoansTab(api: widget.api),

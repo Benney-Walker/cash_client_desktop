@@ -108,7 +108,6 @@ class ApprovalsPageState extends State<ApprovalsPage>
                     },
                     nothingSelected: 'Choose a member on the left to see '
                         'their ID picture and approve or reject it.',
-                    nothingSelectedIcon: Icons.badge_outlined,
                     onWaitingCount: (n) =>
                         setState(() => _kycWaiting = n),
                   ),
@@ -143,7 +142,6 @@ class ApprovalsPageState extends State<ApprovalsPage>
                     },
                     nothingSelected: 'Choose a request on the left to '
                         'compare the new details with the current ones.',
-                    nothingSelectedIcon: Icons.edit_note_outlined,
                     onWaitingCount: (n) =>
                         setState(() => _updatesWaiting = n),
                   ),

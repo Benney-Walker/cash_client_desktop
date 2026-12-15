@@ -391,17 +391,12 @@ class DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  static (String, IconData) _cardInfo(DashboardTarget t) => switch (t) {
-        DashboardTarget.submissions =>
-          ('Collector days waiting', Icons.fact_check_outlined),
-        DashboardTarget.idDocuments =>
-          ('ID documents to review', Icons.badge_outlined),
-        DashboardTarget.memberUpdates =>
-          ('Member updates waiting', Icons.edit_note_outlined),
-        DashboardTarget.loanApplications =>
-          ('Loan applications waiting', Icons.request_quote_outlined),
-        DashboardTarget.pendingMembers =>
-          ('Members not yet active', Icons.person_add_alt_outlined),
+  static String _cardLabel(DashboardTarget t) => switch (t) {
+        DashboardTarget.submissions => 'Collector days waiting',
+        DashboardTarget.idDocuments => 'ID documents to review',
+        DashboardTarget.memberUpdates => 'Member updates waiting',
+        DashboardTarget.loanApplications => 'Loan applications waiting',
+        DashboardTarget.pendingMembers => 'Members not yet active',
       };
 
   Widget _card(
@@ -412,7 +407,7 @@ class DashboardPageState extends State<DashboardPage> {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final slot = _counts[target]!;
-    final (label, _) = _cardInfo(target);
+    final label = _cardLabel(target);
     final value = slot.value;
     // Members not yet active aren't counted as waiting, so their square is
     // grey rather than yellow.
