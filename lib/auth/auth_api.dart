@@ -1,10 +1,12 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../api/api_exception.dart';
 import 'auth_session.dart';
+import 'refreshed_tokens.dart';
+
+export 'refreshed_tokens.dart';
 
 /// Calls the backend's public authentication endpoints. These take no
 /// bearer token, so they use a plain client rather than
@@ -190,15 +192,4 @@ class AuthApi {
         : base.path;
     return base.replace(path: '$prefix$path');
   }
-}
-
-/// What a refresh returns: a new access token and, from backends that
-/// rotate refresh tokens, the refresh token to use next time.
-class RefreshedTokens {
-  const RefreshedTokens({required this.accessToken, this.refreshToken});
-
-  final String accessToken;
-
-  /// Null from older backends, which keep the same refresh token.
-  final String? refreshToken;
 }
