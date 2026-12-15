@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
-import '../theme/app_theme.dart';
-
-/// The primary button: a [FilledButton] drawn on the theme's button
-/// gradient.
+/// The main button: a solid [FilledButton] in the theme's primary colour
+/// (black with white text in light mode, yellow with black text in dark
+/// mode). Keeps its old name until the redesign's tidy-up stage.
 ///
-/// Owner decision: every primary action in the desktop app uses this, so
-/// keep to one per screen. Secondary actions stay outlined or text buttons.
-/// It keeps FilledButton's shape, size, font, focus and keyboard handling;
-/// only the background is replaced.
+/// Owner decision: keep to one main action per screen. Secondary actions
+/// stay outlined or text buttons.
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
@@ -24,28 +20,6 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
-    final enabled = onPressed != null;
-
-    return Opacity(
-      opacity: enabled ? 1 : 0.75,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: gradients.button,
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-        ),
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            foregroundColor: gradients.onButton,
-            disabledForegroundColor: gradients.onButton,
-            shadowColor: Colors.transparent,
-          ),
-          child: child,
-        ),
-      ),
-    );
+    return FilledButton(onPressed: onPressed, child: child);
   }
 }

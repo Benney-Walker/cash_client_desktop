@@ -294,6 +294,12 @@ test/                  mirrors lib/
   The Indigo Aurora values are replaced by the yellow, black and white
   tokens, light and dark; cards 12 px, controls 8 px, main buttons 52 px,
   fields 48 px; the design's type scale. No screen code changed.
+- **2026-12-15** Redesign, stage 2: shared pieces made flat, same names and
+  APIs. Notes are pale yellow, status pills smaller (icon and label kept),
+  the "CC" mark and initials black with yellow letters (yellow with black in
+  dark mode), switches black/yellow, page titles 30 px bold. One class per
+  file: `step_flow.dart`, `gradient_backdrop.dart` and `branch_chip.dart`
+  now re-export the pieces split out of them.
 
 ## Known limitations
 

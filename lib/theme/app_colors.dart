@@ -136,6 +136,11 @@ abstract final class AppColors {
   static const darkGlassCard = _darkSurface;
   static const darkGlassCardBorder = darkBorder;
 
+  // The "CC" mark and initials badges: black with yellow letters in light
+  // mode, yellow with black letters in dark mode (on the primary colour).
+  static const lightOnMark = _yellow;
+  static const darkOnMark = _black;
+
   // Inactivity lock: a dim layer over the app and a nearly opaque card, so
   // its text stays readable whatever is behind it.
   static const lightLockScrim = Color(0x59111111); // black at 35%

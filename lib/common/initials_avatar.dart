@@ -1,39 +1,35 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
+import 'mark_text_colour.dart';
 import 'names.dart';
 
-/// The staff member's initials on a round gradient badge, as in the chosen
-/// Settings design (S3).
-///
-/// It uses the button gradient with the button's text colour (white in
-/// light mode, dark indigo in dark mode), a pairing the contrast tests
-/// already cover.
+/// The staff member's initials on a round badge, in the same colours as the
+/// "CC" mark.
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar({super.key, required this.name, this.size = 44});
 
   final String name;
   final double size;
 
+  static const double _fontRatio = 0.36;
+
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
-
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: gradients.button,
+          color: Theme.of(context).colorScheme.primary,
           shape: BoxShape.circle,
         ),
         child: Text(
           initials(name),
           style: TextStyle(
-            color: gradients.onButton,
+            color: markTextColour(context),
             fontWeight: FontWeight.w700,
-            fontSize: size * 0.36,
+            fontSize: size * _fontRatio,
           ),
         ),
       ),

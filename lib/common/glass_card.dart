@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
 import '../theme/app_theme.dart';
 import 'gradient_icon_tile.dart';
 
-/// A frosted card: semi-transparent so the page glows show through, with a
-/// gradient icon tile beside the title. Used by Settings and Add staff
-/// (design option S3).
+/// A flat card: the surface colour with a hairline border, and a small icon
+/// tile beside the title. Keeps its old name until the redesign's tidy-up
+/// stage.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -21,13 +20,13 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Card(
-      color: gradients.glassCard,
+      color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        side: BorderSide(color: gradients.glassCardBorder),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -38,7 +37,13 @@ class GlassCard extends StatelessWidget {
               children: [
                 GradientIconTile(icon: icon),
                 const SizedBox(width: 10),
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  title,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ],
             ),
             const SizedBox(height: 12),

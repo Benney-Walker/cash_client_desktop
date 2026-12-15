@@ -1,30 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
-
-/// A small rounded square with an icon on the button gradient, used beside
-/// card titles.
-///
-/// It uses the button gradient rather than the lighter illustration one so
-/// the icon keeps enough contrast in both modes.
+/// A small rounded square with an icon on the primary colour, used beside
+/// card titles. Keeps its old name until the redesign's tidy-up stage.
 class GradientIconTile extends StatelessWidget {
   const GradientIconTile({super.key, required this.icon, this.size = 28});
 
   final IconData icon;
   final double size;
 
+  static const double _cornerRatio = 0.3;
+  static const double _iconRatio = 0.58;
+
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: gradients.button,
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(size * _cornerRatio),
       ),
-      child: Icon(icon, size: size * 0.58, color: gradients.onButton),
+      child: Icon(icon, size: size * _iconRatio, color: scheme.onPrimary),
     );
   }
 }
