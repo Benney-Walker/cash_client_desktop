@@ -128,7 +128,8 @@ backend keeps to Administrators.
   (sign-in panel, sidebar) are yellow in light mode and black with a yellow
   line in dark mode. No gradients, glass or glows. The chosen screens are in
   the project docs "Desktop Redesign — Screen Choices" and "Desktop
-  Redesign — Build Plan"; the redesign is being built in stages.
+  Redesign — Build Plan"; every screen is built (stages 1 to 6), and
+  stage 7 tidies up the code.
   Every text pairing meets WCAG AA (4.5:1); `test/theme/app_theme_test.dart`
   and `test/theme/app_gradients_test.dart` check it. Input outlines use
   #8A8A8A (3:1 for controls) rather than the design's #E0E0E0 border.
@@ -141,10 +142,9 @@ backend keeps to Administrators.
 - **Font:** Inter, bundled so Windows and macOS look the same. The files are
   static instances generated from the Google Fonts release of Inter (optical
   size 14). Licence: `assets/fonts/inter/OFL.txt` (SIL Open Font License 1.1).
-- **Layout:** collapsible left sidebar, opening expanded. Restyled on
-  2026-11-12 (option D3): the sidebar is the light gradient panel, the
-  selected item a glass pill, with the "CC" tile beside the app name.
-  (Replaces the earlier light-panel style A.)
+- **Layout:** collapsible left sidebar, opening expanded (chosen 05 C):
+  grouped sections, yellow with a white pill for the active item (black
+  with a yellow edge and pill in dark mode), 248 px or 72 px wide.
 - **Window:** opens maximised, and can't be made smaller than 1280×720.
   Restoring it on Windows gives 1280×720.
 - **Backend address:** fixed at build time with `--dart-define`, never
@@ -158,16 +158,17 @@ backend keeps to Administrators.
   from 10 on 2026-11-13), option L1: the app stays visible but dimmed and
   out of reach behind a lock card showing the staff member's name, role and
   staff ID, a password field, Unlock and "Not you? Sign out".
-- **Settings:** one column of section cards, in the order Account, Password,
-  Appearance, About, styled as frosted glass cards over soft gradient glows
-  (option S3) with gradient icon tiles. "Remember sidebar state" is on by default, following
-  the usual desktop convention of reopening the layout as the user left it.
-  About reads the version from the installed app (`package_info_plus`) and
-  shows the build's backend address.
-- **Sign-in screen:** option A1 in the lighter colours: a gradient panel on
-  the left whose edge curves outward, a shield-and-lock illustration with
-  "Staff only" and "Protected sign-in" labels, the form on the right, and
-  "Version … · Powered by Bynex Labs" small in the bottom-right corner.
+- **Settings (chosen 19 C):** one column in the order Account, Password,
+  Appearance, About (Password is left out for now), each part under a small
+  capital heading. The theme is picked from three tiles with a picture of
+  each. "Remember sidebar state" is on by default, following the usual
+  desktop convention of reopening the layout as the user left it. About
+  reads the version from the installed app (`package_info_plus`) and shows
+  the build's backend address.
+- **Sign-in screen (chosen 01 B):** the brand panel on the left (yellow,
+  black in dark mode) with the "CC" mark and the credit union's name, the
+  form on the right with labels above the fields, and the version small in
+  the bottom-right corner.
 - **Designing screens:** before any screen or interface is built, design
   options are presented to the owner to choose from.
 
@@ -186,7 +187,7 @@ lib/
   branches/            branch list API, branch model and picker
   api/                 backend errors, the authenticated HTTP client, Apis bundle
   auth/                sign-in API, session, gate, sign-in screen
-  common/              shared widgets (gradient button, step flow pieces), dates, UUIDs
+  common/              shared widgets (one per file), dates, UUIDs
   config/              build-time settings (--dart-define)
   shell/               sidebar, its remembered state, sections, page layout
   settings/            settings screen, light/dark choice, app info
@@ -321,6 +322,32 @@ test/                  mirrors lib/
   used by Register member, Apply for a loan and Add staff; tabs have a
   yellow underline; switches (SegmentedButton) are black for the chosen
   option (yellow in dark mode); chosen list rows are pale yellow.
+- **2026-12-15** Redesign, stage 6: every screen from 06 to 19 built as
+  chosen, one commit each, keeping every test key:
+  - 06 Dashboard (C): headline figures and "Money" on the left, "Waiting
+    for you" and "Loans now" on the right.
+  - 07 Members (B): a table of results with the member in a 440 px panel
+    when one is chosen; the panel no longer has a Loans section (loans
+    live on Loans).
+  - 08 Register member, 13 Apply for a loan and 17 Add staff: the progress
+    bar, then each step asked as a question with no card. Apply for a loan
+    shows "What it would cost" beside the form; Add staff shows "Adding",
+    what has been entered so far.
+  - 09 Transactions (A): the account and its recent transactions beside
+    the form, the kinds as one row of tabs.
+  - 10 Daily submissions (B): a 280 px list beside the day, headline
+    figures in a grey band, the cash count beside the payments.
+  - 11 Collectors (B): the map fills the page with the collectors and the
+    chosen day in panels over it.
+  - 12 Loans (A): every tab is a list, a hairline, then the details.
+  - 14 Reports (C): report cards instead of tabs; tables in bordered boxes.
+  - 15 Approvals (C): one item at a time with Previous and Next.
+  - 16 Staff (C): cards grouped by role with a 400 px panel.
+  - 18 Branches (C): branch cards with a dashed Add card.
+  - 19 Settings (C): parts under small capital headings; the theme as
+    tiles with a picture of each.
+  Files touched along the way were split to one class per file (Loans,
+  Reports, Approvals, Staff, Submissions, Collectors, Settings).
 
 ## Known limitations
 
