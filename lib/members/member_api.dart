@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -10,9 +9,11 @@ import '../api/endpoint.dart';
 import 'member_models.dart';
 import 'member_profile.dart';
 import 'member_update.dart';
+import 'register_member_step.dart';
 
 export 'member_profile.dart';
 export 'member_update.dart';
+export 'register_member_step.dart';
 
 /// Calls the backend's member endpoints (`MemberController`, open to
 /// administrators and agents). [client] should be the app's
@@ -248,10 +249,6 @@ class MemberApi {
     }
   }
 }
-
-/// The steps of Register member, so a failure can point to the one that
-/// needs fixing.
-enum RegisterMemberStep { personal, contactAndWork, account, idDocument, review }
 
 /// A message for a failed add-member call, and the step to fix it in.
 /// [afterUnknownOutcome] is true when an earlier attempt of this same
