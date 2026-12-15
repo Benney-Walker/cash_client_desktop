@@ -6,9 +6,11 @@ import 'app_status_colors.dart';
 
 /// Light and dark [ThemeData] for the desktop app.
 ///
-/// This follows the collector mobile app's theme so both apps share one look.
-/// The additions are the bundled Inter font, the sidebar ([NavigationRail])
-/// styling, and the lighter gradients in [AppGradients].
+/// This follows the collector mobile app's theme so both apps share one look:
+/// flat yellow, black and white, with no gradients, glass or glows (redesign
+/// chosen 14 December 2026). The additions are the bundled Inter font, the
+/// sidebar ([NavigationRail]) styling, and the brand surfaces in
+/// [AppGradients].
 ///
 /// The colour schemes are written out in full instead of using
 /// `ColorScheme.fromSeed`. A seed would generate its own tones, and the agreed
@@ -23,8 +25,10 @@ abstract final class AppTheme {
 
   // Kept at the mobile app's 48dp so controls look the same in both apps.
   static const double minTouchTarget = 48;
-  static const double cardRadius = 16;
-  static const double controlRadius = 12;
+  static const double buttonHeight = 52;
+  static const double cardRadius = 12;
+  static const double controlRadius = 8;
+  static const double fieldPadding = 14;
 
   static ThemeData get light => _build(
         const ColorScheme(
@@ -103,12 +107,14 @@ abstract final class AppTheme {
       borderRadius: BorderRadius.circular(controlRadius),
     );
     const buttonMinimumSize = Size(64, minTouchTarget);
+    const mainButtonMinimumSize = Size(64, buttonHeight);
 
     return ThemeData(
       colorScheme: scheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: scheme.surface,
       extensions: [status, gradients],
+      textTheme: _textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
@@ -131,11 +137,12 @@ abstract final class AppTheme {
       // back to the platform font.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: buttonMinimumSize,
+          minimumSize: mainButtonMinimumSize,
           shape: controlShape,
+          elevation: 0,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -144,18 +151,26 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: buttonMinimumSize,
           shape: controlShape,
-          side: BorderSide(color: scheme.outline),
+          foregroundColor: scheme.onSurface,
+          side: BorderSide(color: scheme.onSurface),
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: buttonMinimumSize,
           shape: controlShape,
+          foregroundColor: scheme.onSurface,
         ),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
+        contentPadding: const EdgeInsets.all(fieldPadding),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(controlRadius),
           borderSide: BorderSide(color: scheme.outline),
@@ -197,8 +212,31 @@ abstract final class AppTheme {
           color: gradients.panelTextSecondary,
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cardRadius),
+        ),
+      ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     );
   }
+
+  // The design's type scale: page title 30 Bold, section title 20 Bold,
+  // body 15, labels 13 Medium.
+  static const TextTheme _textTheme = TextTheme(
+    headlineMedium: TextStyle(fontSize: 30, fontWeight: FontWeight.w700),
+    headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+    titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+    titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    bodyLarge: TextStyle(fontSize: 15),
+    bodyMedium: TextStyle(fontSize: 14),
+    bodySmall: TextStyle(fontSize: 13),
+    labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    labelMedium: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+  );
 }

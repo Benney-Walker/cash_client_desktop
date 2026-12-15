@@ -66,7 +66,7 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
       colors: AppColors.lightHeroStops,
       stops: [0.0, 0.55, 1.0],
     ),
-    onHero: AppColors.onHero,
+    onHero: AppColors.lightOnHero,
     onHeroSecondary: AppColors.lightOnHeroSecondary,
   );
 
@@ -85,7 +85,7 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
       colors: AppColors.darkHeroStops,
       stops: [0.0, 0.55, 1.0],
     ),
-    onHero: AppColors.onHero,
+    onHero: AppColors.darkOnHero,
     onHeroSecondary: AppColors.darkOnHeroSecondary,
   );
 

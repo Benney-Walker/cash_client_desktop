@@ -123,20 +123,21 @@ backend keeps to Administrators.
 
 ## Design decisions
 
-- **Palette:** Indigo Aurora, the same colour values as the mobile app
-  (`lib/theme/app_colors.dart`). Change both apps or neither.
+- **Palette (redesign, 2026-12-14):** flat yellow, black and white, the same
+  as the mobile app's redesign (`lib/theme/app_colors.dart`). Brand surfaces
+  (sign-in panel, sidebar) are yellow in light mode and black with a yellow
+  line in dark mode. No gradients, glass or glows. The chosen screens are in
+  the project docs "Desktop Redesign — Screen Choices" and "Desktop
+  Redesign — Build Plan"; the redesign is being built in stages.
   Every text pairing meets WCAG AA (4.5:1); `test/theme/app_theme_test.dart`
-  checks it.
+  and `test/theme/app_gradients_test.dart` check it. Input outlines use
+  #8A8A8A (3:1 for controls) rather than the design's #E0E0E0 border.
 - **Rules carried over from mobile:** green only means success; statuses show
   an icon and a label, never colour alone; amounts are neutral, in GH₵ with 2
   decimals and fixed-width digits.
-- **Gradients (desktop):** every primary button uses the button gradient
-  (`GradientButton`, one per screen), and so do switches when on
-  (`GradientSwitch`) and the icon tiles on cards; hero surfaces such as the sign-in panel
-  use the lighter gradients in `lib/theme/app_gradients.dart`. The lighter
-  tints were added to the shared palette on 2026-11-12, so the mobile app is
-  to adopt them too. Text on every gradient meets 4.5:1
-  (`test/theme/app_gradients_test.dart`).
+- **Gradient-named code:** `AppGradients`, `GradientButton`, `GlassCard` and
+  the other gradient-named pieces keep their names until the redesign's
+  tidy-up stage, but every "gradient" is now one flat colour.
 - **Font:** Inter, bundled so Windows and macOS look the same. The files are
   static instances generated from the Google Fonts release of Inter (optical
   size 14). Licence: `assets/fonts/inter/OFL.txt` (SIL Open Font License 1.1).
@@ -289,6 +290,10 @@ test/                  mirrors lib/
 - **2026-12-05** Suspension and the status-check schedule (CASH_CLIENT_DESKTOP.md
   §33, Company Backend doc Part 3.4, 3.6, 3.7): suspended screen,
   `SERVICE_SUSPENDED` watcher on every credit union call, scheduler.
+- **2026-12-15** Redesign, stage 1 of 7 (build plan): colour and type tokens.
+  The Indigo Aurora values are replaced by the yellow, black and white
+  tokens, light and dark; cards 12 px, controls 8 px, main buttons 52 px,
+  fields 48 px; the design's type scale. No screen code changed.
 
 ## Known limitations
 
