@@ -45,9 +45,12 @@ void main() {
     expect(find.text('Branches'), findsOneWidget);
     expect(find.text('Prestea'), findsOneWidget);
     expect(find.text('Tarkwa'), findsOneWidget);
+    // Cards read left to right, then down (chosen design 18 C).
     final prestea = tester.getTopLeft(find.text('Prestea'));
     final tarkwa = tester.getTopLeft(find.text('Tarkwa'));
-    expect(prestea.dy, lessThan(tarkwa.dy));
+    final presteaFirst = prestea.dy < tarkwa.dy ||
+        (prestea.dy == tarkwa.dy && prestea.dx < tarkwa.dx);
+    expect(presteaFirst, isTrue);
   });
 
   testWidgets('adds a branch, then shows it in the list', (tester) async {

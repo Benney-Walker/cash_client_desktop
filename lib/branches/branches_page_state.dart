@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../common/branch_chip.dart';
-import '../common/gradient_button.dart';
+import '../common/page_title.dart';
+import 'add_branch_card.dart';
 import 'add_branch_dialog.dart';
 import 'branch.dart';
+import 'branch_card.dart';
 import 'branch_error_message.dart';
 import 'branches_page.dart';
 
 /// Loads the list, opens Add branch, and marks the branch just added.
 class BranchesPageState extends State<BranchesPage> {
-  static const double listMaxWidth = 720;
+  static const int _columns = 4;
+  static const double _gap = 14;
 
   List<Branch> _branches = const [];
   bool _loading = true;
@@ -62,36 +64,33 @@ class BranchesPageState extends State<BranchesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final count = _branches.length;
     return Padding(
       key: const Key('page.branches'),
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               const Expanded(child: PageTitle('Branches')),
-              IconButton(
+              IconButton.outlined(
                 key: const Key('branches.refresh'),
                 tooltip: 'Refresh',
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh),
               ),
-              const SizedBox(width: 8),
-              GradientButton(
-                key: const Key('branches.add'),
-                onPressed: _loading ? null : _add,
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add, size: 18),
-                    SizedBox(width: 6),
-                    Text('Add branch'),
-                  ],
-                ),
-              ),
             ],
           ),
+          if (!_loading && _error == null) ...[
+            const SizedBox(height: 4),
+            Text(
+              count == 1 ? '1 branch' : '$count branches',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
           const SizedBox(height: 24),
           Expanded(child: _buildBody()),
         ],
@@ -100,7 +99,7 @@ class BranchesPageState extends State<BranchesPage> {
   }
 
   Widget _buildBody() {
-    if (_loading) {
+    if (_loading && _branches.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
     final error = _error;
@@ -116,46 +115,33 @@ class BranchesPageState extends State<BranchesPage> {
         ),
       );
     }
-    if (_branches.isEmpty) {
-      return const Center(
-        child: Text(
-          'No branches yet. Add the first one.',
-          key: Key('branches.empty'),
-        ),
-      );
-    }
-    return Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: listMaxWidth),
-        child: Card(
-          margin: EdgeInsets.zero,
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: _branches.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) => _buildRow(_branches[index]),
-          ),
-        ),
+    // Chosen design 18 C: four cards a row, the dashed Add card last.
+    return SingleChildScrollView(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width =
+              (constraints.maxWidth - _gap * (_columns - 1)) / _columns;
+          return Wrap(
+            spacing: _gap,
+            runSpacing: _gap,
+            children: [
+              for (final branch in _branches)
+                SizedBox(
+                  key: Key('branches.row.${branch.id}'),
+                  width: width,
+                  child: BranchCard(
+                    branch: branch,
+                    justAdded: branch.id == _justAddedId,
+                  ),
+                ),
+              SizedBox(
+                width: width,
+                child: AddBranchCard(onPressed: _loading ? null : _add),
+              ),
+            ],
+          );
+        },
       ),
-    );
-  }
-
-  Widget _buildRow(Branch branch) {
-    final justAdded = branch.id == _justAddedId;
-    final location = branch.location;
-    return ListTile(
-      key: Key('branches.row.${branch.id}'),
-      leading: const Icon(Icons.store_outlined),
-      title: Text(branch.name),
-      subtitle: location == null ? null : Text(location),
-      trailing: justAdded
-          ? const Chip(
-              key: Key('branches.justAdded'),
-              avatar: Icon(Icons.check, size: 16),
-              label: Text('Just added'),
-            )
-          : null,
     );
   }
 }
