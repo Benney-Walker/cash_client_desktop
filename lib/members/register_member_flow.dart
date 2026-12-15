@@ -4,17 +4,19 @@ import 'package:flutter/services.dart';
 import '../api/api_exception.dart';
 import '../branches/branch_api.dart';
 import '../branches/branch_field.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/breadcrumb.dart';
+import '../common/choice_tile.dart';
 import '../common/gradient_button.dart';
+import '../common/page_title.dart';
+import '../common/question_step.dart';
 import '../common/step_flow.dart';
 import '../common/uuid.dart';
 import '../theme/app_gradients.dart';
-import '../theme/app_theme.dart';
 import 'kyc_document_fields.dart';
 import 'kyc_image_picker.dart';
 import 'member_api.dart';
 import 'member_models.dart';
+import 'member_registered_view.dart';
 
 /// Register member in five steps (design option M1): Personal, Contact and
 /// work, Account, ID document, then Review.
@@ -58,6 +60,9 @@ class RegisterMemberFlow extends StatefulWidget {
 
 class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
   static const _k = 'registerMember';
+  static const double _maxContentWidth = 640;
+  static const double _gapAfterProgress = 28;
+  static const double _gapBeforeButtons = 28;
   static const _stepTitles = [
     'Personal',
     'Contact and work',
@@ -377,15 +382,13 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final registered = _registered;
 
     final Widget body;
     if (registered != null && _finished) {
       final memberId = _memberId!;
       final view = widget.onViewMember;
-      body = _RegisteredCard(
+      body = MemberRegisteredView(
         member: registered,
         kycSent: _kycSent,
         onRegisterAnother: _registerAnother,
@@ -399,52 +402,32 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           StepIndicator(titles: _stepTitles, current: _step, keyPrefix: _k),
-          const SizedBox(height: 20),
+          const SizedBox(height: _gapAfterProgress),
           _buildStep(context),
-          const SizedBox(height: 20),
+          const SizedBox(height: _gapBeforeButtons),
           _buildButtons(),
         ],
       );
     }
 
-    return Stack(
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(32, 20, 32, 32),
       children: [
-        const Positioned.fill(child: PageGlows()),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(32, 20, 32, 32),
-          children: [
-            Row(
-              children: [
-                TextButton(
-                  key: const Key('$_k.breadcrumb'),
-                  onPressed: _memberId == null ? _leave : widget.onClose,
-                  child: const Text('Members'),
-                ),
-                Icon(Icons.chevron_right,
-                    size: 18, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 4),
-                Text(
-                  'Register member',
-                  style: textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-            Text(
-              'Register member',
-              style: textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 20),
-            Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                // Wider than Add staff: five step titles have to fit.
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: body,
-              ),
-            ),
-          ],
+        Breadcrumb(
+          parentKey: const Key('$_k.breadcrumb'),
+          parentLabel: 'Members',
+          currentLabel: 'Register member',
+          onParent: _memberId == null ? _leave : widget.onClose,
+        ),
+        const SizedBox(height: 4),
+        const PageTitle('Register member'),
+        const SizedBox(height: 24),
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+            child: body,
+          ),
         ),
       ],
     );
@@ -517,10 +500,9 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
   Widget _personalStep() {
     return Form(
       key: _formKeys[0],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('$_k.personal'),
-        title: 'Personal details',
-        icon: Icons.person_outline,
+        question: 'Who is the new member?',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -603,10 +585,9 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
   Widget _contactStep() {
     return Form(
       key: _formKeys[1],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('$_k.contact'),
-        title: 'Contact and work',
-        icon: Icons.phone_outlined,
+        question: 'How do we reach them?',
         child: Column(
           children: [
             Row(
@@ -672,14 +653,13 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
 
     return Form(
       key: _formKeys[2],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('$_k.account'),
-        title: 'Account',
-        icon: Icons.account_balance_wallet_outlined,
+        question: 'Which account should they open?',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Account to open with the shares account',
+            Text('Opened alongside the shares account',
                 style: textTheme.labelLarge),
             const SizedBox(height: 8),
             FormField<MemberAccountType>(
@@ -695,7 +675,7 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
                         if (type != MemberAccountType.values.first)
                           const SizedBox(width: 12),
                         Expanded(
-                          child: _ChoiceTile(
+                          child: ChoiceTile(
                             key: Key('$_k.accountType.${type.name}'),
                             label: type.label,
                             selected: _accountType == type,
@@ -746,10 +726,9 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
   Widget _idStep(BuildContext context) {
     return Form(
       key: _formKeys[3],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('$_k.idDocument'),
-        title: 'ID document',
-        icon: Icons.badge_outlined,
+        question: 'Do they have their ID with them?',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -778,10 +757,10 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
     final error = _submitError;
     final errorStep = _submitErrorStep;
 
-    return GlassCard(
+    return QuestionStep(
       key: const Key('$_k.review'),
-      title: 'Review',
-      icon: Icons.fact_check_outlined,
+      question: 'Is everything right?',
+      hint: 'Check the details before you register the member.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -856,10 +835,9 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
 
     return Form(
       key: _formKeys[RegisterMemberStep.idDocument.index],
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('$_k.finishId'),
-        title: 'Finish the ID document',
-        icon: Icons.badge_outlined,
+        question: 'Finish the ID document',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -908,162 +886,6 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// One of a set of mutually exclusive options. Shows a radio mark as well
-/// as the colour, so the choice doesn't rely on colour alone.
-class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      child: Material(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-          side: BorderSide(
-            color: selected ? scheme.primary : scheme.outline,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(minHeight: AppTheme.minTouchTarget),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    size: 20,
-                    color: selected ? scheme.primary : scheme.outline,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: selected
-                          ? scheme.onPrimaryContainer
-                          : scheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown once the member is registered and the ID step is settled.
-class _RegisteredCard extends StatelessWidget {
-  const _RegisteredCard({
-    required this.member,
-    required this.kycSent,
-    required this.onRegisterAnother,
-    required this.onView,
-    required this.onDone,
-  });
-
-  final NewMember member;
-  final bool kycSent;
-  final VoidCallback onRegisterAnother;
-  final VoidCallback? onView;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return GlassCard(
-      key: const Key('registerMember.registered'),
-      title: 'Member registered',
-      icon: Icons.how_to_reg_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              const StatusPill(label: 'Registered', tone: StatusTone.success),
-              StatusPill(
-                key: const Key('registerMember.kycStatus'),
-                label: kycSent ? 'ID sent for verification' : 'ID not added',
-                tone: StatusTone.warning,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '${member.fullName} is registered at ${member.branch.name} with '
-            'a shares account and a ${member.accountType.label.toLowerCase()} '
-            'account.',
-            style: textTheme.titleMedium,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            kycSent
-                ? 'Their ID document has been sent for verification. Their '
-                    'accounts become active once it is verified.'
-                : 'No ID document was added. Their accounts stay inactive '
-                    'until one is uploaded and verified; open the member to '
-                    'upload it later.',
-            style: textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              OutlinedButton(
-                key: const Key('registerMember.registerAnother'),
-                onPressed: onRegisterAnother,
-                child: const Text('Register another'),
-              ),
-              if (onView != null) ...[
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  key: const Key('registerMember.view'),
-                  onPressed: onView,
-                  child: const Text('View member'),
-                ),
-              ],
-              const SizedBox(width: 12),
-              GradientButton(
-                key: const Key('registerMember.done'),
-                onPressed: onDone,
-                child: const Text('Back to members'),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
