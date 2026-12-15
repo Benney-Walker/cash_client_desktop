@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -7,7 +6,10 @@ import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import '../auth/staff_profile.dart';
+import 'add_staff_step.dart';
 import 'staff_models.dart';
+
+export 'add_staff_step.dart';
 
 /// Calls the backend's staff endpoints. [client] should be the app's
 /// `AuthenticatedClient`, which adds the token and refreshes it when it
@@ -203,10 +205,6 @@ String staffActionErrorMessage(Object error) {
     _ => "The server sent a response the app didn't understand.",
   };
 }
-
-/// Which step of Add staff a failure belongs to, so the review step can
-/// offer to go back and fix it. Null means no particular step.
-enum AddStaffStep { personal, contact, roleAndBranch, review }
 
 /// A message for a failed add-staff call, and the step to fix it in.
 ///
