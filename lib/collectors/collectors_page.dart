@@ -1,23 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
-import '../common/branch_chip.dart';
 import '../common/dates.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
-import '../common/money.dart';
+import '../common/floating_panel.dart';
+import '../common/page_title.dart';
+import '../common/selectable_list_tile.dart';
 import '../common/step_flow.dart';
-import '../config/app_config.dart';
 import '../staff/staff_api.dart';
 import '../staff/staff_models.dart';
-import '../transactions/transaction_models.dart' show maskedAccount;
+import '../theme/app_theme.dart';
 import 'collector_api.dart';
+import 'collector_day_pane.dart';
 
-/// The Collectors section (option C1, owner decisions 24 November 2026):
-/// collectors on the left with their payments for the chosen day; on the
-/// right that collector's day on a map (the route, with payments pinned on
-/// it) above a timeline.
+/// The Collectors section (chosen design 11 B): one big map, with the
+/// collectors and their payments for the chosen day in a panel on its
+/// left, and the chosen collector's day (summary and timeline) in a panel
+/// on its right. The route is drawn with the payments pinned on it.
 ///
 /// Any day in the last 90 days, the backend's retention. Release phone
 /// stays on the Staff page (owner decision). Agents see their own branch's
@@ -48,6 +45,8 @@ class CollectorsPage extends StatefulWidget {
 
 class _CollectorsPageState extends State<CollectorsPage> {
   static const _k = 'collectors';
+  static const double _listWidth = 280;
+  static const double _panelMargin = 16;
 
   late DateTime _date = _today;
   List<StaffMember> _collectors = const [];
@@ -135,64 +134,89 @@ class _CollectorsPageState extends State<CollectorsPage> {
     }
     final collector = selected;
 
-    return Stack(
+    return Padding(
       key: const Key('page.collectors'),
-      children: [
-        const Positioned.fill(child: PageGlows()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: PageTitle(
-                      'Collectors',
-                      scopeBranch: widget.scopeBranch,
-                    ),
-                  ),
-                  _dateControls(),
-                ],
-              ),
-              const SizedBox(height: 20),
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 320, child: _list(context)),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: collector == null
-                          ? Align(
-                              alignment: Alignment.topLeft,
-                              child: GlassCard(
-                                key: const Key('$_k.nothingSelected'),
-                                title: "Collector's day",
-                                icon: Icons.route_outlined,
-                                child: Text(
-                                  'Choose a collector on the left to see '
-                                  'their route and payments for the day.',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ),
-                            )
-                          : CollectorDayPane(
-                              key: ValueKey(
-                                  '${collector.staffId}-${isoDate(_date)}'),
-                              api: widget.api,
-                              collector: collector,
-                              date: _date,
-                              showTiles: widget.showTiles,
-                            ),
-                    ),
-                  ],
-                ),
+                child: PageTitle('Collectors', scopeBranch: widget.scopeBranch),
               ),
+              _dateControls(),
             ],
           ),
+          const SizedBox(height: 24),
+          Expanded(child: _mapArea(context, collector)),
+        ],
+      ),
+    );
+  }
+
+  /// The big map with the collectors floating on its left (chosen design
+  /// 11 B). Before a collector is chosen the area is plain grey.
+  Widget _mapArea(BuildContext context, StaffMember? collector) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(AppTheme.cardRadius);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: collector == null
+                  ? _nothingSelected(context)
+                  : CollectorDayPane(
+                      key: ValueKey('${collector.staffId}-${isoDate(_date)}'),
+                      api: widget.api,
+                      collector: collector,
+                      date: _date,
+                      showTiles: widget.showTiles,
+                      mapLeftInset: _listWidth + _panelMargin,
+                    ),
+            ),
+            Positioned(
+              top: _panelMargin,
+              left: _panelMargin,
+              bottom: _panelMargin,
+              width: _listWidth,
+              child: FloatingPanel(child: _list(context)),
+            ),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _nothingSelected(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      key: const Key('$_k.nothingSelected'),
+      color: scheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.only(left: _listWidth + _panelMargin * 2),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'Choose a collector to see their route and payments for the '
+              'day.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -200,7 +224,7 @@ class _CollectorsPageState extends State<CollectorsPage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
+        IconButton.outlined(
           key: const Key('$_k.previousDay'),
           tooltip: 'Day before',
           onPressed: _date.isAfter(_firstDay)
@@ -208,13 +232,15 @@ class _CollectorsPageState extends State<CollectorsPage> {
               : null,
           icon: const Icon(Icons.chevron_left),
         ),
+        const SizedBox(width: 6),
         OutlinedButton.icon(
           key: const Key('$_k.date'),
           onPressed: _pickDate,
           icon: const Icon(Icons.calendar_today_outlined, size: 18),
           label: Text(_dateLabel),
         ),
-        IconButton(
+        const SizedBox(width: 6),
+        IconButton.outlined(
           key: const Key('$_k.nextDay'),
           tooltip: 'Day after',
           onPressed: _date.isBefore(_today)
@@ -222,8 +248,8 @@ class _CollectorsPageState extends State<CollectorsPage> {
               : null,
           icon: const Icon(Icons.chevron_right),
         ),
-        const SizedBox(width: 4),
-        IconButton(
+        const SizedBox(width: 6),
+        IconButton.outlined(
           key: const Key('$_k.refresh'),
           tooltip: 'Refresh',
           onPressed: () {
@@ -252,7 +278,10 @@ class _CollectorsPageState extends State<CollectorsPage> {
     final error = _error;
 
     if (_collectors.isEmpty && _loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
     if (error != null && _collectors.isEmpty) {
       return Column(
@@ -279,9 +308,10 @@ class _CollectorsPageState extends State<CollectorsPage> {
       );
     }
     return ListView(
+      shrinkWrap: true,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 4),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
           child: Text(
             _collectors.length == 1
                 ? '1 collector'
@@ -291,390 +321,20 @@ class _CollectorsPageState extends State<CollectorsPage> {
           ),
         ),
         for (final c in _collectors)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: ListTile(
-              key: Key('$_k.item.${c.staffId}'),
-              selected: c.staffId == _selectedId,
-              selectedTileColor: scheme.primaryContainer,
-              selectedColor: scheme.onPrimaryContainer,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              title: Text(c.fullName),
-              subtitle: Text(
-                _subtitle(c),
-                key: Key('$_k.total.${c.staffId}'),
-              ),
-              trailing: c.isActive
-                  ? null
-                  : const StatusPill(label: 'Inactive', tone: StatusTone.neutral),
-              onTap: () => setState(() => _selectedId = c.staffId),
+          SelectableListTile(
+            key: Key('$_k.item.${c.staffId}'),
+            title: c.fullName,
+            subtitle: Text(
+              _subtitle(c),
+              key: Key('$_k.total.${c.staffId}'),
             ),
+            selected: c.staffId == _selectedId,
+            trailing: c.isActive
+                ? null
+                : const StatusPill(label: 'Inactive', tone: StatusTone.neutral),
+            onTap: () => setState(() => _selectedId = c.staffId),
           ),
       ],
-    );
-  }
-}
-
-/// One collector's day: a summary, the map and the timeline. Give it a key
-/// per collector and date so it starts fresh.
-class CollectorDayPane extends StatefulWidget {
-  const CollectorDayPane({
-    super.key,
-    required this.api,
-    required this.collector,
-    required this.date,
-    this.showTiles = true,
-  });
-
-  final CollectorApi api;
-  final StaffMember collector;
-  final DateTime date;
-  final bool showTiles;
-
-  @override
-  State<CollectorDayPane> createState() => _CollectorDayPaneState();
-}
-
-class _CollectorDayPaneState extends State<CollectorDayPane> {
-  static const _k = 'collectorDay';
-
-  List<LocationPoint>? _points;
-  Object? _error;
-  bool _showAll = false;
-
-  /// The highlighted point, by its index in [_points].
-  int? _selected;
-  final _map = MapController();
-  bool _mapReady = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _map.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final points = await widget.api.trail(widget.collector.staffId, widget.date);
-      if (mounted) setState(() => _points = points);
-    } catch (error) {
-      if (mounted) setState(() => _error = error);
-    }
-  }
-
-  void _select(int index) {
-    setState(() => _selected = index);
-    final p = _points![index];
-    if (_mapReady) {
-      _map.move(LatLng(p.latitude, p.longitude), _map.camera.zoom);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final points = _points;
-    final error = _error;
-
-    final header = Text(
-      widget.collector.fullName,
-      key: const Key('$_k.name'),
-      style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-    );
-
-    if (points == null && error == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          header,
-          const SizedBox(height: 40),
-          const Center(child: CircularProgressIndicator()),
-        ],
-      );
-    }
-    if (points == null) {
-      return Column(
-        key: const Key('$_k.error'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          header,
-          const SizedBox(height: 12),
-          ErrorBanner(
-            message: collectorErrorMessage(error!),
-            actionLabel: 'Try again',
-            onAction: _load,
-          ),
-        ],
-      );
-    }
-
-    if (points.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          header,
-          const SizedBox(height: 12),
-          InfoNote(
-            key: const Key('$_k.noPoints'),
-            text: 'No locations were recorded on this day. The collector '
-                "didn't work, or their phone didn't send its position.",
-          ),
-        ],
-      );
-    }
-
-    final payments = [
-      for (final p in points)
-        if (p.payment != null && !p.payment!.failed) p.payment!,
-    ];
-    final total = payments.fold<Money>(Money.zero, (sum, p) => sum + p.amount);
-    final battery = points.last.batteryPercent;
-
-    return ListView(
-      key: const Key('$_k.view'),
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        header,
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _chip(
-              Icons.payments_outlined,
-              payments.length == 1
-                  ? '1 payment · $total'
-                  : '${payments.length} payments · $total',
-              const Key('$_k.summary'),
-            ),
-            _chip(
-              Icons.schedule,
-              '${clockTime(points.first.recordedAt)} to '
-                  '${clockTime(points.last.recordedAt)}',
-              const Key('$_k.hours'),
-            ),
-            if (battery != null)
-              _chip(
-                Icons.battery_std_outlined,
-                'Battery $battery% at the last point',
-                const Key('$_k.battery'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SizedBox(height: 380, child: _mapCard(points)),
-        const SizedBox(height: 16),
-        _timeline(context, points),
-      ],
-    );
-  }
-
-  Widget _chip(IconData icon, String text, Key key) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      key: key,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Text(text, style: Theme.of(context).textTheme.labelLarge),
-        ],
-      ),
-    );
-  }
-
-  Widget _mapCard(List<LocationPoint> points) {
-    final scheme = Theme.of(context).colorScheme;
-    final route = [for (final p in points) LatLng(p.latitude, p.longitude)];
-    final single = route.toSet().length == 1;
-
-    final markers = <Marker>[];
-    var number = 0;
-    for (final (i, p) in points.indexed) {
-      final isPayment = p.atPayment;
-      if (isPayment) number++;
-      final first = i == 0, last = i == points.length - 1;
-      if (!isPayment && !first && !last && i != _selected) continue;
-      final selected = i == _selected;
-      final size = selected ? 34.0 : 26.0;
-      final Color color;
-      final String label;
-      if (isPayment) {
-        color = p.payment?.failed == true ? scheme.error : const Color(0xFF0F766E);
-        label = '$number';
-      } else {
-        color = scheme.primary;
-        label = first ? 'S' : last ? 'E' : '•';
-      }
-      markers.add(Marker(
-        point: route[i],
-        width: size,
-        height: size,
-        child: GestureDetector(
-          key: Key('$_k.marker.$i'),
-          onTap: () => _select(i),
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white,
-                width: selected ? 3 : 2,
-              ),
-            ),
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ));
-    }
-
-    return ClipRRect(
-      key: const Key('$_k.map'),
-      borderRadius: BorderRadius.circular(16),
-      child: FlutterMap(
-        mapController: _map,
-        options: MapOptions(
-          initialCenter: route.first,
-          initialZoom: 16,
-          initialCameraFit: single
-              ? null
-              : CameraFit.bounds(
-                  bounds: LatLngBounds.fromPoints(route),
-                  padding: const EdgeInsets.all(40),
-                  maxZoom: 17,
-                ),
-          interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-          ),
-          onMapReady: () => _mapReady = true,
-        ),
-        children: [
-          if (widget.showTiles)
-            TileLayer(
-              urlTemplate: AppConfig.mapTileUrl,
-              userAgentPackageName: AppConfig.mapUserAgentPackage,
-            ),
-          PolylineLayer(
-            polylines: [
-              Polyline(points: route, strokeWidth: 4, color: scheme.primary),
-            ],
-          ),
-          MarkerLayer(markers: markers),
-          const SimpleAttributionWidget(
-            source: Text(AppConfig.mapAttribution),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _timeline(BuildContext context, List<LocationPoint> points) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-
-    var number = 0;
-    final rows = <Widget>[];
-    for (final (i, p) in points.indexed) {
-      if (p.atPayment) number++;
-      final first = i == 0, last = i == points.length - 1;
-      if (!_showAll && !p.atPayment && !first && !last) continue;
-
-      final payment = p.payment;
-      final String title;
-      final List<String> details = [];
-      if (p.atPayment && payment != null) {
-        title = '$number. ${payment.typeLabel} ${payment.amount}';
-        details.addAll([
-          if (payment.memberName != null) payment.memberName!,
-          if (payment.accountNumber != null) maskedAccount(payment.accountNumber!),
-          if (payment.failed) 'Failed',
-        ]);
-      } else if (p.atPayment) {
-        title = '$number. Payment';
-        details.add("The payment hasn't reached the server yet");
-      } else {
-        title = first
-            ? 'First position'
-            : last
-                ? 'Last position'
-                : 'Position';
-      }
-      details.addAll([
-        if (p.accuracyMeters != null) '±${p.accuracyMeters!.round()} m',
-        if (p.batteryPercent != null) 'battery ${p.batteryPercent}%',
-        if (p.sentLater) 'sent later (offline)',
-      ]);
-
-      rows.add(ListTile(
-        key: Key('$_k.row.$i'),
-        dense: true,
-        selected: i == _selected,
-        selectedTileColor: scheme.primaryContainer,
-        selectedColor: scheme.onPrimaryContainer,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        leading: SizedBox(
-          width: 48,
-          child: Text(
-            clockTime(p.recordedAt),
-            style: textTheme.titleSmall?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-        title: Text(
-          title,
-          style: payment?.failed == true
-              ? const TextStyle(decoration: TextDecoration.lineThrough)
-              : null,
-        ),
-        subtitle: details.isEmpty ? null : Text(details.join(' · ')),
-        onTap: () => _select(i),
-      ));
-    }
-
-    return GlassCard(
-      key: const Key('$_k.timeline'),
-      title: 'Timeline',
-      icon: Icons.timeline,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SwitchListTile(
-            key: const Key('$_k.showAll'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Show every position (every 5 minutes)',
-              style: textTheme.bodyMedium,
-            ),
-            value: _showAll,
-            onChanged: (v) => setState(() => _showAll = v),
-          ),
-          ...rows,
-        ],
-      ),
     );
   }
 }

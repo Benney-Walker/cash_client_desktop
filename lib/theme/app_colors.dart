@@ -146,6 +146,19 @@ abstract final class AppColors {
   static const lightOnMark = _yellow;
   static const darkOnMark = _black;
 
+  // The collector's map (chosen design 11 B). Map tiles are light in both
+  // modes, so these don't change with the theme: a black route, yellow
+  // payment pins with a black edge, a white start dot and a black end.
+  static const mapRoute = _black;
+  static const mapPin = _yellow;
+  static const mapPinEdge = _black;
+  static const mapOnPin = _black;
+  static const mapStart = _white;
+  static const mapEnd = _black;
+  static const mapOnEnd = _white;
+  static const mapFailedPin = lightError;
+  static const mapOnFailedPin = _white;
+
   // Inactivity lock: a dim layer over the app and a nearly opaque card, so
   // its text stays readable whatever is behind it.
   static const lightLockScrim = Color(0x59111111); // black at 35%
