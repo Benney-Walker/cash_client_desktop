@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_backdrop.dart';
 import '../common/gradient_button.dart';
+import '../common/labelled_field.dart';
 import '../settings/app_info.dart';
 import '../theme/app_gradients.dart';
 import '../theme/app_status_colors.dart';
+import 'brand_panel_layout.dart';
 import 'sign_in_panel.dart';
 
 /// Tries to sign in. Returns null on success, or a message to show the user.
@@ -109,49 +110,14 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final panelWidth = (constraints.maxWidth * 0.44).clamp(440.0, 640.0);
-          return Stack(
-            children: [
-              const Positioned.fill(child: PageGlows()),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: panelWidth,
-                child: SignInPanel(
-                  subtitle: widget.creditUnionName.isEmpty
-                      ? SignInPanel.defaultSubtitle
-                      : widget.creditUnionName,
-                ),
-              ),
-              Positioned(
-                left: panelWidth,
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 48,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 360),
-                      child: _buildForm(context),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 24,
-                bottom: 16,
-                child: _Footer(appInfo: widget.appInfo),
-              ),
-            ],
-          );
-        },
+      body: BrandPanelLayout(
+        panel: SignInPanel(
+          subtitle: widget.creditUnionName.isEmpty
+              ? SignInPanel.defaultSubtitle
+              : widget.creditUnionName,
+        ),
+        footer: _Footer(appInfo: widget.appInfo),
+        child: _buildForm(context),
       ),
     );
   }
@@ -168,15 +134,15 @@ class _LoginScreenState extends State<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Welcome back',
-            style:
-                textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            'Sign in',
+            key: const Key('login.title'),
+            style: textTheme.headlineMedium,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            'Sign in with your staff ID and password.',
+            'Use your staff ID and password.',
             style:
-                textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 24),
           if (_showNotice && widget.notice != null) ...[
@@ -187,62 +153,72 @@ class _LoginScreenState extends State<LoginScreen> {
             _ErrorBanner(message: error),
             const SizedBox(height: 16),
           ],
-          TextFormField(
-            key: const Key('login.staffId'),
-            controller: _staffId,
-            autofocus: true,
-            enabled: !_busy,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.username],
-            decoration: const InputDecoration(labelText: 'Staff ID'),
-            validator: (value) => (value == null || value.trim().isEmpty)
-                ? 'Enter your staff ID'
-                : null,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            key: const Key('login.password'),
-            controller: _password,
-            obscureText: _obscurePassword,
-            enabled: !_busy,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.password],
-            onFieldSubmitted: (_) => _submit(),
-            decoration: InputDecoration(
-              labelText: 'Password',
-              suffixIcon: IconButton(
-                key: const Key('login.togglePassword'),
-                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-                onPressed: () =>
-                    setState(() => _obscurePassword = !_obscurePassword),
-              ),
+          LabelledField(
+            label: 'Staff ID',
+            child: TextFormField(
+              key: const Key('login.staffId'),
+              controller: _staffId,
+              autofocus: true,
+              enabled: !_busy,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? 'Enter your staff ID'
+                  : null,
             ),
-            validator: (value) =>
-                (value == null || value.isEmpty) ? 'Enter your password' : null,
           ),
-          if (widget.onForgotPassword != null)
+          const SizedBox(height: 20),
+          LabelledField(
+            label: 'Password',
+            child: TextFormField(
+              key: const Key('login.password'),
+              controller: _password,
+              obscureText: _obscurePassword,
+              enabled: !_busy,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onFieldSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Tooltip(
+                    message:
+                        _obscurePassword ? 'Show password' : 'Hide password',
+                    child: TextButton(
+                      key: const Key('login.togglePassword'),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                      child: Text(_obscurePassword ? 'Show' : 'Hide'),
+                    ),
+                  ),
+                ),
+              ),
+              validator: (value) =>
+                  (value == null || value.isEmpty) ? 'Enter your password' : null,
+            ),
+          ),
+          if (widget.onForgotPassword != null) ...[
+            const SizedBox(height: 8),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: Alignment.centerLeft,
               child: Tooltip(
                 message: 'Opens the password reset page in your browser',
-                child: TextButton.icon(
+                child: TextButton(
                   key: const Key('login.forgotPassword'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
                   onPressed: _busy ? null : _forgotPassword,
-                  // Text first, then the "opens elsewhere" mark.
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.open_in_new, size: 16),
-                  label: const Text('Forgot password?'),
+                  child: const Text('Forgot password?'),
                 ),
               ),
-            )
-          else
-            const SizedBox(height: 8),
-          const SizedBox(height: 16),
+            ),
+          ],
+          const SizedBox(height: 20),
           GradientButton(
             key: const Key('login.signIn'),
             onPressed: _busy ? null : _submit,

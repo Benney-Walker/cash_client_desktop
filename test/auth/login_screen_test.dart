@@ -52,9 +52,15 @@ void main() {
       (tester) async {
     await pumpLogin(tester);
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(find.text('Cash Client'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('login.signIn')),
+        matching: find.text('Sign in'),
+      ),
+      findsOneWidget,
+    );
     // Password reset is kept out of the app for now.
     expect(find.text('Forgot password?'), findsNothing);
     expect(
@@ -125,7 +131,13 @@ void main() {
 
     result.complete(null);
     await tester.pumpAndSettle();
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('login.signIn')),
+        matching: find.text('Sign in'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the message from a failed sign-in', (tester) async {
@@ -206,7 +218,7 @@ void main() {
   testWidgets('renders in dark mode too', (tester) async {
     await pumpLogin(tester, theme: AppTheme.dark);
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

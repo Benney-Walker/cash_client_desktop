@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../auth/brand_panel_layout.dart';
 import '../auth/sign_in_panel.dart';
-import '../common/gradient_backdrop.dart';
 import 'credit_union_config.dart';
 import 'provisioning_exception.dart';
 import 'provisioning_phase.dart';
@@ -16,7 +16,10 @@ import 'setup_screen.dart';
 /// computer was set up for until staff continue to sign-in.
 class SetupScreenState extends State<SetupScreen> {
   static const String panelSubtitle = 'Set up this computer';
-  static const double formMaxWidth = 380;
+  static const String panelMessage =
+      'One time only. After this, staff sign in as usual.';
+  static const String panelFooter =
+      'Bynex Labs connects this computer to your credit union.';
 
   final TextEditingController _code = TextEditingController();
   bool _busy = false;
@@ -81,54 +84,20 @@ class SetupScreenState extends State<SetupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('setup.screen'),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final panelWidth =
-              (constraints.maxWidth * 0.44).clamp(440.0, 640.0);
-          return Stack(
-            children: [
-              const Positioned.fill(child: PageGlows()),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: panelWidth,
-                child: const SignInPanel(subtitle: panelSubtitle),
+      body: BrandPanelLayout(
+        panel: const SignInPanel(
+          subtitle: panelSubtitle,
+          message: panelMessage,
+          footer: panelFooter,
+        ),
+        footer: Text(
+          'Version ${widget.appInfo.versionLabel} · Powered by Bynex Labs',
+          key: const Key('setup.footer'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              Positioned(
-                left: panelWidth,
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 48,
-                    ),
-                    child: ConstrainedBox(
-                      constraints:
-                          const BoxConstraints(maxWidth: formMaxWidth),
-                      child: _buildStep(),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 24,
-                bottom: 16,
-                child: Text(
-                  'Version ${widget.appInfo.versionLabel} · '
-                  'Powered by Bynex Labs',
-                  key: const Key('setup.footer'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-              ),
-            ],
-          );
-        },
+        ),
+        child: _buildStep(),
       ),
     );
   }

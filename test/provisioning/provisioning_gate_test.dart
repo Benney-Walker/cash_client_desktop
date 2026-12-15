@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.byKey(const Key('setup.continue')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('panel.subtitle'))).data,
       'Tarkwa Credit Union',
@@ -156,7 +156,7 @@ void main() {
     await pumpGate(tester);
 
     expect(find.byKey(const Key('setup.screen')), findsNothing);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(connectedTo, ['https://api.tarkwacu.com']);
   });
 
@@ -217,7 +217,7 @@ void main() {
     await settleAsync(tester);
 
     expect(find.byKey(const Key('suspended.screen')), findsNothing);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(connectedTo, hasLength(2));
   });
 
@@ -242,7 +242,7 @@ void main() {
       (tester) async {
     store.config = await signer.sign();
     await pumpGate(tester);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
 
     reportSuspended();
     await tester.pumpAndSettle();

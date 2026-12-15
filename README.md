@@ -300,6 +300,15 @@ test/                  mirrors lib/
   dark mode), switches black/yellow, page titles 30 px bold. One class per
   file: `step_flow.dart`, `gradient_backdrop.dart` and `branch_chip.dart`
   now re-export the pieces split out of them.
+- **2026-12-15** Redesign, stage 3: sign-in, setup, suspended and lock
+  screens on one brand-panel layout (`BrandPanelLayout`, `SignInPanel`):
+  the yellow panel (black in dark mode) with the "CC" mark, a short rule,
+  the credit union's name large and a line under it; the form on the right
+  with labels above the fields, "Show" for the password and an underlined
+  "Forgot password?". Setup adds the pale-yellow note about the tie to the
+  credit union and a yellow tile on the "set up" step. The lock now hides
+  the app behind the sign-in layout (chosen 04 B). The shield illustration
+  is gone.
 
 ## Known limitations
 

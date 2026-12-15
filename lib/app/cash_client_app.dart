@@ -59,6 +59,9 @@ class CashClientApp extends StatelessWidget {
           sessions: sessions,
           profile: profile,
           lock: lock,
+          creditUnionName: creditUnionName.isEmpty
+              ? AppConfig.creditUnionName
+              : creditUnionName,
           child: child!,
         ),
         home: AuthGate(

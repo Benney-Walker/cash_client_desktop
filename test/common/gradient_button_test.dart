@@ -28,15 +28,13 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('ignores taps and is dimmed while unavailable', (tester) async {
+  testWidgets('ignores taps while unavailable', (tester) async {
     await pumpButton(tester, null);
 
     await tester.tap(find.text('Sign in'), warnIfMissed: false);
 
-    final opacity = tester.widget<Opacity>(
-      find.ancestor(of: find.text('Sign in'), matching: find.byType(Opacity)),
-    );
-    expect(opacity.opacity, lessThan(1));
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).enabled,
+        isFalse);
   });
 
   testWidgets('keeps the 48dp minimum height', (tester) async {
@@ -48,15 +46,15 @@ void main() {
     );
   });
 
-  testWidgets('draws the theme gradient behind the label', (tester) async {
+  testWidgets('is a solid button in the primary colour', (tester) async {
     await pumpButton(tester, () {});
 
-    final box = tester.widget<DecoratedBox>(
-      find.ancestor(
+    final material = tester.widget<Material>(
+      find.descendant(
         of: find.byType(FilledButton),
-        matching: find.byType(DecoratedBox),
+        matching: find.byType(Material),
       ).first,
     );
-    expect((box.decoration as BoxDecoration).gradient, isA<LinearGradient>());
+    expect(material.color, AppTheme.light.colorScheme.primary);
   });
 }

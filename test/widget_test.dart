@@ -62,7 +62,7 @@ void main() {
 
     expect(app(tester).title, 'Cash Client');
     expect(app(tester).themeMode, ThemeMode.dark);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(find.byKey(const Key('shell.sidebar')), findsNothing);
   });
 
@@ -118,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const Key('settings.signOut')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(sessions.session, isNull);
     // Signing out yourself isn't "your session has ended".
     expect(find.byKey(const Key('login.notice')), findsNothing);

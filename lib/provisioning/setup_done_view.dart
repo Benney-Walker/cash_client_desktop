@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../common/gradient_button.dart';
-import '../common/gradient_icon_tile.dart';
+import '../common/accent_tile.dart';
+import '../theme/app_theme.dart';
 
 /// Step 2: which credit union this computer now belongs to.
 ///
@@ -19,6 +20,9 @@ class SetupDoneView extends StatelessWidget {
   final String creditUnionName;
   final VoidCallback onContinue;
 
+  static const double _gap = 20;
+  static const double _nameSize = 18;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -28,39 +32,46 @@ class SetupDoneView extends StatelessWidget {
       key: const Key('setup.done'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text('This computer is set up', style: textTheme.headlineMedium),
+        const SizedBox(height: 6),
         Text(
-          'This computer is set up',
-          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          'It now belongs to this credit union:',
+          style: textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: _gap),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             border: Border.all(color: scheme.outlineVariant),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           ),
           child: Row(
             children: [
-              const GradientIconTile(icon: Icons.account_balance_outlined),
-              const SizedBox(width: 12),
+              const AccentTile(icon: Icons.account_balance_outlined),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   creditUnionName,
                   key: const Key('setup.creditUnion'),
-                  style: textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: textTheme.titleMedium?.copyWith(
+                    fontSize: _nameSize,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: _gap),
         Text(
           'This computer now works only with this credit union. If that '
           "isn't yours, contact Bynex Labs to release it.",
-          style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          style: textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            height: 1.5,
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: _gap),
         GradientButton(
           key: const Key('setup.continue'),
           onPressed: onContinue,

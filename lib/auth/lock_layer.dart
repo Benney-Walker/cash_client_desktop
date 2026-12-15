@@ -4,15 +4,16 @@ import 'package:flutter/services.dart';
 import '../api/api_exception.dart';
 import '../common/gradient_button.dart';
 import '../common/initials_avatar.dart';
+import '../common/labelled_field.dart';
 import '../common/names.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
-import '../theme/app_theme.dart';
 import 'auth_session.dart';
+import 'brand_panel_layout.dart';
 import 'inactivity_lock.dart';
 import 'profile_controller.dart';
 import 'session_manager.dart';
 import 'sign_in.dart';
+import 'sign_in_panel.dart';
 
 /// Wraps the whole app (from `MaterialApp.builder`, above the navigator) to
 /// watch for activity while someone is signed in and, once [lock] trips,
@@ -28,6 +29,7 @@ class LockLayer extends StatefulWidget {
     this.profile,
     required this.lock,
     required this.child,
+    this.creditUnionName = '',
   });
 
   final SessionManager sessions;
@@ -36,6 +38,9 @@ class LockLayer extends StatefulWidget {
   final ProfileController? profile;
   final InactivityLock lock;
   final Widget child;
+
+  /// The headline on the lock's brand panel.
+  final String creditUnionName;
 
   @override
   State<LockLayer> createState() => _LockLayerState();
@@ -135,6 +140,7 @@ class _LockLayerState extends State<LockLayer> {
               if (locked)
                 Positioned.fill(
                   child: _LockScreen(
+                    creditUnionName: widget.creditUnionName,
                     session: session,
                     branchName: widget.profile?.branchName,
                     timeout: widget.lock.timeout,
@@ -151,8 +157,11 @@ class _LockLayerState extends State<LockLayer> {
   }
 }
 
+/// The lock (chosen design 04 B): the sign-in layout, with the app hidden
+/// behind it until the password is entered.
 class _LockScreen extends StatelessWidget {
   const _LockScreen({
+    required this.creditUnionName,
     required this.session,
     this.branchName,
     required this.timeout,
@@ -160,34 +169,40 @@ class _LockScreen extends StatelessWidget {
     required this.onSignOut,
   });
 
+  final String creditUnionName;
   final AuthSession session;
   final String? branchName;
   final Duration timeout;
   final Future<String?> Function(String password) onUnlock;
   final VoidCallback onSignOut;
 
+  static const String panelMessage =
+      'This computer is locked. Your work is kept until you unlock it.';
+
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-
     // This sits above the navigator, so it brings its own Overlay (for the
     // text field's selection handles) and Material.
     return Overlay(
       initialEntries: [
         OverlayEntry(
-          builder: (context) => ColoredBox(
+          builder: (context) => Material(
             key: const Key('lock.screen'),
-            color: dark ? AppColors.darkLockScrim : AppColors.lightLockScrim,
-            child: Center(
-              child: Material(
-                type: MaterialType.transparency,
-                child: _LockCard(
-                  session: session,
-                  branchName: branchName,
-                  timeout: timeout,
-                  onUnlock: onUnlock,
-                  onSignOut: onSignOut,
-                ),
+            color: Theme.of(context).colorScheme.surface,
+            child: BrandPanelLayout(
+              panel: SignInPanel(
+                subtitle: creditUnionName.isEmpty
+                    ? SignInPanel.defaultSubtitle
+                    : creditUnionName,
+                message: panelMessage,
+              ),
+              footer: const SizedBox.shrink(),
+              child: _LockCard(
+                session: session,
+                branchName: branchName,
+                timeout: timeout,
+                onUnlock: onUnlock,
+                onSignOut: onSignOut,
               ),
             ),
           ),
@@ -217,6 +232,9 @@ class _LockCard extends StatefulWidget {
 }
 
 class _LockCardState extends State<_LockCard> {
+  static const double _gap = 20;
+  static const double _avatarSize = 48;
+
   final _formKey = GlobalKey<FormState>();
   final _password = TextEditingController();
   bool _obscure = true;
@@ -251,95 +269,90 @@ class _LockCardState extends State<_LockCard> {
     final textTheme = theme.textTheme;
     final scheme = theme.colorScheme;
     final gradients = AppGradients.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final role = widget.session.role;
     final error = _error;
 
-    return Container(
-      key: const Key('lock.card'),
-      width: 380,
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 20),
-      decoration: BoxDecoration(
-        color: dark ? AppColors.darkLockCard : AppColors.lightLockCard,
-        border: Border.all(color: gradients.glassCardBorder),
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius + 4),
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: InitialsAvatar(name: widget.session.staffName, size: 56),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              displayName(widget.session.staffName),
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+    return Form(
+      key: _formKey,
+      child: Column(
+        key: const Key('lock.card'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Locked', style: textTheme.headlineMedium),
+          const SizedBox(height: 6),
+          Text(
+            'Locked after ${widget.timeout.inMinutes} minutes without '
+            'activity. Enter your password to carry on.',
+            style: textTheme.bodyLarge
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: _gap),
+          Row(
+            children: [
+              InitialsAvatar(
+                name: widget.session.staffName,
+                size: _avatarSize,
               ),
-            ),
-            Text(
-              [
-                if (role != null) role.label,
-                widget.session.staffId,
-                if (widget.branchName != null) widget.branchName!,
-              ].join(' · '),
-              key: const Key('lock.staffDetails'),
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.lock_outline,
-                    size: 16, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'Locked after ${widget.timeout.inMinutes} minutes of '
-                    'inactivity',
-                    style: textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (error != null) ...[
-              Semantics(
-                liveRegion: true,
-                child: Container(
-                  key: const Key('lock.error'),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: scheme.errorContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.error_outline,
-                          size: 18, color: scheme.onErrorContainer),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          error,
-                          style: textTheme.bodyMedium
-                              ?.copyWith(color: scheme.onErrorContainer),
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName(widget.session.staffName),
+                      style: textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      [
+                        if (role != null) role.label,
+                        'Staff ID ${widget.session.staffId}',
+                        if (widget.branchName != null)
+                          '${widget.branchName!} branch',
+                      ].join(' · '),
+                      key: const Key('lock.staffDetails'),
+                      style: textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
             ],
-            TextFormField(
+          ),
+          const SizedBox(height: _gap),
+          if (error != null) ...[
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                key: const Key('lock.error'),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.error_outline,
+                        size: 18, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        error,
+                        style: textTheme.bodyMedium
+                            ?.copyWith(color: scheme.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          LabelledField(
+            label: 'Password',
+            child: TextFormField(
               key: const Key('lock.password'),
               controller: _password,
               autofocus: true,
@@ -348,50 +361,52 @@ class _LockCardState extends State<_LockCard> {
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Password',
-                suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
-                  icon: Icon(
-                    _obscure
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Tooltip(
+                    message: _obscure ? 'Show password' : 'Hide password',
+                    child: TextButton(
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                      child: Text(_obscure ? 'Show' : 'Hide'),
+                    ),
                   ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
                 ),
               ),
               validator: (value) => (value == null || value.isEmpty)
                   ? 'Enter your password'
                   : null,
             ),
-            const SizedBox(height: 16),
-            GradientButton(
-              key: const Key('lock.unlock'),
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: gradients.onButton,
-                          ),
+          ),
+          const SizedBox(height: _gap),
+          GradientButton(
+            key: const Key('lock.unlock'),
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: gradients.onButton,
                         ),
-                        const SizedBox(width: 10),
-                        const Text('Unlocking…'),
-                      ],
-                    )
-                  : const Text('Unlock'),
-            ),
-            const SizedBox(height: 6),
-            TextButton(
+                      ),
+                      const SizedBox(width: 10),
+                      const Text('Unlocking…'),
+                    ],
+                  )
+                : const Text('Unlock'),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            child: TextButton(
               key: const Key('lock.signOut'),
               onPressed: _busy ? null : widget.onSignOut,
               child: const Text('Not you? Sign out'),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

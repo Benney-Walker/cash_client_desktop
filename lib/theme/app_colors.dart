@@ -136,6 +136,11 @@ abstract final class AppColors {
   static const darkGlassCard = _darkSurface;
   static const darkGlassCardBorder = darkBorder;
 
+  // Accent tiles (the credit union tile on setup, branch tiles): yellow
+  // with a black icon in both modes.
+  static const accent = _yellow;
+  static const onAccent = _black;
+
   // The "CC" mark and initials badges: black with yellow letters in light
   // mode, yellow with black letters in dark mode (on the primary colour).
   static const lightOnMark = _yellow;

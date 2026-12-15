@@ -119,8 +119,11 @@ void main() {
 
     expect(lockScreen, findsOneWidget);
     expect(find.text('Kofi Mensah'), findsOneWidget);
-    expect(find.text('Administrator · STF0012'), findsOneWidget);
-    expect(find.text('Locked after 20 minutes of inactivity'), findsOneWidget);
+    expect(find.text('Administrator · Staff ID STF0012'), findsOneWidget);
+    expect(find.text(
+        'Locked after 20 minutes without activity. Enter your password to '
+        'carry on.',
+      ), findsOneWidget);
     // The app is still there underneath, dimmed.
     expect(find.byKey(const Key('shell.sidebar')), findsOneWidget);
   });
@@ -206,7 +209,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(lockScreen, findsNothing);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
     expect(lock.running, isFalse);
   });
 
@@ -234,7 +237,7 @@ void main() {
 
     expect(lockScreen, findsNothing);
     expect(sessions.session, isNull);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('login.title')), findsOneWidget);
   });
 
   testWidgets('the lock covers open dialogs too', (tester) async {
@@ -267,7 +270,7 @@ void main() {
 
     await goIdle(tester);
 
-    expect(find.text('Administrator · STF0012 · Tarkwa'), findsOneWidget);
+    expect(find.text('Administrator · Staff ID STF0012 · Tarkwa branch'), findsOneWidget);
   });
 
   testWidgets('unlocking with changed roles signs out and explains',

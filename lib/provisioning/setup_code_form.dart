@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../common/gradient_button.dart';
+import '../common/info_note.dart';
+import '../common/labelled_field.dart';
 import '../theme/app_gradients.dart';
 import 'setup_banner.dart';
 import 'setup_code_formatter.dart';
@@ -18,6 +20,10 @@ class SetupCodeForm extends StatelessWidget {
   });
 
   static const String codeHint = 'K7MQ-3XWP-9HDA';
+  static const String tiedNote =
+      'This computer will only work with the credit union that owns this '
+      'code. Only Bynex Labs can change that.';
+  static const double _gap = 20;
 
   final TextEditingController controller;
   final bool busy;
@@ -36,17 +42,14 @@ class SetupCodeForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Enter your setup code',
-          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
+        Text('Enter your setup code', style: textTheme.headlineMedium),
+        const SizedBox(height: 6),
         Text(
           "Your credit union's administrator gives you this code. You only "
           'need it once on this computer.',
-          style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          style: textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: _gap),
         if (notice != null && error == null) ...[
           SetupBanner(message: notice, isError: false),
           const SizedBox(height: 16),
@@ -55,23 +58,25 @@ class SetupCodeForm extends StatelessWidget {
           SetupBanner(message: error, isError: true),
           const SizedBox(height: 16),
         ],
-        TextField(
-          key: const Key('setup.code'),
-          controller: controller,
-          autofocus: true,
-          enabled: !busy,
-          textInputAction: TextInputAction.done,
-          textCapitalization: TextCapitalization.characters,
-          inputFormatters: const [SetupCodeFormatter()],
-          onChanged: (_) => onChanged(),
-          onSubmitted: (_) => onSubmit(),
-          style: textTheme.titleMedium?.copyWith(letterSpacing: 2),
-          decoration: const InputDecoration(
-            labelText: 'Setup code',
-            hintText: codeHint,
+        LabelledField(
+          label: 'Setup code',
+          child: TextField(
+            key: const Key('setup.code'),
+            controller: controller,
+            autofocus: true,
+            enabled: !busy,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.characters,
+            inputFormatters: const [SetupCodeFormatter()],
+            onChanged: (_) => onChanged(),
+            onSubmitted: (_) => onSubmit(),
+            style: textTheme.titleMedium?.copyWith(letterSpacing: 2),
+            decoration: const InputDecoration(hintText: codeHint),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: _gap),
+        const InfoNote(text: tiedNote),
+        const SizedBox(height: _gap),
         GradientButton(
           key: const Key('setup.submit'),
           onPressed: busy ? null : onSubmit,
