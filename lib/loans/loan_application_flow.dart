@@ -4,14 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/breadcrumb.dart';
 import '../common/gradient_button.dart';
+import '../common/labelled_field.dart';
 import '../common/money.dart';
+import '../common/outlined_section.dart';
+import '../common/page_title.dart';
+import '../common/question_step.dart';
 import '../common/step_flow.dart';
 import '../members/member_api.dart';
 import '../theme/app_gradients.dart';
 import 'loan_api.dart';
+import 'loan_labels.dart';
 import 'loan_quote_rows.dart';
 
 /// A member the application is for, or a guarantor.
@@ -69,6 +73,11 @@ class LoanApplicationFlow extends StatefulWidget {
 class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
   static const _k = 'applyLoan';
   static const _titles = ['Member', 'Product and amount', 'Guarantors and purpose', 'Review'];
+  static const double _progressMaxWidth = 640;
+  static const double _formMaxWidth = 560;
+  static const double _costWidth = 320;
+  static const double _columnGap = 32;
+  static const _productQuestion = 'Which loan, and how much?';
 
   int _step = 0;
   late PickedMember? _member = widget.member;
@@ -224,62 +233,85 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final sent = _sent;
+    final cost = sent == null && _step > 0 ? _quote : null;
 
-    return Stack(
+    return ListView(
       key: const Key('$_k.page'),
+      padding: const EdgeInsets.fromLTRB(32, 20, 32, 32),
       children: [
-        const Positioned.fill(child: PageGlows()),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(32, 20, 32, 32),
-          children: [
-            Row(
-              children: [
-                TextButton(
-                  key: const Key('$_k.breadcrumb'),
-                  onPressed: sent == null ? _leave : widget.onClose,
-                  child: Text(widget.closeLabel),
-                ),
-                Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 4),
-                Text(
-                  'Apply for a loan',
-                  style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
+        Breadcrumb(
+          parentKey: const Key('$_k.breadcrumb'),
+          parentLabel: widget.closeLabel,
+          currentLabel: 'Apply for a loan',
+          onParent: sent == null ? _leave : widget.onClose,
+        ),
+        const SizedBox(height: 4),
+        const PageTitle('Apply for a loan'),
+        const SizedBox(height: 24),
+        if (sent != null)
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _formMaxWidth),
+              child: _sentView(sent),
             ),
-            Text(
-              'Apply for a loan',
-              style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 20),
-            Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: sent != null
-                    ? _sentCard(sent)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          StepIndicator(titles: _titles, current: _step, keyPrefix: _k),
-                          const SizedBox(height: 20),
-                          switch (_step) {
-                            0 => _memberStep(),
-                            1 => _productStep(),
-                            2 => _guarantorStep(),
-                            _ => _reviewStep(),
-                          },
-                          const SizedBox(height: 20),
-                          _buttons(),
-                        ],
-                      ),
+          )
+        else ...[
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _progressMaxWidth),
+              child: StepIndicator(
+                titles: _titles,
+                current: _step,
+                keyPrefix: _k,
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 28),
+          // Chosen design 13 B: the step on the left, what it would cost
+          // beside it once there's an amount and a term.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _formMaxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      switch (_step) {
+                        0 => _memberStep(),
+                        1 => _productStep(),
+                        2 => _guarantorStep(),
+                        _ => _reviewStep(),
+                      },
+                      const SizedBox(height: 24),
+                      _buttons(),
+                    ],
+                  ),
+                ),
+              ),
+              if (cost != null) ...[
+                const SizedBox(width: _columnGap),
+                SizedBox(
+                  width: _costWidth,
+                  child: OutlinedSection(
+                    key: const Key('$_k.cost'),
+                    title: 'What it would cost',
+                    child: LoanQuoteRows(
+                      quote: cost,
+                      keyPrefix: _step == _titles.length - 1
+                          ? '$_k.reviewQuote'
+                          : '$_k.quote',
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -316,10 +348,9 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
 
   Widget _memberStep() {
     final member = _member;
-    return GlassCard(
+    return QuestionStep(
       key: const Key('$_k.member'),
-      title: 'Who is the loan for?',
-      icon: Icons.person_search_outlined,
+      question: 'Who is the loan for?',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -363,12 +394,10 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
   Widget _productStep() {
     final products = _products;
     final product = _product;
-    final quote = _quote;
 
     if (products == null) {
-      return GlassCard(
-        title: 'Product and amount',
-        icon: Icons.request_quote_outlined,
+      return QuestionStep(
+        question: _productQuestion,
         child: _productsError == null
             ? const Center(child: CircularProgressIndicator())
             : ErrorBanner(
@@ -381,30 +410,31 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
 
     return Form(
       key: _amountForm,
-      child: GlassCard(
+      child: QuestionStep(
         key: const Key('$_k.product'),
-        title: 'Product and amount',
-        icon: Icons.request_quote_outlined,
+        question: _productQuestion,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (products.isEmpty)
               const InfoNote(text: 'No loan products are offered at the moment.')
             else
-              DropdownButtonFormField<int>(
-                key: const Key('$_k.productChoice'),
-                initialValue: product?.id,
-                decoration: const InputDecoration(labelText: 'Loan product'),
-                items: [
-                  for (final p in products)
-                    DropdownMenuItem(value: p.id, child: Text(p.name)),
-                ],
-                validator: (_) => _product == null ? 'Choose a product' : null,
-                onChanged: (id) => setState(() {
-                  _product = products.where((p) => p.id == id).firstOrNull;
-                  _guarantors.clear();
-                  _guarantorError = null;
-                }),
+              LabelledField(
+                label: 'Loan product',
+                child: DropdownButtonFormField<int>(
+                  key: const Key('$_k.productChoice'),
+                  initialValue: product?.id,
+                  items: [
+                    for (final p in products)
+                      DropdownMenuItem(value: p.id, child: Text(p.name)),
+                  ],
+                  validator: (_) => _product == null ? 'Choose a product' : null,
+                  onChanged: (id) => setState(() {
+                    _product = products.where((p) => p.id == id).firstOrNull;
+                    _guarantors.clear();
+                    _guarantorError = null;
+                  }),
+                ),
               ),
             if (product != null) ...[
               const SizedBox(height: 8),
@@ -414,56 +444,58 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
                 '${product.feeLabel} · '
                 '${product.guarantorsRequired == 0 ? 'no guarantors' : '${product.guarantorsRequired} guarantor(s)'}',
                 key: const Key('$_k.productTerms'),
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: TextFormField(
-                      key: const Key('$_k.amount'),
-                      controller: _amount,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                      decoration: const InputDecoration(labelText: 'Amount (GH₵)'),
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) {
-                        final m = Money.parse(v ?? '');
-                        if (m == null || !m.isPositive) return 'Enter an amount';
-                        if (m < product.minAmount || m > product.maxAmount) {
-                          return 'Between ${product.minAmount} and ${product.maxAmount}';
-                        }
-                        if (product.feeFor(m) >= m) {
-                          return 'The processing fee would take the whole loan';
-                        }
-                        return null;
-                      },
+                    child: LabelledField(
+                      label: 'Amount (GH₵)',
+                      child: TextFormField(
+                        key: const Key('$_k.amount'),
+                        controller: _amount,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          final m = Money.parse(v ?? '');
+                          if (m == null || !m.isPositive) return 'Enter an amount';
+                          if (m < product.minAmount || m > product.maxAmount) {
+                            return 'Between ${product.minAmount} and ${product.maxAmount}';
+                          }
+                          if (product.feeFor(m) >= m) {
+                            return 'The processing fee would take the whole loan';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: TextFormField(
-                      key: const Key('$_k.term'),
-                      controller: _term,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(labelText: 'Term (months)'),
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) {
-                        final n = int.tryParse(v ?? '');
-                        if (n == null || n < 1 || n > product.maxTermMonths) {
-                          return '1 to ${product.maxTermMonths} months';
-                        }
-                        return null;
-                      },
+                    child: LabelledField(
+                      label: 'Term (months)',
+                      child: TextFormField(
+                        key: const Key('$_k.term'),
+                        controller: _term,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          if (n == null || n < 1 || n > product.maxTermMonths) {
+                            return '1 to ${product.maxTermMonths} months';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
                   ),
                 ],
               ),
-              if (quote != null) ...[
-                const SizedBox(height: 16),
-                LoanQuoteRows(quote: quote, keyPrefix: '$_k.quote'),
-              ],
             ],
           ],
         ),
@@ -474,10 +506,9 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
   Widget _guarantorStep() {
     final product = _product!;
     final needed = product.guarantorsRequired;
-    return GlassCard(
+    return QuestionStep(
       key: const Key('$_k.guarantors'),
-      title: 'Guarantors and purpose',
-      icon: Icons.group_outlined,
+      question: needed == 0 ? 'What is the loan for?' : 'Who will guarantee it?',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -486,7 +517,9 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
                 ? '${product.name} needs no guarantors.'
                 : '${product.name} needs $needed guarantor${needed == 1 ? '' : 's'}: '
                     'other active members. They are recorded with the loan.',
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
           ),
           for (final g in _guarantors)
             ListTile(
@@ -528,12 +561,14 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
             ErrorBanner(key: const Key('$_k.guarantorError'), message: _guarantorError!),
           ],
           const SizedBox(height: 16),
-          TextField(
-            key: const Key('$_k.purpose'),
-            controller: _purpose,
-            maxLength: 500,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Purpose (optional)'),
+          LabelledField(
+            label: 'Purpose (optional)',
+            child: TextField(
+              key: const Key('$_k.purpose'),
+              controller: _purpose,
+              maxLength: 500,
+              maxLines: 2,
+            ),
           ),
         ],
       ),
@@ -546,10 +581,10 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GlassCard(
+        QuestionStep(
           key: const Key('$_k.review'),
-          title: 'Review',
-          icon: Icons.fact_check_outlined,
+          question: 'Is everything right?',
+          hint: 'Check the application before you send it.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -581,8 +616,6 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
                   ('Purpose', _purpose.text.trim().isEmpty ? '—' : _purpose.text.trim()),
                 ],
               ),
-              const Divider(height: 24),
-              LoanQuoteRows(quote: quote, keyPrefix: '$_k.reviewQuote'),
             ],
           ),
         ),
@@ -601,11 +634,10 @@ class _LoanApplicationFlowState extends State<LoanApplicationFlow> {
     );
   }
 
-  Widget _sentCard(LoanApplicationRecord sent) {
-    return GlassCard(
+  Widget _sentView(LoanApplicationRecord sent) {
+    return QuestionStep(
       key: const Key('$_k.sent'),
-      title: 'Application sent',
-      icon: Icons.check_circle_outline,
+      question: 'Application sent',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -697,14 +729,16 @@ class _MemberPickerState extends State<MemberPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: Key('$k.field'),
-          controller: _query,
-          onChanged: _changed,
-          decoration: InputDecoration(
-            labelText: widget.label,
-            hintText: 'Name, phone number or account number',
-            prefixIcon: const Icon(Icons.search),
+        LabelledField(
+          label: widget.label,
+          child: TextField(
+            key: Key('$k.field'),
+            controller: _query,
+            onChanged: _changed,
+            decoration: const InputDecoration(
+              hintText: 'Name, phone number or account number',
+              prefixIcon: Icon(Icons.search),
+            ),
           ),
         ),
         if (error != null)
