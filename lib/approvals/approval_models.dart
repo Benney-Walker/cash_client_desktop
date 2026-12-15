@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../members/member_models.dart' show KycDocumentType;
 
 export '../members/member_models.dart' show KycDocumentType;
@@ -69,10 +70,10 @@ class KycRecord {
 
   static KycRecord? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['memberId']);
+    final id = jsonText(json['memberId']);
     final status = KycReviewStatus.parse(json['status']);
     if (id == null || status == null) return null;
-    final name = [_text(json['firstName']), _text(json['lastName'])]
+    final name = [jsonText(json['firstName']), jsonText(json['lastName'])]
         .whereType<String>()
         .join(' ');
     final type = json['documentType'];
@@ -82,13 +83,13 @@ class KycRecord {
       status: status,
       documentType:
           KycDocumentType.values.where((t) => t.backendName == type).firstOrNull,
-      idNumber: _text(json['idNumber']),
-      reason: _text(json['reason']),
+      idNumber: jsonText(json['idNumber']),
+      reason: jsonText(json['reason']),
       automatic: json['verificationMethod'] == 'AUTOMATED',
-      reviewedBy: _text(json['reviewedByStaffId']),
-      registeredBy: _text(json['registeredByStaffId']),
-      submittedAt: DateTime.tryParse(_text(json['submittedAt']) ?? ''),
-      verifiedAt: DateTime.tryParse(_text(json['verifiedAt']) ?? ''),
+      reviewedBy: jsonText(json['reviewedByStaffId']),
+      registeredBy: jsonText(json['registeredByStaffId']),
+      submittedAt: DateTime.tryParse(jsonText(json['submittedAt']) ?? ''),
+      verifiedAt: DateTime.tryParse(jsonText(json['verifiedAt']) ?? ''),
     );
   }
 }
@@ -116,5 +117,3 @@ abstract final class RejectionReasons {
   static const maxLength = 500;
 }
 
-String? _text(Object? value) =>
-    value is String && value.trim().isNotEmpty ? value.trim() : null;

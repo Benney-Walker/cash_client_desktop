@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../common/money.dart';
 
 /// The payment a location point was taken for
@@ -41,12 +42,12 @@ class PointPayment {
     final amount = Money.fromJson(json['amount']);
     if (type is! String || amount == null) return null;
     return PointPayment(
-      transactionId: _text(json['transactionId']),
+      transactionId: jsonText(json['transactionId']),
       type: type,
       amount: amount,
-      status: _text(json['status']),
-      memberName: _text(json['memberName']),
-      accountNumber: _text(json['accountNumber']),
+      status: jsonText(json['status']),
+      memberName: jsonText(json['memberName']),
+      accountNumber: jsonText(json['accountNumber']),
     );
   }
 }
@@ -90,18 +91,18 @@ class LocationPoint {
 
   static LocationPoint? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final lat = _number(json['latitude']);
-    final lng = _number(json['longitude']);
-    final recorded = DateTime.tryParse(_text(json['recordedAt']) ?? '');
+    final lat = jsonDouble(json['latitude']);
+    final lng = jsonDouble(json['longitude']);
+    final recorded = DateTime.tryParse(jsonText(json['recordedAt']) ?? '');
     if (lat == null || lng == null || recorded == null) return null;
     return LocationPoint(
       latitude: lat,
       longitude: lng,
       recordedAt: recorded,
-      accuracyMeters: _number(json['accuracyMeters']),
-      batteryPercent: _number(json['batteryPercent'])?.round(),
+      accuracyMeters: jsonDouble(json['accuracyMeters']),
+      batteryPercent: jsonDouble(json['batteryPercent'])?.round(),
       atPayment: json['trigger'] == 'PAYMENT',
-      receivedAt: DateTime.tryParse(_text(json['receivedAt']) ?? ''),
+      receivedAt: DateTime.tryParse(jsonText(json['receivedAt']) ?? ''),
       payment: PointPayment.fromJson(json['payment']),
     );
   }
@@ -125,24 +126,16 @@ class CollectorDayTotal {
 
   static CollectorDayTotal? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['collectorStaffId']);
-    final payments = _number(json['payments']);
+    final id = jsonText(json['collectorStaffId']);
+    final payments = jsonDouble(json['payments']);
     final amount = Money.fromJson(json['amount']);
     if (id == null || payments == null || amount == null) return null;
     return CollectorDayTotal(
       collectorStaffId: id,
       payments: payments.round(),
       amount: amount,
-      failedPayments: _number(json['failedPayments'])?.round() ?? 0,
+      failedPayments: jsonDouble(json['failedPayments'])?.round() ?? 0,
     );
   }
 }
 
-String? _text(Object? value) =>
-    value is String && value.trim().isNotEmpty ? value.trim() : null;
-
-double? _number(Object? value) => switch (value) {
-      num n => n.toDouble(),
-      String s => double.tryParse(s),
-      _ => null,
-    };

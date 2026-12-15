@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../api/paged.dart';
-import 'json_text.dart';
 import 'member_account_summary.dart';
 import 'member_kyc.dart';
 import 'member_models.dart';
@@ -69,7 +69,7 @@ class MemberProfile {
 
   static MemberProfile? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = jsonText(json['memberId']);
+    final id = jsonTextAsSent(json['memberId']);
     final name =
         jsonFullName(json['firstName'], json['middleName'], json['lastName']);
     final accounts = json['accounts'];
@@ -85,15 +85,15 @@ class MemberProfile {
               .toList()
           : const [],
       limited: limited,
-      phoneNumber: jsonText(json['phoneNumber']),
-      dateOfBirth: parseIsoDate(jsonText(json['dateOfBirth']) ?? ''),
-      residentialAddress: jsonText(json['residentialAddress']),
-      occupation: jsonText(json['occupation']),
+      phoneNumber: jsonTextAsSent(json['phoneNumber']),
+      dateOfBirth: parseIsoDate(jsonTextAsSent(json['dateOfBirth']) ?? ''),
+      residentialAddress: jsonTextAsSent(json['residentialAddress']),
+      occupation: jsonTextAsSent(json['occupation']),
       status: MembershipStatus.parse(json['membershipStatus']),
-      branchName: jsonText(json['branchName']),
-      registeredBy: jsonText(json['registeredByStaffId']),
+      branchName: jsonTextAsSent(json['branchName']),
+      registeredBy: jsonTextAsSent(json['registeredByStaffId']),
       // createdAt is a LocalDateTime such as 2026-11-16T10:15:30.123.
-      registeredOn: DateTime.tryParse(jsonText(json['createdAt']) ?? ''),
+      registeredOn: DateTime.tryParse(jsonTextAsSent(json['createdAt']) ?? ''),
       kyc: limited ? null : MemberKyc.fromJson(json['kyc']),
     );
   }

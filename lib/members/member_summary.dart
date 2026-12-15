@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'json_text.dart';
+import '../api/json_values.dart';
 import 'member_account_summary.dart';
 import 'membership_status.dart';
 
@@ -28,7 +28,7 @@ class MemberSummary {
 
   static MemberSummary? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = jsonText(json['memberId']);
+    final id = jsonTextAsSent(json['memberId']);
     final name =
         jsonFullName(json['firstName'], json['middleName'], json['lastName']);
     if (id == null || name.isEmpty) return null;
@@ -36,9 +36,9 @@ class MemberSummary {
     return MemberSummary(
       memberId: id,
       fullName: name,
-      phoneNumber: jsonText(json['phoneNumber']),
-      branchId: jsonText(json['branchId']),
-      branchName: jsonText(json['branchName']),
+      phoneNumber: jsonTextAsSent(json['phoneNumber']),
+      branchId: jsonTextAsSent(json['branchId']),
+      branchName: jsonTextAsSent(json['branchName']),
       status: MembershipStatus.parse(json['membershipStatus']),
       accounts: accounts is List
           ? accounts

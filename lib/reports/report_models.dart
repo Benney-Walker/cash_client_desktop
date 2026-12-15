@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../common/money.dart';
 import '../dashboard/dashboard_models.dart' show transactionTypeLabel, TypeTotal;
 
@@ -29,15 +30,15 @@ class TransactionRow {
 
   static TransactionRow? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final date = DateTime.tryParse(_text(json['date']) ?? '');
-    final type = _text(json['type']);
+    final date = DateTime.tryParse(jsonText(json['date']) ?? '');
+    final type = jsonText(json['type']);
     final amount = Money.fromJson(json['amount']);
     if (date == null || type == null || amount == null) return null;
     return TransactionRow(
       date: date,
-      branchName: _text(json['branchName']),
+      branchName: jsonText(json['branchName']),
       type: type,
-      count: _int(json['count']),
+      count: jsonIntOrZero(json['count']),
       amount: amount,
       fees: Money.fromJson(json['fees']) ?? Money.zero,
     );
@@ -69,7 +70,7 @@ class TransactionReportData {
     return TransactionReportData(
       rows: rows.map(TransactionRow.fromJson).whereType<TransactionRow>().toList(),
       totals: totals.map(TypeTotal.fromJson).whereType<TypeTotal>().toList(),
-      count: _int(json['count']),
+      count: jsonIntOrZero(json['count']),
       amount: Money.fromJson(json['amount']) ?? Money.zero,
       fees: Money.fromJson(json['fees']) ?? Money.zero,
     );
@@ -98,16 +99,16 @@ class CollectorDayRow {
 
   static CollectorDayRow? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final date = DateTime.tryParse(_text(json['date']) ?? '');
+    final date = DateTime.tryParse(jsonText(json['date']) ?? '');
     final amount = Money.fromJson(json['amount']);
     if (date == null || amount == null) return null;
     return CollectorDayRow(
       date: date,
-      collectorName: _text(json['collectorName']) ?? _text(json['collectorStaffId']) ?? '—',
-      branchName: _text(json['branchName']),
-      payments: _int(json['payments']),
+      collectorName: jsonText(json['collectorName']) ?? jsonText(json['collectorStaffId']) ?? '—',
+      branchName: jsonText(json['branchName']),
+      payments: jsonIntOrZero(json['payments']),
       amount: amount,
-      failedPayments: _int(json['failedPayments']),
+      failedPayments: jsonIntOrZero(json['failedPayments']),
     );
   }
 }
@@ -143,13 +144,13 @@ class HandoverRow {
     final expected = Money.fromJson(json['expected']);
     if (expected == null) return null;
     return HandoverRow(
-      submittedAt: DateTime.tryParse(_text(json['submittedAt']) ?? ''),
-      collectorName: _text(json['collectorName']) ?? _text(json['collectorStaffId']) ?? '—',
+      submittedAt: DateTime.tryParse(jsonText(json['submittedAt']) ?? ''),
+      collectorName: jsonText(json['collectorName']) ?? jsonText(json['collectorStaffId']) ?? '—',
       expected: expected,
       counted: Money.fromJson(json['counted']),
       surplus: Money.fromJson(json['surplus']),
-      status: _text(json['status']) ?? 'SUBMITTED',
-      approvedBy: _text(json['approvedBy']),
+      status: jsonText(json['status']) ?? 'SUBMITTED',
+      approvedBy: jsonText(json['approvedBy']),
     );
   }
 }
@@ -221,16 +222,16 @@ class PortfolioRow {
     final amount = Money.fromJson(json['amount']);
     if (amount == null) return null;
     return PortfolioRow(
-      memberName: _text(json['memberName']) ?? '—',
-      branchName: _text(json['branchName']),
-      productName: _text(json['productName']) ?? '—',
-      disbursementDate: DateTime.tryParse(_text(json['disbursementDate']) ?? ''),
+      memberName: jsonText(json['memberName']) ?? '—',
+      branchName: jsonText(json['branchName']),
+      productName: jsonText(json['productName']) ?? '—',
+      disbursementDate: DateTime.tryParse(jsonText(json['disbursementDate']) ?? ''),
       amount: amount,
       totalToRepay: Money.fromJson(json['totalToRepay']) ?? Money.zero,
       paid: Money.fromJson(json['paid']) ?? Money.zero,
       outstanding: Money.fromJson(json['outstanding']) ?? Money.zero,
       overdue: Money.fromJson(json['overdue']) ?? Money.zero,
-      nextDueDate: DateTime.tryParse(_text(json['nextDueDate']) ?? ''),
+      nextDueDate: DateTime.tryParse(jsonText(json['nextDueDate']) ?? ''),
     );
   }
 }
@@ -261,10 +262,10 @@ class PortfolioReportData {
     final loans = json['loans'];
     if (loans is! List) return null;
     return PortfolioReportData(
-      asOf: DateTime.tryParse(_text(json['asOf']) ?? ''),
+      asOf: DateTime.tryParse(jsonText(json['asOf']) ?? ''),
       loans: loans.map(PortfolioRow.fromJson).whereType<PortfolioRow>().toList(),
-      activeLoans: _int(json['activeLoans']),
-      overdueLoans: _int(json['overdueLoans']),
+      activeLoans: jsonIntOrZero(json['activeLoans']),
+      overdueLoans: jsonIntOrZero(json['overdueLoans']),
       amountLent: Money.fromJson(json['amountLent']) ?? Money.zero,
       outstanding: Money.fromJson(json['outstanding']) ?? Money.zero,
       overdue: Money.fromJson(json['overdue']) ?? Money.zero,
@@ -361,17 +362,17 @@ class AuditEntry {
   static AuditEntry? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final id = json['id'];
-    final at = DateTime.tryParse(_text(json['occurredAt']) ?? '');
-    final action = _text(json['action']);
+    final at = DateTime.tryParse(jsonText(json['occurredAt']) ?? '');
+    final action = jsonText(json['action']);
     if (id is! num || at == null || action == null) return null;
     return AuditEntry(
       id: id.toInt(),
       occurredAt: at,
       action: action,
-      actorStaffId: _text(json['actorStaffId']),
-      targetType: _text(json['targetType']),
-      targetId: _text(json['targetId']),
-      details: _text(json['details']),
+      actorStaffId: jsonText(json['actorStaffId']),
+      targetType: jsonText(json['targetType']),
+      targetId: jsonText(json['targetId']),
+      details: jsonText(json['details']),
     );
   }
 }
@@ -440,13 +441,13 @@ class TrialBalanceLine {
 
   static TrialBalanceLine? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final code = _text(json['accountCode']);
-    final name = _text(json['name']);
+    final code = jsonText(json['accountCode']);
+    final name = jsonText(json['name']);
     if (code == null || name == null) return null;
     return TrialBalanceLine(
       accountCode: code,
       name: name,
-      category: _text(json['category']),
+      category: jsonText(json['category']),
       totalDebits: Money.fromJson(json['totalDebits']) ?? Money.zero,
       totalCredits: Money.fromJson(json['totalCredits']) ?? Money.zero,
       balance: Money.fromJson(json['balance']) ?? Money.zero,
@@ -484,7 +485,3 @@ class TrialBalance {
   }
 }
 
-int _int(Object? value) => value is num ? value.toInt() : 0;
-
-String? _text(Object? value) =>
-    value is String && value.trim().isNotEmpty ? value.trim() : null;

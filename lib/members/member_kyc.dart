@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'json_text.dart';
+import '../api/json_values.dart';
 import 'kyc_state.dart';
 import 'member_models.dart';
 
@@ -33,7 +33,7 @@ class MemberKyc {
       documentType: KycDocumentType.values
           .where((t) => t.backendName == type)
           .firstOrNull,
-      rejectionReason: jsonText(json['rejectionReason']),
+      rejectionReason: jsonTextAsSent(json['rejectionReason']),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../branches/branch.dart';
 import '../common/dates.dart';
 
@@ -110,9 +111,6 @@ enum StaffAccountStatus {
   }
 }
 
-String? _text(Object? value) =>
-    value is String && value.trim().isNotEmpty ? value.trim() : null;
-
 /// A staff member as the backend sends them (`StaffResponse`).
 @immutable
 class StaffMember {
@@ -201,31 +199,31 @@ class StaffMember {
 
   static StaffMember? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['staffId']);
-    final first = _text(json['firstName']);
-    final last = _text(json['lastName']);
+    final id = jsonText(json['staffId']);
+    final first = jsonText(json['firstName']);
+    final last = jsonText(json['lastName']);
     if (id == null || first == null || last == null) return null;
     final roles = json['roles'];
     return StaffMember(
       staffId: id,
       firstName: first,
-      middleName: _text(json['middleName']),
+      middleName: jsonText(json['middleName']),
       lastName: last,
-      dateOfBirth: parseIsoDate(_text(json['dateOfBirth']) ?? ''),
-      phoneNumber: _text(json['phoneNumber']),
-      email: _text(json['email']),
-      residentialAddress: _text(json['residentialAddress']),
-      branchId: _text(json['branchId']),
-      branchName: _text(json['branchName']),
+      dateOfBirth: parseIsoDate(jsonText(json['dateOfBirth']) ?? ''),
+      phoneNumber: jsonText(json['phoneNumber']),
+      email: jsonText(json['email']),
+      residentialAddress: jsonText(json['residentialAddress']),
+      branchId: jsonText(json['branchId']),
+      branchName: jsonText(json['branchName']),
       status: StaffAccountStatus.parse(json['status']),
       roles: {
         if (roles is List)
           for (final r in StaffRoleOption.values)
             if (roles.contains(r.backendName)) r,
       },
-      lockedAt: DateTime.tryParse(_text(json['lockedAt']) ?? ''),
+      lockedAt: DateTime.tryParse(jsonText(json['lockedAt']) ?? ''),
       deviceRegisteredAt:
-          DateTime.tryParse(_text(json['deviceRegisteredAt']) ?? ''),
+          DateTime.tryParse(jsonText(json['deviceRegisteredAt']) ?? ''),
     );
   }
 }

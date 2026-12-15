@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import 'account_state.dart';
-import 'json_text.dart';
 
 /// One of a member's accounts. Balances aren't sent (backend decision).
 @immutable
@@ -26,11 +26,11 @@ class MemberAccountSummary {
 
   static MemberAccountSummary? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final number = jsonText(json['accountNumber']);
+    final number = jsonTextAsSent(json['accountNumber']);
     if (number == null) return null;
     return MemberAccountSummary(
       accountNumber: number,
-      type: jsonText(json['accountType']),
+      type: jsonTextAsSent(json['accountType']),
       status: AccountState.parse(json['status']),
     );
   }

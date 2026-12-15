@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../common/money.dart';
 
 export '../common/money.dart';
@@ -21,11 +22,6 @@ enum SubmissionStatus {
     return null;
   }
 }
-
-String? _text(Object? value) =>
-    value is String && value.trim().isNotEmpty ? value : null;
-
-DateTime? _time(Object? value) => DateTime.tryParse(_text(value) ?? '');
 
 /// One payment a collector recorded during the day
 /// (`CollectorPaymentResponse`).
@@ -66,18 +62,18 @@ class SubmissionPayment {
 
   static SubmissionPayment? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['transactionId']);
+    final id = jsonTextAsSent(json['transactionId']);
     final amount = Money.fromJson(json['amount']);
     if (id == null || amount == null) return null;
     return SubmissionPayment(
       transactionId: id,
       amount: amount,
-      accountNumber: _text(json['accountNumber']) ?? '',
-      memberName: _text(json['memberName']) ?? '',
-      type: _text(json['type']),
+      accountNumber: jsonTextAsSent(json['accountNumber']) ?? '',
+      memberName: jsonTextAsSent(json['memberName']) ?? '',
+      type: jsonTextAsSent(json['type']),
       completed: json['status'] != 'FAILED',
-      failureReason: _text(json['failureReason']),
-      createdAt: _time(json['createdAt']),
+      failureReason: jsonTextAsSent(json['failureReason']),
+      createdAt: jsonTime(json['createdAt']),
     );
   }
 }
@@ -128,7 +124,7 @@ class CollectorSubmission {
 
   static CollectorSubmission? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['submissionId']);
+    final id = jsonTextAsSent(json['submissionId']);
     final status = SubmissionStatus.parse(json['status']);
     final expected = Money.fromJson(json['expectedAmount']);
     if (id == null || status == null || expected == null) return null;
@@ -137,19 +133,19 @@ class CollectorSubmission {
     final failed = json['failedCount'];
     return CollectorSubmission(
       submissionId: id,
-      collectorStaffId: _text(json['collectorStaffId']) ?? '',
-      collectorName: _text(json['collectorName']) ?? 'Collector',
-      branchName: _text(json['branchName']),
+      collectorStaffId: jsonTextAsSent(json['collectorStaffId']) ?? '',
+      collectorName: jsonTextAsSent(json['collectorName']) ?? 'Collector',
+      branchName: jsonTextAsSent(json['branchName']),
       status: status,
-      submittedAt: _time(json['submittedAt']),
+      submittedAt: jsonTime(json['submittedAt']),
       paymentCount: count is int ? count : 0,
       expectedAmount: expected,
       failedCount: failed is int ? failed : 0,
       failedAmount: Money.fromJson(json['failedAmount']) ?? Money.zero,
       countedAmount: Money.fromJson(json['countedAmount']),
       overageAmount: Money.fromJson(json['overageAmount']),
-      approvedByStaffId: _text(json['approvedByStaffId']),
-      approvedAt: _time(json['approvedAt']),
+      approvedByStaffId: jsonTextAsSent(json['approvedByStaffId']),
+      approvedAt: jsonTime(json['approvedAt']),
       payments: payments is List
           ? payments
               .map(SubmissionPayment.fromJson)

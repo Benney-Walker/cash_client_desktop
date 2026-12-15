@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'json_text.dart';
+import '../api/json_values.dart';
 
 /// Phone, address and occupation at one moment: the member's current values
 /// or the proposed ones.
@@ -19,9 +19,9 @@ class MemberUpdateValues {
   static MemberUpdateValues fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return const MemberUpdateValues();
     return MemberUpdateValues(
-      phoneNumber: jsonText(json['phoneNumber']),
-      residentialAddress: jsonText(json['residentialAddress']),
-      occupation: jsonText(json['occupation']),
+      phoneNumber: jsonTextAsSent(json['phoneNumber']),
+      residentialAddress: jsonTextAsSent(json['residentialAddress']),
+      occupation: jsonTextAsSent(json['occupation']),
     );
   }
 }

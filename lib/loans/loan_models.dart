@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
 import '../common/money.dart';
+import 'loan_math.dart';
 
 /// How a product's processing fee is worked out (`LoanFeeType`).
 enum LoanFeeType {
@@ -53,12 +55,12 @@ class LoanProduct {
   final int guarantorsRequired;
   final bool active;
 
-  String get rateLabel => '${_percent(ratePercentHundredths)}% a year';
+  String get rateLabel => '${percentLabel(ratePercentHundredths)}% a year';
 
   String get feeLabel => switch (feeType) {
         LoanFeeType.flat when feeValue == 0 => 'No processing fee',
         LoanFeeType.flat => '${Money.pesewas(feeValue)} processing fee',
-        LoanFeeType.percentage => '${_percent(feeValue)}% processing fee',
+        LoanFeeType.percentage => '${percentLabel(feeValue)}% processing fee',
       };
 
   /// The processing fee on [amount], as the backend works it out
@@ -66,14 +68,14 @@ class LoanProduct {
   Money feeFor(Money amount) => switch (feeType) {
         LoanFeeType.flat => Money.pesewas(feeValue),
         LoanFeeType.percentage =>
-          Money.pesewas(_divideHalfUp(amount.pesewas * feeValue, 10000)),
+          Money.pesewas(divideHalfUp(amount.pesewas * feeValue, 10000)),
       };
 
   static LoanProduct? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final id = json['id'];
     final name = json['name'];
-    final rate = _hundredths(json['interestRatePercent']);
+    final rate = percentHundredths(json['interestRatePercent']);
     final min = Money.fromJson(json['minAmount']);
     final max = Money.fromJson(json['maxAmount']);
     final term = json['maxTermMonths'];
@@ -89,7 +91,7 @@ class LoanProduct {
     }
     final feeValue = feeType == LoanFeeType.flat
         ? Money.fromJson(json['processingFeeValue'])?.pesewas
-        : _hundredths(json['processingFeeValue']);
+        : percentHundredths(json['processingFeeValue']);
     return LoanProduct(
       id: id,
       name: name,
@@ -175,7 +177,7 @@ class LoanQuote {
   Money get paidIn => amount - fee;
 
   static LoanQuote of(LoanProduct product, Money amount, int months) {
-    final interest = Money.pesewas(_divideHalfUp(
+    final interest = Money.pesewas(divideHalfUp(
       amount.pesewas * product.ratePercentHundredths * months,
       10000 * 12,
     ));
@@ -261,8 +263,8 @@ class LoanApplicationRecord {
 
   static LoanApplicationRecord? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['id']);
-    final memberId = _text(json['memberId']);
+    final id = jsonText(json['id']);
+    final memberId = jsonText(json['memberId']);
     final productId = json['productId'];
     final amount = Money.fromJson(json['requestedAmount']);
     final term = json['termMonths'];
@@ -279,26 +281,26 @@ class LoanApplicationRecord {
     return LoanApplicationRecord(
       id: id,
       memberId: memberId,
-      memberName: _text(json['memberName']) ?? 'Member',
-      branchName: _text(json['branchName']),
+      memberName: jsonText(json['memberName']) ?? 'Member',
+      branchName: jsonText(json['branchName']),
       productId: productId,
-      productName: _text(json['productName']) ?? 'Loan',
+      productName: jsonText(json['productName']) ?? 'Loan',
       requestedAmount: amount,
       termMonths: term,
       approvedAmount: Money.fromJson(json['approvedAmount']),
-      purpose: _text(json['purpose']),
+      purpose: jsonText(json['purpose']),
       status: status,
-      rejectionReason: _text(json['rejectionReason']),
-      appliedBy: _text(json['appliedBy']),
-      reviewedBy: _text(json['reviewedBy']),
-      createdAt: DateTime.tryParse(_text(json['createdAt']) ?? ''),
-      reviewedAt: DateTime.tryParse(_text(json['reviewedAt']) ?? ''),
+      rejectionReason: jsonText(json['rejectionReason']),
+      appliedBy: jsonText(json['appliedBy']),
+      reviewedBy: jsonText(json['reviewedBy']),
+      createdAt: DateTime.tryParse(jsonText(json['createdAt']) ?? ''),
+      reviewedAt: DateTime.tryParse(jsonText(json['reviewedAt']) ?? ''),
       guarantors: [
         if (guarantors is List)
           for (final g in guarantors)
-            if (g is Map && _text(g['name']) != null) _text(g['name'])!,
+            if (g is Map && jsonText(g['name']) != null) jsonText(g['name'])!,
       ],
-      loanId: _text(json['loanId']),
+      loanId: jsonText(json['loanId']),
     );
   }
 }
@@ -372,7 +374,7 @@ class Installment {
   static Installment? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final number = json['number'];
-    final due = DateTime.tryParse(_text(json['dueDate']) ?? '');
+    final due = DateTime.tryParse(jsonText(json['dueDate']) ?? '');
     final amount = Money.fromJson(json['amount']);
     final status = InstallmentStatus.parse(json['status']);
     if (number is! int || due == null || amount == null || status == null) {
@@ -441,8 +443,8 @@ class LoanDetails {
 
   static LoanDetails? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['id']);
-    final memberId = _text(json['memberId']);
+    final id = jsonText(json['id']);
+    final memberId = jsonText(json['memberId']);
     final amount = Money.fromJson(json['amount']);
     final total = Money.fromJson(json['totalToRepay']);
     final term = json['termMonths'];
@@ -454,18 +456,18 @@ class LoanDetails {
     return LoanDetails(
       id: id,
       memberId: memberId,
-      memberName: _text(json['memberName']) ?? 'Member',
-      productName: _text(json['productName']) ?? 'Loan',
-      accountNumber: _text(json['accountNumber']),
+      memberName: jsonText(json['memberName']) ?? 'Member',
+      productName: jsonText(json['productName']) ?? 'Loan',
+      accountNumber: jsonText(json['accountNumber']),
       amount: amount,
-      ratePercent: rate is num ? _percent((rate * 100).round()) : null,
+      ratePercent: rate is num ? percentLabel((rate * 100).round()) : null,
       totalInterest: Money.fromJson(json['totalInterest']),
       totalToRepay: total,
       processingFee: Money.fromJson(json['processingFee']),
       termMonths: term is int ? term : 0,
       disbursementDate:
-          DateTime.tryParse(_text(json['disbursementDate']) ?? ''),
-      maturityDate: DateTime.tryParse(_text(json['maturityDate']) ?? ''),
+          DateTime.tryParse(jsonText(json['disbursementDate']) ?? ''),
+      maturityDate: DateTime.tryParse(jsonText(json['maturityDate']) ?? ''),
       closed: json['status'] == 'CLOSED_PAID',
       paid: Money.fromJson(json['paid']) ?? Money.zero,
       outstanding: Money.fromJson(json['outstanding']) ?? Money.zero,
@@ -507,42 +509,21 @@ class PortfolioLoan {
 
   static PortfolioLoan? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final id = _text(json['loanId']);
+    final id = jsonText(json['loanId']);
     final amount = Money.fromJson(json['amount']);
     if (id == null || amount == null) return null;
     return PortfolioLoan(
       loanId: id,
-      memberName: _text(json['memberName']) ?? 'Member',
-      branchName: _text(json['branchName']),
-      productName: _text(json['productName']) ?? 'Loan',
+      memberName: jsonText(json['memberName']) ?? 'Member',
+      branchName: jsonText(json['branchName']),
+      productName: jsonText(json['productName']) ?? 'Loan',
       amount: amount,
       outstanding: Money.fromJson(json['outstanding']) ?? Money.zero,
       overdue: Money.fromJson(json['overdue']) ?? Money.zero,
       disbursementDate:
-          DateTime.tryParse(_text(json['disbursementDate']) ?? ''),
-      nextDueDate: DateTime.tryParse(_text(json['nextDueDate']) ?? ''),
+          DateTime.tryParse(jsonText(json['disbursementDate']) ?? ''),
+      nextDueDate: DateTime.tryParse(jsonText(json['nextDueDate']) ?? ''),
     );
   }
 }
 
-/// [value] ÷ [by], rounded half up (both positive).
-int _divideHalfUp(int value, int by) => (value * 2 + by) ~/ (by * 2);
-
-/// A percentage from the backend (24.50) in hundredths (2450).
-int? _hundredths(Object? value) => switch (value) {
-      num n => (n * 100).round(),
-      String s => num.tryParse(s) == null ? null : (num.parse(s) * 100).round(),
-      _ => null,
-    };
-
-/// 2450 → "24.5", 2400 → "24".
-String _percent(int hundredths) {
-  final whole = hundredths ~/ 100;
-  final rest = hundredths % 100;
-  if (rest == 0) return '$whole';
-  final decimals = rest.toString().padLeft(2, '0').replaceAll(RegExp(r'0$'), '');
-  return '$whole.$decimals';
-}
-
-String? _text(Object? value) =>
-    value is String && value.trim().isNotEmpty ? value.trim() : null;
