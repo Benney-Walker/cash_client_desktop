@@ -46,25 +46,39 @@ void main() {
   });
 
   group('ID documents', () {
-    testWidgets('lists the documents needing review, oldest first',
+    testWidgets('opens the first document needing review, oldest first',
         (tester) async {
       await pumpPage(tester);
 
       expect(find.text('ID documents (2)'), findsOneWidget);
       expect(find.text('Member updates (1)'), findsOneWidget);
+      // One at a time (chosen design 15 C): the first opens by itself.
       expect(key('kyc.item.m-1'), findsOneWidget);
-      expect(key('kyc.item.m-2'), findsOneWidget);
+      expect(key('kyc.item.m-2'), findsNothing);
       expect(key('kyc.item.m-3'), findsNothing);
-      expect(find.text('2 items'), findsOneWidget);
-      expect(key('kyc.nothingSelected'), findsOneWidget);
+      expect(find.text('1 of 2 waiting for review'), findsOneWidget);
+      expect(key('kyc.pane'), findsOneWidget);
       expect(backend.requests.first.url.queryParameters['status'],
           'MANUAL_REVIEW');
     });
 
-    testWidgets('opening one shows the picture once and the details',
+    testWidgets('Previous and Next move through the queue', (tester) async {
+      await pumpPage(tester);
+
+      expect(tester.widget<IconButton>(key('kyc.previous')).onPressed, isNull);
+      await tapKey(tester, 'kyc.next');
+      expect(key('kyc.item.m-2'), findsOneWidget);
+      expect(key('kyc.item.m-1'), findsNothing);
+      expect(find.text('2 of 2 waiting for review'), findsOneWidget);
+      expect(tester.widget<IconButton>(key('kyc.next')).onPressed, isNull);
+
+      await tapKey(tester, 'kyc.previous');
+      expect(key('kyc.item.m-1'), findsOneWidget);
+    });
+
+    testWidgets('the open one shows the picture once and the details',
         (tester) async {
       await pumpPage(tester);
-      await tapKey(tester, 'kyc.item.m-1');
 
       expect(key('kyc.name'), findsOneWidget);
       expect(key('kycPicture.image'), findsOneWidget);
@@ -84,7 +98,6 @@ void main() {
 
     testWidgets('approve removes it and opens the next one', (tester) async {
       await pumpPage(tester);
-      await tapKey(tester, 'kyc.item.m-1');
 
       await tapKey(tester, 'kyc.approve');
 
@@ -99,7 +112,6 @@ void main() {
 
     testWidgets('reject needs a reason, picked or typed', (tester) async {
       await pumpPage(tester);
-      await tapKey(tester, 'kyc.item.m-1');
 
       await tapKey(tester, 'kyc.reject');
       expect(key('reject.dialog'), findsOneWidget);
@@ -125,7 +137,6 @@ void main() {
 
     testWidgets('cancelling the reason sends nothing', (tester) async {
       await pumpPage(tester);
-      await tapKey(tester, 'kyc.item.m-1');
       await tapKey(tester, 'kyc.reject');
       await tapKey(tester, 'reject.cancel');
 
@@ -141,8 +152,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Verified').last);
       await tester.pumpAndSettle();
-      await tapKey(tester, 'kyc.item.m-3');
 
+      expect(key('kyc.item.m-3'), findsOneWidget);
       expect(key('kyc.approve'), findsNothing);
       expect(key('kyc.reject'), findsNothing);
       // The tab still counts what's waiting.
@@ -155,7 +166,6 @@ void main() {
         ..actionStatus = 409
         ..actionMessage = "This member's KYC is VERIFIED and can't be reviewed";
       await pumpPage(tester, approvals: approvals);
-      await tapKey(tester, 'kyc.item.m-1');
       await tapKey(tester, 'kyc.approve');
 
       expect(key('kyc.error'), findsOneWidget);
@@ -167,7 +177,6 @@ void main() {
         (tester) async {
       final approvals = FakeApprovalBackend()..pictureStatus = 500;
       await pumpPage(tester, approvals: approvals);
-      await tapKey(tester, 'kyc.item.m-1');
 
       expect(key('kycPicture.error'), findsOneWidget);
       approvals.pictureStatus = 200;
@@ -197,7 +206,6 @@ void main() {
         (tester) async {
       await pumpPage(tester);
       await openUpdates(tester);
-      await tapKey(tester, 'upd.item.req-1');
 
       expect(key('upd.compare'), findsOneWidget);
       expect(key('upd.new.Phone number'), findsOneWidget);
@@ -209,7 +217,6 @@ void main() {
     testWidgets('approve saves it and empties the queue', (tester) async {
       await pumpPage(tester);
       await openUpdates(tester);
-      await tapKey(tester, 'upd.item.req-1');
       await tapKey(tester, 'upd.approve');
 
       expect(backend.actionPaths,
@@ -222,7 +229,6 @@ void main() {
     testWidgets('reject sends the reason', (tester) async {
       await pumpPage(tester);
       await openUpdates(tester);
-      await tapKey(tester, 'upd.item.req-1');
       await tapKey(tester, 'upd.reject');
       await tapKey(tester, 'reject.preset.1');
       await tapKey(tester, 'reject.confirm');
@@ -239,8 +245,8 @@ void main() {
       await openUpdates(tester);
       await tester.tap(key('upd.tab.rejected'));
       await tester.pumpAndSettle();
-      await tapKey(tester, 'upd.item.req-2');
 
+      expect(key('upd.item.req-2'), findsOneWidget);
       expect(key('upd.field.reason'), findsOneWidget);
       expect(find.text('Wrong number'), findsOneWidget);
       expect(find.text('Member now'), findsOneWidget);
@@ -250,11 +256,12 @@ void main() {
 
     testWidgets('switching tabs keeps each list', (tester) async {
       await pumpPage(tester);
-      await tapKey(tester, 'kyc.item.m-2');
+      await tapKey(tester, 'kyc.next');
       await openUpdates(tester);
       await tester.tap(key('approvals.tab.kyc'));
       await tester.pumpAndSettle();
 
+      expect(key('kyc.item.m-2'), findsOneWidget);
       expect(find.text('Kojo Owusu'), findsWidgets);
       expect(key('kyc.pane'), findsOneWidget);
     });

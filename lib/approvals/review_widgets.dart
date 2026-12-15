@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../common/glass_card.dart';
+import '../theme/app_theme.dart';
 import 'approval_api.dart';
 
 /// Asks for a rejection reason: one of [presets] to pick (it fills the box)
@@ -138,7 +138,7 @@ class KycPictureViewer extends StatefulWidget {
     super.key,
     required this.api,
     required this.memberId,
-    this.height = 340,
+    this.height = 440,
   });
 
   final ApprovalApi api;
@@ -152,6 +152,7 @@ class KycPictureViewer extends StatefulWidget {
 class _KycPictureViewerState extends State<KycPictureViewer> {
   static const _k = 'kycPicture';
   static const _maxScale = 5.0;
+  static const _zoomStep = 1.5;
 
   Uint8List? _bytes;
   Object? _error;
@@ -227,7 +228,7 @@ class _KycPictureViewerState extends State<KycPictureViewer> {
       );
     } else {
       body = ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         child: InteractiveViewer(
           transformationController: _transform,
           minScale: 1,
@@ -253,48 +254,52 @@ class _KycPictureViewerState extends State<KycPictureViewer> {
       );
     }
 
-    return GlassCard(
-      key: const Key(_k),
-      title: 'ID picture',
-      icon: Icons.image_outlined,
+    // Chosen design 15 C: the picture on a grey area, its controls as
+    // small outlined buttons under it.
+    return Semantics(
+      label: 'ID picture',
+      container: true,
       child: Column(
+        key: const Key(_k),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             height: widget.height,
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
             ),
             child: body,
           ),
           if (bytes != null) ...[
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
               children: [
-                IconButton(
-                  key: const Key('$_k.zoomOut'),
-                  tooltip: 'Zoom out',
-                  onPressed: () => _zoom(1 / 1.5),
-                  icon: const Icon(Icons.zoom_out),
-                ),
-                IconButton(
+                IconButton.outlined(
                   key: const Key('$_k.zoomIn'),
                   tooltip: 'Zoom in',
-                  onPressed: () => _zoom(1.5),
+                  onPressed: () => _zoom(_zoomStep),
                   icon: const Icon(Icons.zoom_in),
                 ),
-                IconButton(
+                IconButton.outlined(
+                  key: const Key('$_k.zoomOut'),
+                  tooltip: 'Zoom out',
+                  onPressed: () => _zoom(1 / _zoomStep),
+                  icon: const Icon(Icons.zoom_out),
+                ),
+                IconButton.outlined(
                   key: const Key('$_k.rotate'),
                   tooltip: 'Rotate',
                   onPressed: () =>
                       setState(() => _quarterTurns = (_quarterTurns + 1) % 4),
                   icon: const Icon(Icons.rotate_right),
                 ),
-                TextButton(
+                IconButton.outlined(
                   key: const Key('$_k.reset'),
+                  tooltip: 'Reset',
                   onPressed: _reset,
-                  child: const Text('Reset'),
+                  icon: const Icon(Icons.restart_alt),
                 ),
               ],
             ),
@@ -305,31 +310,43 @@ class _KycPictureViewerState extends State<KycPictureViewer> {
   }
 }
 
-/// A label and its value, for the review panes.
+/// A label and its value, for the review panes. Put several in RuledRows
+/// for the hairlines between them.
 class ReviewRow extends StatelessWidget {
   const ReviewRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;
 
+  static const double _labelWidth = 150;
+  static const double _gap = 16;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 150,
+            width: _labelWidth,
             child: Text(
               label,
               style:
                   textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
-          Expanded(child: Text(value, style: textTheme.bodyMedium)),
+          const SizedBox(width: _gap),
+          Expanded(
+            child: Text(
+              value,
+              style: textTheme.bodyMedium?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
         ],
       ),
     );

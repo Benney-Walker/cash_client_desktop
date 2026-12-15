@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../common/dates.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/detail_header.dart';
 import '../common/gradient_button.dart';
+import '../common/outlined_section.dart';
+import '../common/page_title.dart';
+import '../common/ruled_rows.dart';
 import '../common/step_flow.dart';
 import '../theme/app_gradients.dart';
 import 'approval_api.dart';
 import 'review_queue.dart';
 import 'review_widgets.dart';
 
-/// The Approvals section (option K2, owner decisions 24 November 2026): two
-/// tabs, ID documents and Member updates, each a queue beside its review
-/// pane.
+/// The Approvals section (chosen design 15 C): two tabs, ID documents and
+/// Member updates, each worked through one item at a time with Previous
+/// and Next.
 ///
 /// Reviewing is Administrator-only on the backend (`/api/admin/**`), so an
 /// Agent sees an explanation instead. Agents follow their own update
@@ -60,130 +62,125 @@ class _ApprovalsPageState extends State<ApprovalsPage>
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Stack(
+    return Padding(
       key: const Key('page.approvals'),
-      children: [
-        const Positioned.fill(child: PageGlows()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Approvals',
-                style: textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PageTitle('Approvals'),
+          const SizedBox(height: 16),
+          if (!widget.isAdministrator)
+            const Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 560, child: _AgentsNote()),
+            )
+          else ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  Tab(
+                    key: const Key('approvals.tab.kyc'),
+                    text: _label('ID documents', _kycWaiting),
+                  ),
+                  Tab(
+                    key: const Key('approvals.tab.updates'),
+                    text: _label('Member updates', _updatesWaiting),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              if (!widget.isAdministrator)
-                const Align(
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(width: 560, child: _AgentsNote()),
-                )
-              else ...[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TabBar(
-                    controller: _tabs,
-                    isScrollable: true,
-                    tabAlignment: TabAlignment.start,
-                    tabs: [
-                      Tab(
-                        key: const Key('approvals.tab.kyc'),
-                        text: _label('ID documents', _kycWaiting),
-                      ),
-                      Tab(
-                        key: const Key('approvals.tab.updates'),
-                        text: _label('Member updates', _updatesWaiting),
-                      ),
-                    ],
+            ),
+            Divider(
+              height: 1,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              // Both tabs stay alive, so switching keeps each list and
+              // its selection.
+              child: IndexedStack(
+                index: _tabs.index,
+                children: [
+                  ReviewQueue<KycReviewStatus, KycRecord>(
+                    keyPrefix: 'kyc',
+                    oneAtATime: true,
+                    statuses: KycReviewStatus.values,
+                    statusLabel: (s) => s.label,
+                    statusKey: (s) => s.name,
+                    load: (s, page) => widget.api.listKyc(s, page: page),
+                    idOf: (r) => r.memberId,
+                    titleOf: (r) => r.memberName,
+                    subtitleOf: (r) => [
+                      r.documentType?.label,
+                      if (r.submittedAt != null) dateAndTime(r.submittedAt!),
+                    ].whereType<String>().join(' · '),
+                    pane: (r, onReviewed) => KycReviewPane(
+                      api: widget.api,
+                      record: r,
+                      onReviewed: onReviewed,
+                    ),
+                    emptyText: (s) => switch (s) {
+                      KycReviewStatus.manualReview =>
+                        'No ID documents need review.',
+                      KycReviewStatus.pending =>
+                        'No ID documents are waiting for the automatic '
+                            'check.',
+                      KycReviewStatus.verified =>
+                        'No verified ID documents yet.',
+                      KycReviewStatus.rejected =>
+                        'No rejected ID documents.',
+                    },
+                    nothingSelected: 'Choose a member on the left to see '
+                        'their ID picture and approve or reject it.',
+                    nothingSelectedIcon: Icons.badge_outlined,
+                    onWaitingCount: (n) =>
+                        setState(() => _kycWaiting = n),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  // Both tabs stay alive, so switching keeps each list and
-                  // its selection.
-                  child: IndexedStack(
-                    index: _tabs.index,
-                    children: [
-                      ReviewQueue<KycReviewStatus, KycRecord>(
-                        keyPrefix: 'kyc',
-                        statuses: KycReviewStatus.values,
-                        statusLabel: (s) => s.label,
-                        statusKey: (s) => s.name,
-                        load: (s, page) => widget.api.listKyc(s, page: page),
-                        idOf: (r) => r.memberId,
-                        titleOf: (r) => r.memberName,
-                        subtitleOf: (r) => [
-                          r.documentType?.label,
-                          if (r.submittedAt != null) dateAndTime(r.submittedAt!),
-                        ].whereType<String>().join(' · '),
-                        pane: (r, onReviewed) => KycReviewPane(
-                          api: widget.api,
-                          record: r,
-                          onReviewed: onReviewed,
-                        ),
-                        emptyText: (s) => switch (s) {
-                          KycReviewStatus.manualReview =>
-                            'No ID documents need review.',
-                          KycReviewStatus.pending =>
-                            'No ID documents are waiting for the automatic '
-                                'check.',
-                          KycReviewStatus.verified =>
-                            'No verified ID documents yet.',
-                          KycReviewStatus.rejected =>
-                            'No rejected ID documents.',
-                        },
-                        nothingSelected: 'Choose a member on the left to see '
-                            'their ID picture and approve or reject it.',
-                        nothingSelectedIcon: Icons.badge_outlined,
-                        onWaitingCount: (n) =>
-                            setState(() => _kycWaiting = n),
-                      ),
-                      ReviewQueue<MemberUpdateStatus,
-                          MemberUpdateRequestRecord>(
-                        keyPrefix: 'upd',
-                        statuses: MemberUpdateStatus.values,
-                        statusLabel: (s) => s.label,
-                        statusKey: (s) => s.name,
-                        load: (s, page) =>
-                            widget.api.listUpdates(s, page: page),
-                        idOf: (r) => r.requestId,
-                        titleOf: (r) => r.memberName,
-                        subtitleOf: (r) => [
-                          r.branchName,
-                          if (r.requestedBy != null) 'by ${r.requestedBy}',
-                          if (r.requestedAt != null) dateAndTime(r.requestedAt!),
-                        ].whereType<String>().join(' · '),
-                        pane: (r, onReviewed) => MemberUpdateReviewPane(
-                          api: widget.api,
-                          request: r,
-                          onReviewed: onReviewed,
-                        ),
-                        emptyText: (s) => switch (s) {
-                          MemberUpdateStatus.pending =>
-                            'No member updates are waiting.',
-                          MemberUpdateStatus.approved =>
-                            'No approved member updates yet.',
-                          MemberUpdateStatus.rejected =>
-                            'No rejected member updates.',
-                        },
-                        nothingSelected: 'Choose a request on the left to '
-                            'compare the new details with the current ones.',
-                        nothingSelectedIcon: Icons.edit_note_outlined,
-                        onWaitingCount: (n) =>
-                            setState(() => _updatesWaiting = n),
-                      ),
-                    ],
+                  ReviewQueue<MemberUpdateStatus,
+                      MemberUpdateRequestRecord>(
+                    keyPrefix: 'upd',
+                    oneAtATime: true,
+                    statuses: MemberUpdateStatus.values,
+                    statusLabel: (s) => s.label,
+                    statusKey: (s) => s.name,
+                    load: (s, page) =>
+                        widget.api.listUpdates(s, page: page),
+                    idOf: (r) => r.requestId,
+                    titleOf: (r) => r.memberName,
+                    subtitleOf: (r) => [
+                      r.branchName,
+                      if (r.requestedBy != null) 'by ${r.requestedBy}',
+                      if (r.requestedAt != null) dateAndTime(r.requestedAt!),
+                    ].whereType<String>().join(' · '),
+                    pane: (r, onReviewed) => MemberUpdateReviewPane(
+                      api: widget.api,
+                      request: r,
+                      onReviewed: onReviewed,
+                    ),
+                    emptyText: (s) => switch (s) {
+                      MemberUpdateStatus.pending =>
+                        'No member updates are waiting.',
+                      MemberUpdateStatus.approved =>
+                        'No approved member updates yet.',
+                      MemberUpdateStatus.rejected =>
+                        'No rejected member updates.',
+                    },
+                    nothingSelected: 'Choose a request on the left to '
+                        'compare the new details with the current ones.',
+                    nothingSelectedIcon: Icons.edit_note_outlined,
+                    onWaitingCount: (n) =>
+                        setState(() => _updatesWaiting = n),
                   ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -193,10 +190,9 @@ class _AgentsNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    return OutlinedSection(
       key: const Key('approvals.agentsNote'),
       title: 'For administrators',
-      icon: Icons.verified_user_outlined,
       child: Text(
         'Administrators review ID documents and member updates here. To '
         "change a member's phone number, address or occupation, open the "
@@ -295,6 +291,8 @@ class KycReviewPane extends StatefulWidget {
 
 class _KycReviewPaneState extends State<KycReviewPane>
     with _ReviewActions<KycReviewPane> {
+  static const double _sideWidth = 400;
+
   KycRecord get _r => widget.record;
 
   Future<void> _approve() => runReview(() async {
@@ -322,7 +320,6 @@ class _KycReviewPaneState extends State<KycReviewPane>
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final reasonLabel = switch (_r.status) {
       KycReviewStatus.rejected => 'Rejection reason',
       _ => 'Why it needs review',
@@ -347,61 +344,69 @@ class _KycReviewPaneState extends State<KycReviewPane>
     ];
     final err = error;
 
+    // Chosen design 15 C: the picture large on the left, the details and
+    // the decision in a 400 px column beside it.
     return ListView(
       key: const Key('kyc.pane'),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        DetailHeader(
+          title: _r.memberName,
+          titleKey: const Key('kyc.name'),
+          trailing: _kycStatusPill(_r.status),
+        ),
+        const SizedBox(height: 16),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                _r.memberName,
-                key: const Key('kyc.name'),
-                style: textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w600),
+              child: KycPictureViewer(api: widget.api, memberId: _r.memberId),
+            ),
+            const SizedBox(width: 24),
+            SizedBox(
+              width: _sideWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OutlinedSection(
+                    key: const Key('kyc.details'),
+                    title: 'Details',
+                    child: RuledRows(
+                      children: [
+                        for (final (label, value) in rows)
+                          if (value != null)
+                            ReviewRow(
+                              key: Key('kyc.field.$label'),
+                              label: label,
+                              value: value,
+                            ),
+                      ],
+                    ),
+                  ),
+                  if (_r.status.reviewable) ...[
+                    const SizedBox(height: 16),
+                    const InfoNote(
+                      text: 'Approving verifies the document and activates the member '
+                          'and their accounts. Check the name and ID number against the '
+                          'picture first.',
+                    ),
+                    if (err != null) ...[
+                      const SizedBox(height: 12),
+                      ErrorBanner(key: const Key('kyc.error'), message: err),
+                    ],
+                    const SizedBox(height: 16),
+                    actionRow(
+                      keyPrefix: 'kyc',
+                      approveLabel: 'Approve',
+                      onApprove: _approve,
+                      onReject: _reject,
+                    ),
+                  ],
+                ],
               ),
             ),
-            _kycStatusPill(_r.status),
           ],
         ),
-        const SizedBox(height: 16),
-        KycPictureViewer(api: widget.api, memberId: _r.memberId),
-        const SizedBox(height: 16),
-        GlassCard(
-          key: const Key('kyc.details'),
-          title: 'Details',
-          icon: Icons.badge_outlined,
-          child: Column(
-            children: [
-              for (final (label, value) in rows)
-                if (value != null)
-                  ReviewRow(
-                    key: Key('kyc.field.$label'),
-                    label: label,
-                    value: value,
-                  ),
-            ],
-          ),
-        ),
-        if (_r.status.reviewable) ...[
-          const SizedBox(height: 16),
-          const InfoNote(
-            text: 'Approving verifies the document and activates the member '
-                'and their accounts. Check the name and ID number against the '
-                'picture first.',
-          ),
-          if (err != null) ...[
-            const SizedBox(height: 12),
-            ErrorBanner(key: const Key('kyc.error'), message: err),
-          ],
-          const SizedBox(height: 16),
-          actionRow(
-            keyPrefix: 'kyc',
-            approveLabel: 'Approve',
-            onApprove: _approve,
-            onReject: _reject,
-          ),
-        ],
       ],
     );
   }
@@ -477,24 +482,15 @@ class _MemberUpdateReviewPaneState extends State<MemberUpdateReviewPane>
       key: const Key('upd.pane'),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                _r.memberName,
-                key: const Key('upd.name'),
-                style: textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            pill,
-          ],
+        DetailHeader(
+          title: _r.memberName,
+          titleKey: const Key('upd.name'),
+          trailing: pill,
         ),
         const SizedBox(height: 16),
-        GlassCard(
+        OutlinedSection(
           key: const Key('upd.compare'),
           title: pending ? 'Proposed change' : 'Requested change',
-          icon: Icons.compare_arrows,
           child: Table(
             columnWidths: const {
               0: FixedColumnWidth(140),
@@ -553,11 +549,10 @@ class _MemberUpdateReviewPaneState extends State<MemberUpdateReviewPane>
           ),
         ),
         const SizedBox(height: 16),
-        GlassCard(
+        OutlinedSection(
           key: const Key('upd.details'),
           title: 'Request',
-          icon: Icons.history,
-          child: Column(
+          child: RuledRows(
             children: [
               if (_r.branchName != null)
                 ReviewRow(label: 'Branch', value: _r.branchName!),
