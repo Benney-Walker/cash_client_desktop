@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../common/dates.dart';
-import '../common/glass_card.dart';
+import '../common/detail_header.dart';
+import '../common/outlined_section.dart';
+import '../common/ruled_rows.dart';
 import '../common/money.dart';
 import '../common/step_flow.dart';
 import 'loan_api.dart';
 
-/// A label and its value, for the loan panes.
+/// A label and its value, for the loan panes. Put several in [RuledRows]
+/// for the hairlines between them.
 class LoanRow extends StatelessWidget {
   const LoanRow({
     super.key,
@@ -19,28 +22,32 @@ class LoanRow extends StatelessWidget {
   final String value;
   final bool strong;
 
+  static const double _labelWidth = 150;
+  static const double _gap = 16;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 170,
+            width: _labelWidth,
             child: Text(
               label,
               style:
                   textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
+          const SizedBox(width: _gap),
           Expanded(
             child: Text(
               value,
               style: textTheme.bodyMedium?.copyWith(
-                fontWeight: strong ? FontWeight.w600 : null,
+                fontWeight: strong ? FontWeight.w700 : null,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -67,20 +74,15 @@ class LoanQuoteRows extends StatelessWidget {
             ? '${quote.monthly} × ${quote.months}'
             : '${quote.monthly} × ${quote.months - 1}, then '
                 '${quote.lastInstallment}';
-    return Column(
+    // The order of the chosen design 12 A: what's taken off, what's paid
+    // in, then what comes back.
+    return RuledRows(
       children: [
         LoanRow(
           key: Key('$keyPrefix.interest'),
           label: 'Interest (flat)',
           value: quote.interest.toString(),
         ),
-        LoanRow(
-          key: Key('$keyPrefix.toRepay'),
-          label: 'To repay',
-          value: quote.toRepay.toString(),
-          strong: true,
-        ),
-        LoanRow(key: Key('$keyPrefix.monthly'), label: 'Monthly', value: monthly),
         LoanRow(
           key: Key('$keyPrefix.fee'),
           label: 'Processing fee',
@@ -90,8 +92,14 @@ class LoanQuoteRows extends StatelessWidget {
           key: Key('$keyPrefix.paidIn'),
           label: 'Paid into the account',
           value: quote.paidIn.toString(),
+        ),
+        LoanRow(
+          key: Key('$keyPrefix.toRepay'),
+          label: 'To repay',
+          value: quote.toRepay.toString(),
           strong: true,
         ),
+        LoanRow(key: Key('$keyPrefix.monthly'), label: 'Monthly', value: monthly),
       ],
     );
   }
@@ -106,7 +114,19 @@ StatusPill installmentPill(InstallmentStatus status) => switch (status) {
         const StatusPill(label: 'Due later', tone: StatusTone.neutral),
     };
 
-/// One loan: its terms, what's paid and owed, and the installments.
+/// Where a loan stands: repaid, overdue (with the amount) or being repaid.
+StatusPill loanStatusPill(LoanDetails loan) {
+  if (loan.closed) {
+    return const StatusPill(label: 'Repaid', tone: StatusTone.success);
+  }
+  if (loan.overdue.isPositive) {
+    return StatusPill(label: '${loan.overdue} overdue', tone: StatusTone.danger);
+  }
+  return const StatusPill(label: 'Being repaid', tone: StatusTone.neutral);
+}
+
+/// One loan: its terms, what's paid and owed, and the installments. The
+/// status pill goes beside the name ([loanStatusPill]).
 class LoanDetailsView extends StatelessWidget {
   const LoanDetailsView({super.key, required this.loan});
 
@@ -121,27 +141,10 @@ class LoanDetailsView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (loan.closed)
-              const StatusPill(label: 'Repaid', tone: StatusTone.success)
-            else if (loan.overdue.isPositive)
-              StatusPill(
-                label: '${loan.overdue} overdue',
-                tone: StatusTone.danger,
-              )
-            else
-              const StatusPill(label: 'Being repaid', tone: StatusTone.neutral),
-          ],
-        ),
-        const SizedBox(height: 12),
-        GlassCard(
+        OutlinedSection(
           key: const Key('loan.terms'),
           title: loan.productName,
-          icon: Icons.request_quote_outlined,
-          child: Column(
+          child: RuledRows(
             children: [
               LoanRow(label: 'Member', value: loan.memberName),
               if (loan.accountNumber != null)
@@ -161,7 +164,6 @@ class LoanDetailsView extends StatelessWidget {
                 LoanRow(label: 'Paid out', value: isoDate(loan.disbursementDate!)),
               if (loan.maturityDate != null)
                 LoanRow(label: 'Last payment due', value: isoDate(loan.maturityDate!)),
-              const Divider(height: 20),
               LoanRow(
                 key: const Key('loan.toRepay'),
                 label: 'To repay',
@@ -185,40 +187,44 @@ class LoanDetailsView extends StatelessWidget {
         ),
         if (loan.installments.isNotEmpty) ...[
           const SizedBox(height: 16),
-          GlassCard(
+          OutlinedSection(
             key: const Key('loan.installments'),
             title: 'Installments',
-            icon: Icons.calendar_month_outlined,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final i in loan.installments)
-                  Padding(
-                    key: Key('loan.installment.${i.number}'),
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 28,
-                          child: Text('${i.number}', style: textTheme.bodyMedium),
-                        ),
-                        SizedBox(
-                          width: 110,
-                          child: Text(isoDate(i.dueDate), style: textTheme.bodyMedium),
-                        ),
-                        Expanded(
-                          child: Text(
-                            i.paid.isPositive && i.remaining.isPositive
-                                ? '${i.amount} · ${i.paid} paid'
-                                : i.amount.toString(),
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                RuledRows(
+                  children: [
+                    for (final i in loan.installments)
+                      Padding(
+                        key: Key('loan.installment.${i.number}'),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 28,
+                              child: Text('${i.number}', style: textTheme.bodyMedium),
                             ),
-                          ),
+                            SizedBox(
+                              width: 110,
+                              child: Text(isoDate(i.dueDate), style: textTheme.bodyMedium),
+                            ),
+                            Expanded(
+                              child: Text(
+                                i.paid.isPositive && i.remaining.isPositive
+                                    ? '${i.amount} · ${i.paid} paid'
+                                    : i.amount.toString(),
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ),
+                            installmentPill(i.status),
+                          ],
                         ),
-                        installmentPill(i.status),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'Installments are taken from the member\'s account by the daily '
@@ -275,14 +281,11 @@ class _LoanPaneState extends State<LoanPane> {
         key: const Key('loan.pane'),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Text(
-            loan.memberName,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w600),
+          DetailHeader(
+            title: loan.memberName,
+            trailing: loanStatusPill(loan),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           LoanDetailsView(loan: loan),
         ],
       );

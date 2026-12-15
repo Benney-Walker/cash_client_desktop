@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../common/glass_card.dart';
+import '../common/list_detail_layout.dart';
+import '../common/selectable_list_tile.dart';
 import 'approval_api.dart';
 
 /// What a review pane calls once its item is approved or rejected, with
@@ -165,34 +166,29 @@ class _ReviewQueueState<S, T> extends State<ReviewQueue<S, T>> {
     }
     final item = selected;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(width: 340, child: _list(context)),
-        const SizedBox(width: 24),
-        Expanded(
-          child: item == null
-              ? Align(
-                  alignment: Alignment.topLeft,
-                  child: GlassCard(
-                    key: Key('$_k.nothingSelected'),
-                    title: 'Review',
-                    icon: widget.nothingSelectedIcon,
-                    child: Text(
-                      widget.nothingSelected,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ),
-                )
-              : KeyedSubtree(
-                  key: ValueKey('${widget.idOf(item)}-$_status'),
-                  child: widget.pane(
-                    item,
-                    (message) => _reviewed(widget.idOf(item), message),
-                  ),
-                ),
-        ),
-      ],
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListDetailLayout(
+      list: _list(context),
+      detail: item == null
+          ? Align(
+              key: Key('$_k.nothingSelected'),
+              alignment: Alignment.topLeft,
+              child: Text(
+                widget.nothingSelected,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            )
+          : KeyedSubtree(
+              key: ValueKey('${widget.idOf(item)}-$_status'),
+              child: widget.pane(
+                item,
+                (message) => _reviewed(widget.idOf(item), message),
+              ),
+            ),
     );
   }
 
@@ -270,23 +266,15 @@ class _ReviewQueueState<S, T> extends State<ReviewQueue<S, T>> {
             ),
           ),
           for (final item in _items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: ListTile(
-                key: Key('$_k.item.${widget.idOf(item)}'),
-                selected: widget.idOf(item) == _selectedId,
-                selectedTileColor: scheme.primaryContainer,
-                selectedColor: scheme.onPrimaryContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                title: Text(widget.titleOf(item)),
-                subtitle: Text(widget.subtitleOf(item)),
-                onTap: () => setState(() {
-                  _selectedId = widget.idOf(item);
-                  _done = null;
-                }),
-              ),
+            SelectableListTile(
+              key: Key('$_k.item.${widget.idOf(item)}'),
+              title: widget.titleOf(item),
+              subtitle: Text(widget.subtitleOf(item)),
+              selected: widget.idOf(item) == _selectedId,
+              onTap: () => setState(() {
+                _selectedId = widget.idOf(item);
+                _done = null;
+              }),
             ),
           if (_hasMore)
             Align(
@@ -306,7 +294,7 @@ class _ReviewQueueState<S, T> extends State<ReviewQueue<S, T>> {
       children: [
         Row(
           children: [
-            Expanded(child: _statusPicker()),
+            Flexible(child: _statusPicker()),
             const SizedBox(width: 8),
             IconButton(
               key: Key('$_k.refresh'),

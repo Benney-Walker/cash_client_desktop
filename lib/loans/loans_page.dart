@@ -3,12 +3,15 @@ import 'package:flutter/services.dart';
 
 import '../approvals/review_queue.dart';
 import '../approvals/review_widgets.dart' show askRejectionReason;
-import '../common/branch_chip.dart';
 import '../common/dates.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/detail_header.dart';
 import '../common/gradient_button.dart';
+import '../common/list_detail_layout.dart';
 import '../common/money.dart';
+import '../common/outlined_section.dart';
+import '../common/page_title.dart';
+import '../common/ruled_rows.dart';
+import '../common/selectable_list_tile.dart';
 import '../common/step_flow.dart';
 import '../members/member_api.dart';
 import '../theme/app_gradients.dart';
@@ -99,112 +102,111 @@ class _LoansPageState extends State<LoansPage>
       );
     }
 
-    return Stack(
+    return Padding(
       key: const Key('page.loans'),
-      children: [
-        const Positioned.fill(child: PageGlows()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    // Only Active loans is limited to an Agent's branch.
-                    child: PageTitle(
-                      'Loans',
-                      scopeBranch: _tabs.index == 1 ? widget.scopeBranch : null,
-                    ),
-                  ),
-                  GradientButton(
-                    key: const Key('loans.apply'),
-                    onPressed: () => setState(() => _applying = true),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add),
-                        SizedBox(width: 8),
-                        Text('New application'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TabBar(
-                  controller: _tabs,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    Tab(
-                      key: const Key('loans.tab.applications'),
-                      text: _waiting == null || _waiting == 0
-                          ? 'Applications'
-                          : 'Applications ($_waiting)',
-                    ),
-                    const Tab(key: Key('loans.tab.active'), text: 'Active loans'),
-                    const Tab(key: Key('loans.tab.products'), text: 'Products'),
-                  ],
+              Expanded(
+                // Only Active loans is limited to an Agent's branch.
+                child: PageTitle(
+                  'Loans',
+                  scopeBranch: _tabs.index == 1 ? widget.scopeBranch : null,
                 ),
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: IndexedStack(
-                  index: _tabs.index,
+              GradientButton(
+                key: const Key('loans.apply'),
+                onPressed: () => setState(() => _applying = true),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    ReviewQueue<LoanApplicationStatus, LoanApplicationRecord>(
-                      key: ValueKey('applications-$_applicationsRun'),
-                      keyPrefix: 'loanApp',
-                      statuses: LoanApplicationStatus.values,
-                      statusLabel: (s) => s.label,
-                      statusKey: (s) => s.name,
-                      load: (s, page) => widget.api.applications(s, page: page),
-                      idOf: (a) => a.id,
-                      titleOf: (a) => a.memberName,
-                      subtitleOf: (a) => [
-                        amountAndTerm(a.requestedAmount, a.termMonths),
-                        a.productName,
-                        if (a.branchName != null) a.branchName!,
-                      ].join(' · '),
-                      pane: (a, onReviewed) => LoanApplicationPane(
-                        api: widget.api,
-                        memberApi: widget.memberApi,
-                        application: a,
-                        product: _products
-                            .where((p) => p.id == a.productId)
-                            .firstOrNull,
-                        isAdministrator: widget.isAdministrator,
-                        onReviewed: onReviewed,
-                      ),
-                      emptyText: (s) => switch (s) {
-                        LoanApplicationStatus.pending =>
-                          'No loan applications are waiting.',
-                        LoanApplicationStatus.approved =>
-                          'No approved applications yet.',
-                        LoanApplicationStatus.rejected =>
-                          'No rejected applications.',
-                      },
-                      nothingSelected: 'Choose an application on the left to '
-                          'see what the member asked for and what it costs.',
-                      nothingSelectedIcon: Icons.request_quote_outlined,
-                      onWaitingCount: (n) => setState(() => _waiting = n),
-                    ),
-                    _ActiveLoansTab(api: widget.api),
-                    ProductsTab(
-                      api: widget.api,
-                      isAdministrator: widget.isAdministrator,
-                      onChanged: _loadProducts,
-                    ),
+                    Icon(Icons.add),
+                    SizedBox(width: 8),
+                    Text('New application'),
                   ],
                 ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TabBar(
+              controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [
+                Tab(
+                  key: const Key('loans.tab.applications'),
+                  text: _waiting == null || _waiting == 0
+                      ? 'Applications'
+                      : 'Applications ($_waiting)',
+                ),
+                const Tab(key: Key('loans.tab.active'), text: 'Active loans'),
+                const Tab(key: Key('loans.tab.products'), text: 'Products'),
+              ],
+            ),
+          ),
+          Divider(
+            height: 1,
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: IndexedStack(
+              index: _tabs.index,
+              children: [
+                ReviewQueue<LoanApplicationStatus, LoanApplicationRecord>(
+                  key: ValueKey('applications-$_applicationsRun'),
+                  keyPrefix: 'loanApp',
+                  statuses: LoanApplicationStatus.values,
+                  statusLabel: (s) => s.label,
+                  statusKey: (s) => s.name,
+                  load: (s, page) => widget.api.applications(s, page: page),
+                  idOf: (a) => a.id,
+                  titleOf: (a) => a.memberName,
+                  subtitleOf: (a) => [
+                    amountAndTerm(a.requestedAmount, a.termMonths),
+                    a.productName,
+                    if (a.branchName != null) a.branchName!,
+                  ].join(' · '),
+                  pane: (a, onReviewed) => LoanApplicationPane(
+                    api: widget.api,
+                    memberApi: widget.memberApi,
+                    application: a,
+                    product: _products
+                        .where((p) => p.id == a.productId)
+                        .firstOrNull,
+                    isAdministrator: widget.isAdministrator,
+                    onReviewed: onReviewed,
+                  ),
+                  emptyText: (s) => switch (s) {
+                    LoanApplicationStatus.pending =>
+                      'No loan applications are waiting.',
+                    LoanApplicationStatus.approved =>
+                      'No approved applications yet.',
+                    LoanApplicationStatus.rejected =>
+                      'No rejected applications.',
+                  },
+                  nothingSelected: 'Choose an application on the left to '
+                      'see what the member asked for and what it costs.',
+                  nothingSelectedIcon: Icons.request_quote_outlined,
+                  onWaitingCount: (n) => setState(() => _waiting = n),
+                ),
+                ActiveLoansTab(api: widget.api),
+                ProductsTab(
+                  api: widget.api,
+                  isAdministrator: widget.isAdministrator,
+                  onChanged: _loadProducts,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -328,24 +330,16 @@ class _LoanApplicationPaneState extends State<LoanApplicationPane> {
       key: const Key('loanApp.pane'),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                _a.memberName,
-                key: const Key('loanApp.name'),
-                style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            pill,
-          ],
+        DetailHeader(
+          title: _a.memberName,
+          titleKey: const Key('loanApp.name'),
+          trailing: pill,
         ),
         const SizedBox(height: 16),
-        GlassCard(
+        OutlinedSection(
           key: const Key('loanApp.details'),
           title: _a.productName,
-          icon: Icons.request_quote_outlined,
-          child: Column(
+          child: RuledRows(
             children: [
               LoanRow(
                 label: 'Asked for',
@@ -399,10 +393,9 @@ class _LoanApplicationPaneState extends State<LoanApplicationPane> {
         ),
         if (product != null) ...[
           const SizedBox(height: 16),
-          GlassCard(
+          OutlinedSection(
             key: const Key('loanApp.quote'),
             title: pending ? 'What it would cost' : 'What it costs',
-            icon: Icons.calculate_outlined,
             child: LoanQuoteRows(
               quote: LoanQuote.of(product, quoteAmount, _a.termMonths),
               keyPrefix: 'loanApp.quote',
@@ -618,16 +611,16 @@ class _ApproveLoanDialogState extends State<ApproveLoanDialog> {
 
 /// Active loans: the portfolio on the left, the chosen loan with its
 /// installments on the right.
-class _ActiveLoansTab extends StatefulWidget {
-  const _ActiveLoansTab({required this.api});
+class ActiveLoansTab extends StatefulWidget {
+  const ActiveLoansTab({super.key, required this.api});
 
   final LoanApi api;
 
   @override
-  State<_ActiveLoansTab> createState() => _ActiveLoansTabState();
+  State<ActiveLoansTab> createState() => _ActiveLoansTabState();
 }
 
-class _ActiveLoansTabState extends State<_ActiveLoansTab> {
+class _ActiveLoansTabState extends State<ActiveLoansTab> {
   List<PortfolioLoan>? _loans;
   Object? _error;
   String? _selected;
@@ -692,56 +685,41 @@ class _ActiveLoansTabState extends State<_ActiveLoansTab> {
               style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
           for (final l in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: ListTile(
-                key: Key('activeLoans.item.${l.loanId}'),
-                selected: l.loanId == selected,
-                selectedTileColor: scheme.primaryContainer,
-                selectedColor: scheme.onPrimaryContainer,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                title: Text(l.memberName),
-                subtitle: Text([
-                  '${l.outstanding} owed',
-                  l.productName,
-                  if (l.branchName != null) l.branchName!,
-                ].join(' · ')),
-                trailing: l.isOverdue
-                    ? const StatusPill(label: 'Overdue', tone: StatusTone.danger)
-                    : null,
-                onTap: () => setState(() => _selected = l.loanId),
-              ),
+            SelectableListTile(
+              key: Key('activeLoans.item.${l.loanId}'),
+              title: l.memberName,
+              subtitle: Text([
+                '${l.outstanding} owed',
+                l.productName,
+                if (l.branchName != null) l.branchName!,
+              ].join(' · ')),
+              selected: l.loanId == selected,
+              trailing: l.isOverdue
+                  ? const StatusPill(label: 'Overdue', tone: StatusTone.danger)
+                  : null,
+              onTap: () => setState(() => _selected = l.loanId),
             ),
         ],
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(width: 340, child: list),
-        const SizedBox(width: 24),
-        Expanded(
-          child: selected == null
-              ? Align(
-                  alignment: Alignment.topLeft,
-                  child: GlassCard(
-                    key: const Key('activeLoans.nothingSelected'),
-                    title: 'Loan',
-                    icon: Icons.request_quote_outlined,
-                    child: Text(
-                      'Choose a loan on the left to see its installments.',
-                      style: textTheme.bodyMedium,
-                    ),
-                  ),
-                )
-              : LoanPane(
-                  key: ValueKey(selected),
-                  api: widget.api,
-                  loanId: selected,
-                ),
-        ),
-      ],
+    return ListDetailLayout(
+      list: list,
+      detail: selected == null
+          ? Align(
+              key: const Key('activeLoans.nothingSelected'),
+              alignment: Alignment.topLeft,
+              child: Text(
+                'Choose a loan on the left to see its installments.',
+                style: textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            )
+          : LoanPane(
+              key: ValueKey(selected),
+              api: widget.api,
+              loanId: selected,
+            ),
     );
   }
 }

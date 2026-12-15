@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../common/glass_card.dart';
+import '../common/detail_header.dart';
 import '../common/gradient_button.dart';
+import '../common/list_detail_layout.dart';
 import '../common/money.dart';
+import '../common/outlined_section.dart';
+import '../common/ruled_rows.dart';
+import '../common/selectable_list_tile.dart';
 import '../common/step_flow.dart';
 import 'loan_api.dart';
 import 'loan_widgets.dart';
@@ -121,25 +125,19 @@ class _ProductsTabState extends State<ProductsTab> {
               style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
           for (final p in products)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: ListTile(
-                key: Key('$_k.item.${p.id}'),
-                selected: p.id == _selected,
-                selectedTileColor: scheme.primaryContainer,
-                selectedColor: scheme.onPrimaryContainer,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                title: Text(p.name),
-                subtitle: Text('${p.rateLabel} · up to ${p.maxAmount}'),
-                trailing: p.active
-                    ? null
-                    : const StatusPill(label: 'Off', tone: StatusTone.neutral),
-                onTap: () => setState(() {
-                  _selected = p.id;
-                  _editing = null;
-                  _done = null;
-                }),
-              ),
+            SelectableListTile(
+              key: Key('$_k.item.${p.id}'),
+              title: p.name,
+              subtitle: Text('${p.rateLabel} · up to ${p.maxAmount}'),
+              selected: p.id == _selected,
+              trailing: p.active
+                  ? null
+                  : const StatusPill(label: 'Off', tone: StatusTone.neutral),
+              onTap: () => setState(() {
+                _selected = p.id;
+                _editing = null;
+                _done = null;
+              }),
             ),
         ],
       );
@@ -157,15 +155,11 @@ class _ProductsTabState extends State<ProductsTab> {
       );
     } else if (selected == null) {
       right = Align(
+        key: const Key('$_k.nothingSelected'),
         alignment: Alignment.topLeft,
-        child: GlassCard(
-          key: const Key('$_k.nothingSelected'),
-          title: 'Product',
-          icon: Icons.inventory_2_outlined,
-          child: Text(
-            'Choose a product on the left to see its terms.',
-            style: textTheme.bodyMedium,
-          ),
+        child: Text(
+          'Choose a product on the left to see its terms.',
+          style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
       );
     } else {
@@ -184,26 +178,36 @@ class _ProductsTabState extends State<ProductsTab> {
             ),
             const SizedBox(height: 12),
           ],
-          GlassCard(
+          DetailHeader(
             title: p.name,
-            icon: Icons.inventory_2_outlined,
+            trailing: p.active
+                ? const StatusPill(label: 'Offered', tone: StatusTone.success)
+                : const StatusPill(label: 'Off', tone: StatusTone.neutral),
+          ),
+          const SizedBox(height: 16),
+          OutlinedSection(
+            title: 'Terms',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LoanRow(label: 'Interest', value: '${p.rateLabel} (flat)'),
-                LoanRow(label: 'Amount', value: '${p.minAmount} to ${p.maxAmount}'),
-                LoanRow(
-                  label: 'Longest term',
-                  value: p.maxTermMonths == 1 ? '1 month' : '${p.maxTermMonths} months',
+                RuledRows(
+                  children: [
+                    LoanRow(label: 'Interest', value: '${p.rateLabel} (flat)'),
+                    LoanRow(label: 'Amount', value: '${p.minAmount} to ${p.maxAmount}'),
+                    LoanRow(
+                      label: 'Longest term',
+                      value: p.maxTermMonths == 1 ? '1 month' : '${p.maxTermMonths} months',
+                    ),
+                    LoanRow(label: 'Processing fee', value: p.feeLabel),
+                    LoanRow(
+                      label: 'Guarantors',
+                      value: p.guarantorsRequired == 0
+                          ? 'None needed'
+                          : '${p.guarantorsRequired} needed',
+                    ),
+                    LoanRow(label: 'Offered', value: p.active ? 'Yes' : 'No, switched off'),
+                  ],
                 ),
-                LoanRow(label: 'Processing fee', value: p.feeLabel),
-                LoanRow(
-                  label: 'Guarantors',
-                  value: p.guarantorsRequired == 0
-                      ? 'None needed'
-                      : '${p.guarantorsRequired} needed',
-                ),
-                LoanRow(label: 'Offered', value: p.active ? 'Yes' : 'No, switched off'),
                 if (widget.isAdministrator) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -223,14 +227,7 @@ class _ProductsTabState extends State<ProductsTab> {
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(width: 340, child: list),
-        const SizedBox(width: 24),
-        Expanded(child: right),
-      ],
-    );
+    return ListDetailLayout(list: list, detail: right);
   }
 }
 
@@ -349,9 +346,8 @@ class _ProductFormState extends State<ProductForm> {
       child: ListView(
         key: const Key(_k),
         children: [
-          GlassCard(
+          OutlinedSection(
             title: widget.product == null ? 'New product' : 'Edit ${widget.product!.name}',
-            icon: Icons.inventory_2_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
