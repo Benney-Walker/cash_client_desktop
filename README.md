@@ -128,8 +128,7 @@ backend keeps to Administrators.
   (sign-in panel, sidebar) are yellow in light mode and black with a yellow
   line in dark mode. No gradients, glass or glows. The chosen screens are in
   the project docs "Desktop Redesign — Screen Choices" and "Desktop
-  Redesign — Build Plan"; every screen is built (stages 1 to 6), and
-  stage 7 tidies up the code.
+  Redesign — Build Plan"; all seven stages are built.
   Every text pairing meets WCAG AA (4.5:1); `test/theme/app_theme_test.dart`
   and `test/theme/app_brand_colors_test.dart` check it. Input outlines use
   #8A8A8A (3:1 for controls) rather than the design's #E0E0E0 border.
@@ -348,6 +347,15 @@ test/                  mirrors lib/
     tiles with a picture of each.
   Files touched along the way were split to one class per file (Loans,
   Reports, Approvals, Staff, Submissions, Collectors, Settings).
+
+- **2026-12-15** Redesign, stage 7: tidy-up. The flat pieces have plain
+  names (`MainButton`, `BrandSwitch`, `BrandSurface`, `AppBrandColors` in
+  place of `AppGradients`); the glass and glow widgets and every unused
+  gradient value are gone. Every file in `lib/` now holds one class, enum
+  or mixin (State classes included); old files re-export what moved out of
+  them, so imports keep working. The models' private JSON helpers are
+  shared in `lib/api/json_values.dart`, and the loan arithmetic helpers in
+  `lib/loans/loan_math.dart`.
 
 ## Known limitations
 
