@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../approvals/review_widgets.dart' show askRejectionReason;
+import '../approvals/ask_rejection_reason.dart';
 import '../common/dates.dart';
 import '../common/detail_header.dart';
 import '../common/gradient_button.dart';
