@@ -141,6 +141,10 @@ abstract final class AppColors {
   static const accent = _yellow;
   static const onAccent = _black;
 
+  /// Secondary text on the yellow accent (for example a chosen report's
+  /// description), the same in both modes.
+  static const onAccentSubtle = _brandSubtle;
+
   // The "CC" mark and initials badges: black with yellow letters in light
   // mode, yellow with black letters in dark mode (on the primary colour).
   static const lightOnMark = _yellow;

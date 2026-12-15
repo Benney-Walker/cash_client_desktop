@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../branches/branch.dart';
 import '../branches/branch_api.dart';
-import '../common/branch_chip.dart';
 import '../common/dates.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/figure_strip.dart';
+import '../common/outlined_section.dart';
+import '../common/page_title.dart';
 import '../common/step_flow.dart';
 import 'pdf_output.dart';
 import 'report_api.dart';
+import 'report_choice.dart';
+import 'report_picker.dart';
+import 'report_section.dart';
+import 'report_table.dart';
 
 /// The Reports section (option R1, owner decisions 24 November 2026): a tab
 /// per report, each with its filters, the figures on screen, and the
@@ -42,26 +46,49 @@ class ReportsPage extends StatefulWidget {
   State<ReportsPage> createState() => _ReportsPageState();
 }
 
-class _ReportsPageState extends State<ReportsPage>
-    with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(
-    length: widget.isAdministrator ? 6 : 4,
-    vsync: this,
-  )..addListener(() {
-      if (mounted) setState(() {});
-    });
+class _ReportsPageState extends State<ReportsPage> {
+  static const _everyone = [
+    ReportChoice(
+      keyName: 'transactions',
+      title: 'Transactions',
+      description: 'Money in and out, by type and by day',
+    ),
+    ReportChoice(
+      keyName: 'collections',
+      title: 'Collector collections',
+      description: 'What each collector took in and handed in',
+    ),
+    ReportChoice(
+      keyName: 'portfolio',
+      title: 'Loan portfolio',
+      description: 'Active and overdue loans',
+    ),
+    ReportChoice(
+      keyName: 'statement',
+      title: 'Statement',
+      description: "One account's transactions",
+    ),
+  ];
+  static const _administratorsOnly = [
+    ReportChoice(
+      keyName: 'audit',
+      title: 'Audit log',
+      description: 'Who did what, and when',
+    ),
+    ReportChoice(
+      keyName: 'trialBalance',
+      title: 'Trial balance',
+      description: 'Debits and credits by ledger account',
+    ),
+  ];
+
+  int _selected = 0;
   List<Branch> _branches = const [];
 
   @override
   void initState() {
     super.initState();
     if (widget.isAdministrator) _loadBranches();
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
   }
 
   Future<void> _loadBranches() async {
@@ -84,89 +111,72 @@ class _ReportsPageState extends State<ReportsPage>
     final api = widget.api;
     final branches = admin ? _branches : null;
 
-    return Stack(
+    return Padding(
       key: const Key('page.reports'),
-      children: [
-        const Positioned.fill(child: PageGlows()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PageTitle('Reports', scopeBranch: widget.scopeBranch),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TabBar(
-                  controller: _tabs,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const Tab(key: Key('reports.tab.transactions'), text: 'Transactions'),
-                    const Tab(key: Key('reports.tab.collections'), text: 'Collector collections'),
-                    const Tab(key: Key('reports.tab.portfolio'), text: 'Loan portfolio'),
-                    const Tab(key: Key('reports.tab.statement'), text: 'Statement'),
-                    if (admin) const Tab(key: Key('reports.tab.audit'), text: 'Audit log'),
-                    if (admin)
-                      const Tab(key: Key('reports.tab.trialBalance'), text: 'Trial balance'),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: IndexedStack(
-                  index: _tabs.index,
-                  children: [
-                    ReportTab<TransactionReportData>(
-                      keyPrefix: 'txReport',
-                      today: _today,
-                      branches: branches,
-                      load: (f, t, b) => api.transactions(f!, t!, branchId: b),
-                      pdf: (f, t, b) => api.transactionsPdf(f!, t!, branchId: b),
-                      fileName: (f, t) => 'transactions-${isoDate(f!)}-${isoDate(t!)}',
-                      savePdf: widget.savePdf,
-                      printPdf: widget.printPdf,
-                      body: _transactions,
-                    ),
-                    ReportTab<CollectionsReportData>(
-                      keyPrefix: 'colReport',
-                      today: _today,
-                      branches: branches,
-                      load: (f, t, b) => api.collections(f!, t!, branchId: b),
-                      pdf: (f, t, b) => api.collectionsPdf(f!, t!, branchId: b),
-                      fileName: (f, t) =>
-                          'collector-collections-${isoDate(f!)}-${isoDate(t!)}',
-                      savePdf: widget.savePdf,
-                      printPdf: widget.printPdf,
-                      body: _collections,
-                    ),
-                    ReportTab<PortfolioReportData>(
-                      keyPrefix: 'loanReport',
-                      today: _today,
-                      dated: false,
-                      branches: branches,
-                      load: (_, __, b) => api.portfolio(branchId: b),
-                      pdf: (_, __, b) => api.portfolioPdf(branchId: b),
-                      fileName: (_, __) => 'loan-portfolio-${isoDate(_today)}',
-                      savePdf: widget.savePdf,
-                      printPdf: widget.printPdf,
-                      body: _portfolio,
-                    ),
-                    _StatementTab(
-                      api: api,
-                      today: _today,
-                      savePdf: widget.savePdf,
-                      printPdf: widget.printPdf,
-                    ),
-                    if (admin) _AuditTab(api: api, today: _today),
-                    if (admin) _TrialBalanceTab(api: api),
-                  ],
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageTitle('Reports', scopeBranch: widget.scopeBranch),
+          const SizedBox(height: 20),
+          ReportPicker(
+            choices: [..._everyone, if (admin) ..._administratorsOnly],
+            selected: _selected,
+            onSelect: (index) => setState(() => _selected = index),
           ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          Expanded(
+            child: IndexedStack(
+              index: _selected,
+              children: [
+                ReportTab<TransactionReportData>(
+                  keyPrefix: 'txReport',
+                  today: _today,
+                  branches: branches,
+                  load: (f, t, b) => api.transactions(f!, t!, branchId: b),
+                  pdf: (f, t, b) => api.transactionsPdf(f!, t!, branchId: b),
+                  fileName: (f, t) => 'transactions-${isoDate(f!)}-${isoDate(t!)}',
+                  savePdf: widget.savePdf,
+                  printPdf: widget.printPdf,
+                  body: _transactions,
+                ),
+                ReportTab<CollectionsReportData>(
+                  keyPrefix: 'colReport',
+                  today: _today,
+                  branches: branches,
+                  load: (f, t, b) => api.collections(f!, t!, branchId: b),
+                  pdf: (f, t, b) => api.collectionsPdf(f!, t!, branchId: b),
+                  fileName: (f, t) =>
+                      'collector-collections-${isoDate(f!)}-${isoDate(t!)}',
+                  savePdf: widget.savePdf,
+                  printPdf: widget.printPdf,
+                  body: _collections,
+                ),
+                ReportTab<PortfolioReportData>(
+                  keyPrefix: 'loanReport',
+                  today: _today,
+                  dated: false,
+                  branches: branches,
+                  load: (_, __, b) => api.portfolio(branchId: b),
+                  pdf: (_, __, b) => api.portfolioPdf(branchId: b),
+                  fileName: (_, __) => 'loan-portfolio-${isoDate(_today)}',
+                  savePdf: widget.savePdf,
+                  printPdf: widget.printPdf,
+                  body: _portfolio,
+                ),
+                _StatementTab(
+                  api: api,
+                  today: _today,
+                  savePdf: widget.savePdf,
+                  printPdf: widget.printPdf,
+                ),
+                if (admin) _AuditTab(api: api, today: _today),
+                if (admin) _TrialBalanceTab(api: api),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -174,16 +184,15 @@ class _ReportsPageState extends State<ReportsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Figures(keyPrefix: 'txReport', figures: [
+        FigureStrip(keyPrefix: 'txReport', figures: [
           ('Transactions', '${r.count}'),
           ('Amount', r.amount.toString()),
           ('Fees', r.fees.toString()),
         ]),
         const SizedBox(height: 16),
         if (r.totals.isNotEmpty)
-          GlassCard(
+          ReportSection(
             title: 'By type',
-            icon: Icons.category_outlined,
             child: ReportTable(
               keyPrefix: 'txReport.totals',
               columns: const ['Type', 'Count', 'Amount', 'Fees'],
@@ -194,10 +203,9 @@ class _ReportsPageState extends State<ReportsPage>
               ],
             ),
           ),
-        const SizedBox(height: 16),
-        GlassCard(
+        const SizedBox(height: 24),
+        ReportSection(
           title: 'By day',
-          icon: Icons.calendar_view_day_outlined,
           child: r.rows.isEmpty
               ? const Text('No transactions in these dates.', key: Key('txReport.none'))
               : ReportTable(
@@ -225,16 +233,15 @@ class _ReportsPageState extends State<ReportsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Figures(keyPrefix: 'colReport', figures: [
+        FigureStrip(keyPrefix: 'colReport', figures: [
           ('Collected', r.collected.toString()),
           ('Expected', r.expected.toString()),
           ('Counted', r.counted.toString()),
           ('Surplus', r.surplus.toString()),
         ]),
         const SizedBox(height: 16),
-        GlassCard(
+        ReportSection(
           title: "Collectors' days",
-          icon: Icons.route_outlined,
           child: r.days.isEmpty
               ? const Text('No collections in these dates.', key: Key('colReport.none'))
               : ReportTable(
@@ -254,10 +261,9 @@ class _ReportsPageState extends State<ReportsPage>
                   ],
                 ),
         ),
-        const SizedBox(height: 16),
-        GlassCard(
+        const SizedBox(height: 24),
+        ReportSection(
           title: 'Handed in',
-          icon: Icons.fact_check_outlined,
           child: r.handovers.isEmpty
               ? const Text('No days handed in.')
               : ReportTable(
@@ -287,7 +293,7 @@ class _ReportsPageState extends State<ReportsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Figures(keyPrefix: 'loanReport', figures: [
+        FigureStrip(keyPrefix: 'loanReport', figures: [
           ('Active loans', '${r.activeLoans}'),
           ('Overdue loans', '${r.overdueLoans}'),
           ('Lent', r.amountLent.toString()),
@@ -295,9 +301,8 @@ class _ReportsPageState extends State<ReportsPage>
           ('Overdue', r.overdue.toString()),
         ]),
         const SizedBox(height: 16),
-        GlassCard(
+        ReportSection(
           title: r.asOf == null ? 'Loans' : 'Loans as of ${dateAndTime(r.asOf!)}',
-          icon: Icons.request_quote_outlined,
           child: r.loans.isEmpty
               ? const Text('No active loans.', key: Key('loanReport.none'))
               : ReportTable(
@@ -325,95 +330,6 @@ class _ReportsPageState extends State<ReportsPage>
                 ),
         ),
       ],
-    );
-  }
-}
-
-/// A row of headline figures for a report.
-class _Figures extends StatelessWidget {
-  const _Figures({required this.keyPrefix, required this.figures});
-
-  final String keyPrefix;
-  final List<(String, String)> figures;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        for (final (label, value) in figures)
-          Container(
-            key: Key('$keyPrefix.figure.$label'),
-            width: 190,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// A plain table; [numeric] columns are right-aligned with tabular figures.
-class ReportTable extends StatelessWidget {
-  const ReportTable({
-    super.key,
-    required this.keyPrefix,
-    required this.columns,
-    required this.rows,
-    this.numeric = const {},
-  });
-
-  final String keyPrefix;
-  final List<String> columns;
-  final List<List<String>> rows;
-  final Set<int> numeric;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        key: Key('$keyPrefix.table'),
-        headingRowHeight: 40,
-        dataRowMinHeight: 36,
-        dataRowMaxHeight: 48,
-        columnSpacing: 24,
-        columns: [
-          for (final (i, c) in columns.indexed)
-            DataColumn(label: Text(c), numeric: numeric.contains(i)),
-        ],
-        rows: [
-          for (final (r, row) in rows.indexed)
-            DataRow(
-              key: ValueKey('$keyPrefix.row.$r'),
-              cells: [for (final cell in row) DataCell(Text(cell, style: style))],
-            ),
-        ],
-      ),
     );
   }
 }
@@ -501,50 +417,58 @@ class _ReportTabState<T> extends State<ReportTab<T>> {
       key: Key('$k.view'),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (widget.dated)
-              DateRangeBar(
-                keyPrefix: k,
-                from: _from,
-                to: _to,
-                today: widget.today,
-                onChanged: (f, t) {
-                  setState(() {
-                    _from = f;
-                    _to = t;
-                  });
-                  _load();
-                },
+            Expanded(
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (widget.dated)
+                    DateRangeBar(
+                      keyPrefix: k,
+                      from: _from,
+                      to: _to,
+                      today: widget.today,
+                      onChanged: (f, t) {
+                        setState(() {
+                          _from = f;
+                          _to = t;
+                        });
+                        _load();
+                      },
+                    ),
+                  if (branches != null)
+                    SizedBox(
+                      width: 240,
+                      child: DropdownButtonFormField<String?>(
+                        key: Key('$k.branch'),
+                        initialValue: _branchId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Branch', isDense: true),
+                        items: [
+                          const DropdownMenuItem(value: null, child: Text('All branches')),
+                          for (final b in branches)
+                            DropdownMenuItem(value: b.id, child: Text(b.name)),
+                        ],
+                        onChanged: (id) {
+                          setState(() => _branchId = id);
+                          _load();
+                        },
+                      ),
+                    ),
+                  IconButton.outlined(
+                    key: Key('$k.refresh'),
+                    tooltip: 'Refresh',
+                    onPressed: _loading ? null : _load,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
-            if (branches != null)
-              SizedBox(
-                width: 240,
-                child: DropdownButtonFormField<String?>(
-                  key: Key('$k.branch'),
-                  initialValue: _branchId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Branch', isDense: true),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('All branches')),
-                    for (final b in branches)
-                      DropdownMenuItem(value: b.id, child: Text(b.name)),
-                  ],
-                  onChanged: (id) {
-                    setState(() => _branchId = id);
-                    _load();
-                  },
-                ),
-              ),
-            IconButton(
-              key: Key('$k.refresh'),
-              tooltip: 'Refresh',
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
             ),
+            const SizedBox(width: 16),
             PdfActions(
               keyPrefix: k,
               load: () => widget.pdf(_f, _t, _branchId),
@@ -558,7 +482,7 @@ class _ReportTabState<T> extends State<ReportTab<T>> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         if (report == null && error == null)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -683,10 +607,9 @@ class _StatementTab extends StatelessWidget {
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
-        child: GlassCard(
+        child: OutlinedSection(
           key: const Key('statement.card'),
           title: 'Account statement',
-          icon: Icons.receipt_long_outlined,
           child: StatementForm(
             api: api,
             today: today,
@@ -890,7 +813,7 @@ class _AuditTabState extends State<_AuditTab> {
                 onSubmitted: (_) => _load(),
               ),
             ),
-            FilledButton.tonal(
+            FilledButton(
               key: const Key('$_k.apply'),
               onPressed: _loading ? null : _load,
               child: const Text('Show'),
@@ -1047,7 +970,7 @@ class _TrialBalanceTabState extends State<_TrialBalanceTab> {
                     tone: StatusTone.danger,
                   ),
             const Spacer(),
-            IconButton(
+            IconButton.outlined(
               key: const Key('trialBalance.refresh'),
               tooltip: 'Refresh',
               onPressed: _load,
@@ -1056,9 +979,8 @@ class _TrialBalanceTabState extends State<_TrialBalanceTab> {
           ],
         ),
         const SizedBox(height: 16),
-        GlassCard(
+        ReportSection(
           title: 'General ledger accounts',
-          icon: Icons.account_balance_outlined,
           child: ReportTable(
             keyPrefix: 'trialBalance',
             columns: const ['Code', 'Account', 'Category', 'Debits', 'Credits', 'Balance'],
