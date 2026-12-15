@@ -184,11 +184,64 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
       ),
-      segmentedButtonTheme: const SegmentedButtonThemeData(
+      // The design's switch: the chosen option black with white text (yellow
+      // with black text in dark mode), the others plain, inside a hairline.
+      segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           // Material's default is 40dp; match the other buttons.
-          minimumSize: WidgetStatePropertyAll(Size(0, minTouchTarget)),
+          minimumSize: const WidgetStatePropertyAll(Size(0, minTouchTarget)),
+          shape: WidgetStatePropertyAll(controlShape),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: scheme.outlineVariant),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? scheme.primary
+                : Colors.transparent,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? scheme.onPrimary
+                : scheme.onSurface,
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
+      ),
+      // Tabs: a yellow underline under the chosen one.
+      tabBarTheme: TabBarThemeData(
+        indicatorColor: AppColors.accent,
+        indicatorSize: TabBarIndicatorSize.label,
+        indicator: const UnderlineTabIndicator(
+          borderSide: BorderSide(color: AppColors.accent, width: 3),
+        ),
+        labelColor: scheme.onSurface,
+        unselectedLabelColor: scheme.onSurfaceVariant,
+        dividerColor: scheme.outlineVariant,
+        labelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      // A chosen row in a list is pale yellow (dark mode: the dark note).
+      listTileTheme: ListTileThemeData(
+        selectedTileColor: scheme.primaryContainer,
+        selectedColor: scheme.onPrimaryContainer,
+        shape: controlShape,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
       ),
       // The sidebar sits on the light gradient panel (option D3). The selected
       // item is a glass pill. Every pairing below is covered by the contrast

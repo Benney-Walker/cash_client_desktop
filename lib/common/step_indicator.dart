@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
+import '../theme/app_colors.dart';
 
-/// The row of numbered steps above the card: done steps get a check, the
-/// current one the gradient.
+/// Where a step-by-step form is (chosen design 08 C, also used by Apply
+/// for a loan and Add staff): "Step 3 of 5 · Account", "Next: ID document"
+/// and a yellow progress bar.
 class StepIndicator extends StatelessWidget {
   const StepIndicator({
     super.key,
@@ -16,68 +17,54 @@ class StepIndicator extends StatelessWidget {
   final int current;
   final String keyPrefix;
 
+  static const double _barHeight = 8;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final gradients = AppGradients.of(context);
+    final textTheme = theme.textTheme;
+    final count = titles.length;
+    final position = current + 1;
+    final isLast = position >= count;
 
     return Semantics(
-      label: 'Step ${current + 1} of ${titles.length}: ${titles[current]}',
+      label: 'Step $position of $count: ${titles[current]}',
       child: ExcludeSemantics(
-        child: Row(
+        child: Column(
+          key: Key('$keyPrefix.progress'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < titles.length; i++) ...[
-              if (i > 0)
+            Row(
+              children: [
                 Expanded(
-                  child: Divider(
-                    indent: 8,
-                    endIndent: 8,
-                    color: i <= current ? scheme.primary : scheme.outline,
+                  child: Text(
+                    'Step $position of $count · ${titles[current]}',
+                    key: Key('$keyPrefix.step$current'),
+                    style: textTheme.labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-              Row(
-                key: Key('$keyPrefix.step$i'),
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: i == current ? gradients.button : null,
-                      color: i < current ? scheme.primaryContainer : null,
-                      border: i > current
-                          ? Border.all(color: scheme.outline, width: 1.5)
-                          : null,
-                    ),
-                    child: i < current
-                        ? Icon(Icons.check,
-                            size: 16, color: scheme.onPrimaryContainer)
-                        : Text(
-                            '${i + 1}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: i == current
-                                  ? gradients.onButton
-                                  : scheme.onSurfaceVariant,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 8),
+                if (!isLast)
                   Text(
-                    titles[i],
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight:
-                          i == current ? FontWeight.w600 : FontWeight.w400,
-                      color: i == current
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant,
-                    ),
+                    'Next: ${titles[current + 1]}',
+                    style: textTheme.labelMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
-                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(_barHeight / 2),
+              child: LinearProgressIndicator(
+                value: position / count,
+                minHeight: _barHeight,
+                color: AppColors.accent,
+                backgroundColor: theme.brightness == Brightness.dark
+                    ? scheme.outlineVariant
+                    : scheme.surfaceContainer,
               ),
-            ],
+            ),
           ],
         ),
       ),

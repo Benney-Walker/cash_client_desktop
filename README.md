@@ -316,6 +316,11 @@ test/                  mirrors lib/
   staff member. Yellow with a white pill for the active item; black with a
   yellow edge and a yellow pill in dark mode. Collapses to icons with
   tooltips, as before.
+- **2026-12-15** Redesign, stage 5: shared patterns. The step indicator is
+  now the progress bar ("Step 3 of 5 · Account", "Next: …", a yellow bar)
+  used by Register member, Apply for a loan and Add staff; tabs have a
+  yellow underline; switches (SegmentedButton) are black for the chosen
+  option (yellow in dark mode); chosen list rows are pale yellow.
 
 ## Known limitations
 
