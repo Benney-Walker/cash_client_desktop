@@ -2,20 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../approvals/approval_api.dart';
 import '../branches/branch_api.dart';
-import '../loans/loan_api.dart';
-import '../loans/loan_application_flow.dart';
 import '../reports/report_api.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
 import '../common/gradient_button.dart';
+import '../common/page_title.dart';
 import 'kyc_image_picker.dart';
 import 'member_api.dart';
 import 'member_details_pane.dart';
 import 'member_search_pane.dart';
 import 'register_member_flow.dart';
 
-/// The Members section (design P2): find a member on the left, their
-/// details on the right, and "Register member" at the top. Administrators
+/// The Members section (chosen design 07 B): find a member and pick them
+/// from a table; their details open in a panel on the right, with a close
+/// button. "Register member" is at the top. Administrators
 /// and agents both use it; what each may see is decided by the backend
 /// (CASH_CLIENT_DESKTOP.md section 18).
 class MembersPage extends StatefulWidget {
@@ -24,7 +22,6 @@ class MembersPage extends StatefulWidget {
     required this.api,
     required this.branchApi,
     this.approvalApi,
-    this.loanApi,
     this.reportApi,
     this.isAdministrator = false,
     this.pickImage = pickKycImageFile,
@@ -37,9 +34,6 @@ class MembersPage extends StatefulWidget {
   /// For Administrators, to say when a member has a change waiting in
   /// Approvals.
   final ApprovalApi? approvalApi;
-
-  /// For the member's Loans card and "Apply for a loan".
-  final LoanApi? loanApi;
 
   /// For "Statement" beside each of a member's accounts.
   final ReportApi? reportApi;
@@ -61,28 +55,10 @@ class _MembersPageState extends State<MembersPage> {
   bool _registering = false;
   String? _selectedId;
 
-  /// Set while "Apply for a loan" is open from a member's details.
-  PickedMember? _applyingFor;
-
-  /// Bumped to reload the details after an application.
-  int _detailsRun = 0;
+  static const double _panelWidth = 440;
 
   @override
   Widget build(BuildContext context) {
-    final applyingFor = _applyingFor;
-    final loanApi = widget.loanApi;
-    if (applyingFor != null && loanApi != null) {
-      return LoanApplicationFlow(
-        api: loanApi,
-        memberApi: widget.api,
-        member: applyingFor,
-        closeLabel: 'Members',
-        onClose: () => setState(() {
-          _applyingFor = null;
-          _detailsRun++;
-        }),
-      );
-    }
     if (_registering) {
       return RegisterMemberFlow(
         api: widget.api,
@@ -97,101 +73,71 @@ class _MembersPageState extends State<MembersPage> {
       );
     }
 
-    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final selected = _selectedId;
 
-    return Stack(
+    return Padding(
       key: const Key('page.members'),
-      children: [
-        const Positioned.fill(child: PageGlows()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.fromLTRB(40, 32, 40, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Members',
-                      style: textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  GradientButton(
-                    key: const Key('members.register'),
-                    onPressed: () => setState(() => _registering = true),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.person_add_alt_1_outlined),
-                        SizedBox(width: 8),
-                        Text('Register member'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              const Expanded(child: PageTitle('Members')),
+              GradientButton(
+                key: const Key('members.register'),
+                onPressed: () => setState(() => _registering = true),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      width: 380,
-                      child: MemberSearchPane(
-                        api: widget.api,
-                        selectedId: selected,
-                        onSelect: (id) => setState(() => _selectedId = id),
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: selected == null
-                          ? const _NothingSelected()
-                          : MemberDetailsPane(
-                              key: ValueKey('$selected-$_detailsRun'),
-                              api: widget.api,
-                              memberId: selected,
-                              approvalApi: widget.approvalApi,
-                              loanApi: widget.loanApi,
-                              reportApi: widget.reportApi,
-                              onApplyForLoan: widget.loanApi == null
-                                  ? null
-                                  : (m) => setState(() => _applyingFor = m),
-                              isAdministrator: widget.isAdministrator,
-                              pickImage: widget.pickImage,
-                              acceptDrops: widget.acceptDrops,
-                            ),
-                    ),
+                    Icon(Icons.add),
+                    SizedBox(width: 8),
+                    Text('Register member'),
                   ],
                 ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _NothingSelected extends StatelessWidget {
-  const _NothingSelected();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Align(
-      alignment: Alignment.topLeft,
-      child: GlassCard(
-        key: const Key('members.nothingSelected'),
-        title: 'Member details',
-        icon: Icons.person_search_outlined,
-        child: Text(
-          'Search by name, phone number or account number, then choose a '
-          'member to see their details and accounts.',
-          style: textTheme.bodyMedium,
-        ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: MemberSearchPane(
+                    api: widget.api,
+                    selectedId: selected,
+                    onSelect: (id) => setState(() => _selectedId = id),
+                  ),
+                ),
+                if (selected != null) ...[
+                  const SizedBox(width: 24),
+                  Container(
+                    width: _panelWidth,
+                    padding: const EdgeInsets.only(left: 24),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(color: scheme.outlineVariant),
+                      ),
+                    ),
+                    child: MemberDetailsPane(
+                      key: ValueKey(selected),
+                      api: widget.api,
+                      memberId: selected,
+                      approvalApi: widget.approvalApi,
+                      reportApi: widget.reportApi,
+                      isAdministrator: widget.isAdministrator,
+                      pickImage: widget.pickImage,
+                      acceptDrops: widget.acceptDrops,
+                      onClose: () => setState(() => _selectedId = null),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

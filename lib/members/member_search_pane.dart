@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
 import 'member_api.dart';
-import 'member_status_style.dart';
+import 'member_results_table.dart';
 
 /// The left side of the Members page (design P2): one search box for name,
 /// phone number or account number, and the matching members.
@@ -29,6 +29,8 @@ class MemberSearchPane extends StatefulWidget {
 }
 
 class _MemberSearchPaneState extends State<MemberSearchPane> {
+  static const double _searchWidth = 420;
+
   final _query = TextEditingController();
   Timer? _timer;
 
@@ -139,31 +141,35 @@ class _MemberSearchPaneState extends State<MemberSearchPane> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('members.search'),
-          controller: _query,
-          autofocus: true,
-          onChanged: _changed,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (text) {
-            final query = text.trim();
-            if (query.length < MemberApi.minQueryLength) return;
-            _timer?.cancel();
-            _search(query);
-          },
-          decoration: InputDecoration(
-            labelText: 'Find a member',
-            hintText: 'Name, phone or account number',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _loading
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : null,
+        Text('Find a member', style: textTheme.labelMedium),
+        const SizedBox(height: 6),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _searchWidth),
+          child: TextField(
+            key: const Key('members.search'),
+            controller: _query,
+            autofocus: true,
+            onChanged: _changed,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (text) {
+              final query = text.trim();
+              if (query.length < MemberApi.minQueryLength) return;
+              _timer?.cancel();
+              _search(query);
+            },
+            decoration: InputDecoration(
+              hintText: 'Name, phone or account number',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _loading
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -212,19 +218,22 @@ class _MemberSearchPaneState extends State<MemberSearchPane> {
                   key: const Key('members.results'),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4, left: 4),
+                      padding: const EdgeInsets.only(bottom: 8, left: 2),
                       child: Text(
-                        _total == 1 ? '1 member' : '$_total members',
-                        style: textTheme.labelMedium
-                            ?.copyWith(color: scheme.onSurfaceVariant),
+                        _total == 1
+                            ? '1 member found'
+                            : '$_total members found',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    for (final member in _results)
-                      _ResultTile(
-                        member: member,
-                        selected: member.memberId == widget.selectedId,
-                        onTap: () => widget.onSelect(member.memberId),
-                      ),
+                    MemberResultsTable(
+                      members: _results,
+                      selectedId: widget.selectedId,
+                      onSelect: widget.onSelect,
+                    ),
                     if (_hasMore)
                       Align(
                         alignment: Alignment.centerLeft,
@@ -242,42 +251,6 @@ class _MemberSearchPaneState extends State<MemberSearchPane> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({
-    required this.member,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final MemberSummary member;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final status = member.status;
-    final details = [member.phoneNumber, member.branchName]
-        .whereType<String>()
-        .join(' · ');
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: ListTile(
-        key: Key('members.result.${member.memberId}'),
-        selected: selected,
-        selectedTileColor: scheme.primaryContainer,
-        selectedColor: scheme.onPrimaryContainer,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text(member.fullName),
-        subtitle: details.isEmpty ? null : Text(details),
-        trailing: status == null ? null : membershipPill(status),
-        onTap: onTap,
-      ),
     );
   }
 }

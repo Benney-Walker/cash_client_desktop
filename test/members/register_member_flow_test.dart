@@ -113,7 +113,8 @@ void main() {
         ),
       ),
     ));
-    expect(find.byKey(const Key('members.nothingSelected')), findsOneWidget);
+    expect(find.byKey(const Key('members.search')), findsOneWidget);
+    expect(find.byKey(const Key('memberDetails.view')), findsNothing);
 
     await tester.tap(find.byKey(const Key('members.register')));
     await tester.pumpAndSettle();

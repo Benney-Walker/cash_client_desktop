@@ -67,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(backend.searches, [('Ama', 0)]);
-    expect(find.text('2 members'), findsOneWidget);
+    expect(find.text('2 members found'), findsOneWidget);
     expect(key('members.result.m-ama'), findsOneWidget);
   });
 

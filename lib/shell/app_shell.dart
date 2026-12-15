@@ -135,7 +135,6 @@ class _AppShellState extends State<AppShell> {
             api: widget.apis.members,
             branchApi: widget.apis.branches,
             approvalApi: widget.apis.approvals,
-            loanApi: widget.apis.loans,
             reportApi: widget.apis.reports,
             isAdministrator: _isAdministrator,
           ),
