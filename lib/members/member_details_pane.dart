@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../api/api_exception.dart';
 import '../approvals/approval_api.dart' show ApprovalApi;
 import '../reports/report_api.dart';
-import '../reports/reports_page.dart' show showStatementDialog;
+import '../reports/statement_dialog.dart';
 import '../common/panel_section.dart';
 import '../common/gradient_button.dart';
 import '../common/step_flow.dart';
