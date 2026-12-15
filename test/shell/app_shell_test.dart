@@ -5,6 +5,7 @@ import 'package:cash_client_desktop/auth/staff_profile.dart';
 import 'package:cash_client_desktop/settings/theme_controller.dart';
 import 'package:cash_client_desktop/shell/app_section.dart';
 import 'package:cash_client_desktop/shell/app_shell.dart';
+import 'package:cash_client_desktop/shell/sidebar.dart';
 import 'package:cash_client_desktop/shell/sidebar_controller.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -48,27 +49,25 @@ void main() {
     );
   }
 
-  NavigationRail rail(WidgetTester tester) =>
+  Sidebar sidebar(WidgetTester tester) =>
       tester.widget(find.byKey(const Key('shell.sidebar')));
 
   testWidgets('opens on the dashboard with the sidebar expanded',
       (tester) async {
     await pumpShell(tester);
 
-    expect(rail(tester).extended, isTrue);
-    expect(rail(tester).selectedIndex, AppSection.dashboard.index);
+    expect(sidebar(tester).expanded, isTrue);
+    expect(sidebar(tester).selected, AppSection.dashboard);
     expect(find.byKey(const Key('page.dashboard')), findsOneWidget);
     expect(find.text('Cash Client'), findsOneWidget);
   });
 
-  testWidgets('lists every section in order', (tester) async {
+  testWidgets('lists every section in its group order', (tester) async {
     await pumpShell(tester);
 
-    final destinations = rail(tester).destinations;
-    expect(destinations, hasLength(AppSection.values.length));
+    expect(sidebar(tester).sections, AppSection.values);
     for (final section in AppSection.values) {
-      final label = destinations[section.index].label as Text;
-      expect(label.data, section.label);
+      expect(find.text(section.label), findsWidgets, reason: section.label);
     }
   });
 
@@ -78,7 +77,7 @@ void main() {
     await tester.tap(find.text('Members'));
     await tester.pumpAndSettle();
 
-    expect(rail(tester).selectedIndex, AppSection.members.index);
+    expect(sidebar(tester).selected, AppSection.members);
     expect(find.byKey(const Key('page.members')), findsOneWidget);
     expect(find.byKey(const Key('page.dashboard')), findsNothing);
   });
@@ -104,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('page.approvals')), findsOneWidget);
-    expect(rail(tester).selectedIndex, AppSection.approvals.index);
+    expect(sidebar(tester).selected, AppSection.approvals);
     final tabs = tester.widget<TabBar>(find.byType(TabBar));
     expect(tabs.controller!.index, 1);
 
@@ -155,14 +154,14 @@ void main() {
     await tester.tap(find.byKey(const Key('shell.toggleSidebar')));
     await tester.pumpAndSettle();
 
-    expect(rail(tester).extended, isFalse);
+    expect(sidebar(tester).expanded, isFalse);
     expect(find.byTooltip('Members'), findsOneWidget);
     expect(find.byTooltip('Expand sidebar'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('shell.toggleSidebar')));
     await tester.pumpAndSettle();
 
-    expect(rail(tester).extended, isTrue);
+    expect(sidebar(tester).expanded, isTrue);
     expect(find.text('Cash Client'), findsOneWidget);
   });
 
@@ -178,7 +177,7 @@ void main() {
   testWidgets('opens collapsed when it was left collapsed', (tester) async {
     await pumpShell(tester, savedExpanded: false);
 
-    expect(rail(tester).extended, isFalse);
+    expect(sidebar(tester).expanded, isFalse);
   });
 
   testWidgets('settings shows the remember switch and About', (tester) async {
@@ -192,8 +191,8 @@ void main() {
   });
 
   group('roles (Phase 6)', () {
-    List<String?> labels(WidgetTester tester) => [
-          for (final d in rail(tester).destinations) (d.label as Text).data,
+    List<String> labels(WidgetTester tester) => [
+          for (final section in sidebar(tester).sections) section.label,
         ];
 
     testWidgets('agents don\'t see Approvals', (tester) async {
@@ -207,7 +206,6 @@ void main() {
       expect(labels(tester), isNot(contains('Branches')));
       expect(labels(tester), hasLength(AppSection.values.length - 2));
 
-      // Indexes follow the shorter list.
       await tester.tap(find.text('Staff'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page.staff')), findsOneWidget);

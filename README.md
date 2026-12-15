@@ -309,6 +309,13 @@ test/                  mirrors lib/
   credit union and a yellow tile on the "set up" step. The lock now hides
   the app behind the sign-in layout (chosen 04 B). The shield illustration
   is gone.
+- **2026-12-15** Redesign, stage 4: the grouped sidebar (chosen 05 C)
+  replaces the NavigationRail: Daily work (Dashboard, Members,
+  Transactions, Daily submissions, Collectors), Lending (Loans), Office
+  (Approvals, Reports, Staff, Branches), then Settings and the signed-in
+  staff member. Yellow with a white pill for the active item; black with a
+  yellow edge and a yellow pill in dark mode. Collapses to icons with
+  tooltips, as before.
 
 ## Known limitations
 
