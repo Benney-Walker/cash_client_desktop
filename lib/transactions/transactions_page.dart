@@ -3,17 +3,21 @@ import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
 import '../common/dates.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
+import '../common/detail_row.dart';
 import '../common/gradient_button.dart';
+import '../common/labelled_field.dart';
+import '../common/outlined_section.dart';
+import '../common/page_title.dart';
 import '../common/step_flow.dart';
 import '../common/uuid.dart';
 import '../members/member_api.dart';
 import '../members/member_status_style.dart';
 import '../theme/app_gradients.dart';
 import 'account_finder.dart';
+import 'amount_line.dart';
 import 'receipt.dart';
 import 'transaction_api.dart';
+import 'transaction_kind_tabs.dart';
 import 'transaction_models.dart';
 
 /// The Transactions section (design option T3, owner decisions
@@ -51,6 +55,11 @@ enum _Stage { form, review, done }
 
 class _TransactionsPageState extends State<TransactionsPage> {
   static const _k = 'tx';
+  static const double _leftWidth = 360;
+  static const double _columnGap = 24;
+  static const double _nameSize = 17;
+  static const _formPadding = EdgeInsets.fromLTRB(24, 20, 24, 20);
+  static const _toLabel = 'To account number';
 
   CounterSettings? _settings;
 
@@ -380,37 +389,26 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Stack(
+    return Padding(
       key: const Key('page.transactions'),
-      children: [
-        const Positioned.fill(child: PageGlows()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Transactions',
-                style: textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 380, child: _leftSide(context)),
-                    const SizedBox(width: 24),
-                    Expanded(child: _rightSide(context)),
-                  ],
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PageTitle('Transactions'),
+          const SizedBox(height: 24),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: _leftWidth, child: _leftSide(context)),
+                const SizedBox(width: _columnGap),
+                Expanded(child: _rightSide(context)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -469,11 +467,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(account.memberName, style: textTheme.titleMedium),
-          const SizedBox(height: 2),
+          Text(
+            account.memberName,
+            style: textTheme.titleMedium?.copyWith(
+              fontSize: _nameSize,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
                   '${account.typeLabel} ${account.accountNumber}',
                   style: textTheme.bodyMedium?.copyWith(
@@ -481,12 +485,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   ),
                 ),
               ),
-              if (status != null) accountPill(status),
+              if (status != null) ...[
+                const SizedBox(width: 8),
+                accountPill(status),
+              ],
             ],
           ),
-          const SizedBox(height: 12),
-          _AmountLine(label: 'Available', money: account.availableBalance),
-          _AmountLine(
+          const SizedBox(height: 10),
+          AmountLine(label: 'Available', money: account.availableBalance),
+          AmountLine(
             label: 'Current',
             money: account.currentBalance,
             quiet: true,
@@ -504,10 +511,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
       );
     }
 
-    return GlassCard(
+    return OutlinedSection(
       key: const Key('$_k.accountCard'),
       title: 'Account',
-      icon: Icons.account_balance_wallet_outlined,
       child: body,
     );
   }
@@ -531,9 +537,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
     } else {
       body = Column(
         children: [
-          for (final record in _history)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+          for (final (index, record) in _history.indexed)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                border: index == 0
+                    ? null
+                    : Border(
+                        top: BorderSide(color: scheme.outlineVariant),
+                      ),
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -553,6 +566,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   Text(
                     _signed(record.signedFor(number)),
                     style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -563,10 +577,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
       );
     }
 
-    return GlassCard(
+    return OutlinedSection(
       key: const Key('$_k.history'),
       title: 'Recent transactions',
-      icon: Icons.history,
       child: body,
     );
   }
@@ -579,10 +592,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
     if (account == null) {
       return Align(
         alignment: Alignment.topLeft,
-        child: GlassCard(
+        child: OutlinedSection(
           key: const Key('$_k.nothingChosen'),
           title: 'New transaction',
-          icon: Icons.payments_outlined,
+          padding: _formPadding,
           child: Text(
             'Find the account on the left: type its number, or the '
             "member's name or phone number, then choose the account.",
@@ -628,63 +641,59 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     return Form(
       key: _formKey,
-      child: GlassCard(
+      child: OutlinedSection(
         key: const Key('$_k.form'),
         title: 'New transaction',
-        icon: Icons.payments_outlined,
+        padding: _formPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final kind in TransactionKind.values)
-                  ChoiceChip(
-                    key: Key('$_k.kind.${kind.name}'),
-                    label: Text(kind.tab),
-                    selected: _kind == kind,
-                    onSelected: _kindAvailable(kind)
-                        ? (_) => _selectKind(kind)
-                        : null,
-                  ),
-              ],
+            TransactionKindTabs(
+              keyPrefix: _k,
+              selected: _kind,
+              isAvailable: _kindAvailable,
+              onSelect: _selectKind,
             ),
             const SizedBox(height: 16),
             if (_kind == TransactionKind.transfer) ...[
+              ExcludeSemantics(
+                child: Text(_toLabel, style: textTheme.labelMedium),
+              ),
+              const SizedBox(height: 6),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: TextFormField(
-                      key: const Key('$_k.toAccount'),
-                      controller: _toNumber,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      onChanged: (_) {
-                        if (_toAccount != null || _toError != null) {
-                          setState(() {
-                            _toAccount = null;
-                            _toError = null;
-                          });
-                        }
-                      },
-                      onFieldSubmitted: (_) => _findTo(),
-                      decoration: InputDecoration(
-                        labelText: 'To account number',
-                        errorText: _toError,
+                    // The label above isn't read with the field, so name
+                    // the field here; the Find button stays separate.
+                    child: MergeSemantics(
+                      child: Semantics(
+                        label: _toLabel,
+                        child: TextFormField(
+                          key: const Key('$_k.toAccount'),
+                          controller: _toNumber,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          onChanged: (_) {
+                            if (_toAccount != null || _toError != null) {
+                              setState(() {
+                                _toAccount = null;
+                                _toError = null;
+                              });
+                            }
+                          },
+                          onFieldSubmitted: (_) => _findTo(),
+                          decoration: InputDecoration(errorText: _toError),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: OutlinedButton(
-                      key: const Key('$_k.findTo'),
-                      onPressed: _findingTo ? null : _findTo,
-                      child: Text(_findingTo ? 'Finding…' : 'Find'),
-                    ),
+                  OutlinedButton(
+                    key: const Key('$_k.findTo'),
+                    onPressed: _findingTo ? null : _findTo,
+                    child: Text(_findingTo ? 'Finding…' : 'Find'),
                   ),
                 ],
               ),
@@ -700,48 +709,41 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 ),
               const SizedBox(height: 16),
             ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('$_k.amount'),
-                    controller: _amount,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    style: const TextStyle(
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Amount',
-                      prefixText: 'GH₵ ',
-                    ),
-                    validator: (value) {
-                      final money = Money.parse(value ?? '');
-                      if (money == null) {
-                        return 'Enter an amount, such as 250 or 250.50';
-                      }
-                      if (!money.isPositive) {
-                        return 'The amount must be more than zero';
-                      }
-                      return null;
-                    },
-                  ),
+            LabelledField(
+              label: 'Amount',
+              child: TextFormField(
+                key: const Key('$_k.amount'),
+                controller: _amount,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('$_k.note'),
-                    controller: _note,
-                    inputFormatters: [LengthLimitingTextInputFormatter(500)],
-                    decoration:
-                        const InputDecoration(labelText: 'Note (optional)'),
-                  ),
-                ),
-              ],
+                decoration: const InputDecoration(prefixText: 'GH₵ '),
+                validator: (value) {
+                  final money = Money.parse(value ?? '');
+                  if (money == null) {
+                    return 'Enter an amount, such as 250 or 250.50';
+                  }
+                  if (!money.isPositive) {
+                    return 'The amount must be more than zero';
+                  }
+                  return null;
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            LabelledField(
+              label: 'Note (optional)',
+              child: TextFormField(
+                key: const Key('$_k.note'),
+                controller: _note,
+                inputFormatters: [LengthLimitingTextInputFormatter(500)],
+                decoration: const InputDecoration(),
+              ),
             ),
             if (note != null) ...[
               const SizedBox(height: 16),
@@ -819,14 +821,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ('Note', draft.description!.trim()),
     ];
 
-    return GlassCard(
+    return OutlinedSection(
       key: const Key('$_k.reviewCard'),
       title: 'Check before you confirm',
-      icon: Icons.fact_check_outlined,
+      padding: _formPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (label, value) in rows) _Row(label: label, value: value),
+          for (final (label, value) in rows)
+            DetailRow(label: label, value: value),
           if (error != null) ...[
             const SizedBox(height: 12),
             ErrorBanner(key: const Key('$_k.error'), message: error),
@@ -887,10 +890,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final draft = _draft!;
     final error = _printError;
 
-    return GlassCard(
+    return OutlinedSection(
       key: const Key('$_k.done'),
       title: '${draft.kind.label} recorded',
-      icon: Icons.check_circle_outline,
+      padding: _formPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -900,11 +903,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
           const SizedBox(height: 12),
           for (final (label, value) in _receipt(record, draft).rows)
-            _Row(label: label, value: value),
+            DetailRow(label: label, value: value),
           const SizedBox(height: 4),
           Text(
             'The member gets an SMS with the details.',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
           ),
           if (error != null) ...[
             const SizedBox(height: 12),
@@ -927,81 +932,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 child: const Text('New transaction'),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AmountLine extends StatelessWidget {
-  const _AmountLine({
-    required this.label,
-    required this.money,
-    this.quiet = false,
-  });
-
-  final String label;
-  final Money money;
-  final bool quiet;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final style = (quiet ? textTheme.bodyMedium : textTheme.titleMedium)
-        ?.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-      color: quiet ? scheme.onSurfaceVariant : scheme.onSurface,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          Text(money.toString(), style: style),
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 180,
-            child: Text(
-              label,
-              style:
-                  textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: textTheme.bodyMedium?.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
           ),
         ],
       ),

@@ -23,9 +23,8 @@ class ChoiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    // A black (white in dark mode) edge marks the choice; a yellow edge on
-    // white wouldn't stand out enough.
-    final markColour = selected ? scheme.onSurface : scheme.outline;
+    // Black in light mode and yellow in dark, like the main buttons.
+    final markColour = selected ? scheme.primary : scheme.outline;
 
     return Semantics(
       selected: selected,

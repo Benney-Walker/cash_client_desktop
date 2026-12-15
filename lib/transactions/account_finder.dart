@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
+import '../common/labelled_field.dart';
 import '../members/member_api.dart';
 import '../members/member_status_style.dart';
 
@@ -97,30 +98,34 @@ class _AccountFinderState extends State<AccountFinder> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('tx.search'),
-          controller: _query,
-          autofocus: true,
-          onChanged: _changed,
-          onSubmitted: (text) {
-            final query = text.trim();
-            if (query.length < MemberApi.minQueryLength) return;
-            _timer?.cancel();
-            _search(query);
-          },
-          decoration: InputDecoration(
-            labelText: 'Find an account',
-            hintText: 'Account number, name or phone',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _loading
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : null,
+        LabelledField(
+          label: 'Find an account',
+          child: TextField(
+            key: const Key('tx.search'),
+            controller: _query,
+            autofocus: true,
+            onChanged: _changed,
+            onSubmitted: (text) {
+              final query = text.trim();
+              if (query.length < MemberApi.minQueryLength) {
+                return;
+              }
+              _timer?.cancel();
+              _search(query);
+            },
+            decoration: InputDecoration(
+              hintText: 'Account number, name or phone',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _loading
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ),
         const SizedBox(height: 12),
