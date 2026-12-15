@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../auth/brand_panel_layout.dart';
 import '../auth/sign_in_panel.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import 'setup_banner.dart';
 import 'setup_messages.dart';
 import 'status_check_outcome.dart';
@@ -104,7 +104,7 @@ class SuspendedScreenState extends State<SuspendedScreen> {
           SetupBanner(message: notice, isError: false),
           const SizedBox(height: 16),
         ],
-        GradientButton(
+        MainButton(
           key: const Key('suspended.tryAgain'),
           onPressed: _busy ? null : _tryAgain,
           child: Text(_busy ? 'Checking…' : 'Try again'),

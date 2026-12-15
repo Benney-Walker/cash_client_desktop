@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../auth/auth_session.dart';
-import '../common/gradient_button.dart';
 import '../common/initials_avatar.dart';
+import '../common/main_button.dart';
 import '../common/panel_section.dart';
 import '../common/ruled_rows.dart';
 import '../common/step_flow.dart';
@@ -618,7 +618,7 @@ class StaffDetailsPaneState extends State<StaffDetailsPane> {
           child: const Text('Cancel'),
         ),
         const SizedBox(width: 8),
-        GradientButton(
+        MainButton(
           key: const Key('staff.save'),
           onPressed: _busy ? null : onSave,
           child: _busy

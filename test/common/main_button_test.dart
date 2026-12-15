@@ -1,4 +1,4 @@
-import 'package:cash_client_desktop/common/gradient_button.dart';
+import 'package:cash_client_desktop/common/main_button.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +10,7 @@ void main() {
           theme: AppTheme.light,
           home: Scaffold(
             body: Center(
-              child: GradientButton(
+              child: MainButton(
                 onPressed: onPressed,
                 child: const Text('Sign in'),
               ),

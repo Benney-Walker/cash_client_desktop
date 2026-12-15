@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../branches/branch_field.dart';
 import '../common/breadcrumb.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/outlined_section.dart';
 import '../common/page_title.dart';
 import '../common/question_step.dart';
@@ -361,7 +361,7 @@ class AddStaffFlowState extends State<AddStaffFlow> {
           child: Text(_step == 0 ? 'Cancel' : 'Back'),
         ),
         const SizedBox(width: 12),
-        GradientButton(
+        MainButton(
           key: const Key('addStaff.next'),
           onPressed: _submitting ? null : (last ? _submit : _next),
           child: !last

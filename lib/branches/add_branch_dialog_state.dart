@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import 'add_branch_dialog.dart';
 import 'branch.dart';
 import 'branch_error_message.dart';
@@ -167,7 +167,7 @@ class AddBranchDialogState extends State<AddBranchDialog> {
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        GradientButton(
+        MainButton(
           key: const Key('addBranch.submit'),
           onPressed: _busy ? null : _submit,
           child: Text(_busy ? 'Adding…' : 'Add branch'),

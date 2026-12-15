@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../approvals/ask_rejection_reason.dart';
 import '../common/dates.dart';
 import '../common/detail_header.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/money.dart';
 import '../common/outlined_section.dart';
 import '../common/ruled_rows.dart';
@@ -198,7 +198,7 @@ class LoanApplicationPaneState extends State<LoanApplicationPane> {
           const SizedBox(height: 16),
           Row(
             children: [
-              GradientButton(
+              MainButton(
                 key: const Key('loanApp.approve'),
                 onPressed: _busy ? null : _approve,
                 child: _busy

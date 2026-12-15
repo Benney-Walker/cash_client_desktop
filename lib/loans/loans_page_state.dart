@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../approvals/review_queue.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/page_title.dart';
 import 'active_loans_tab.dart';
 import 'loan_api.dart';
@@ -76,7 +76,7 @@ class LoansPageState extends State<LoansPage>
                   scopeBranch: _tabs.index == 1 ? widget.scopeBranch : null,
                 ),
               ),
-              GradientButton(
+              MainButton(
                 key: const Key('loans.apply'),
                 onPressed: () => setState(() => _applying = true),
                 child: const Row(

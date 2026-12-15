@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../theme/app_gradients.dart';
 import 'approval_api.dart';
 
@@ -32,7 +32,7 @@ mixin ReviewActions<W extends StatefulWidget> on State<W> {
   }) {
     return Row(
       children: [
-        GradientButton(
+        MainButton(
           key: Key('$keyPrefix.approve'),
           onPressed: busy ? null : onApprove,
           child: busy

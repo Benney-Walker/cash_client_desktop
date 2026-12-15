@@ -26,7 +26,7 @@ class AppGradients extends ThemeExtension<AppGradients> {
   });
 
   /// Primary buttons. Owner decision: every primary button in the desktop
-  /// app uses the gradient (see [GradientButton]).
+  /// app uses the gradient (see [MainButton]).
   final LinearGradient button;
   final Color onButton;
 

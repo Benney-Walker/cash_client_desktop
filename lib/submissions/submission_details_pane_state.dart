@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../common/dates.dart';
 import '../common/figure_strip.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/outlined_section.dart';
 import '../common/step_flow.dart';
 import '../theme/app_gradients.dart';
@@ -317,7 +317,7 @@ class SubmissionDetailsPaneState extends State<SubmissionDetailsPane> {
                 ),
               ),
               const SizedBox(width: 16),
-              GradientButton(
+              MainButton(
               key: const Key('sub.approve'),
               onPressed: total >= expected && !_approving ? _approve : null,
               child: _approving

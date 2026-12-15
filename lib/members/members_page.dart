@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../approvals/approval_api.dart';
 import '../branches/branch_api.dart';
-import '../reports/report_api.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/page_title.dart';
+import '../reports/report_api.dart';
 import 'kyc_image_picker.dart';
 import 'member_api.dart';
 import 'member_details_pane.dart';
@@ -85,7 +85,7 @@ class _MembersPageState extends State<MembersPage> {
           Row(
             children: [
               const Expanded(child: PageTitle('Members')),
-              GradientButton(
+              MainButton(
                 key: const Key('members.register'),
                 onPressed: () => setState(() => _registering = true),
                 child: const Row(

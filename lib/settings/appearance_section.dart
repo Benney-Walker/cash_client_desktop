@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_switch.dart';
+import '../common/brand_switch.dart';
 import '../shell/sidebar_controller.dart';
 import 'theme_choice_tiles.dart';
 import 'theme_controller.dart';
@@ -65,7 +65,7 @@ class AppearanceSection extends StatelessWidget {
                 style: textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
-              trailing: GradientSwitch(
+              trailing: BrandSwitch(
                 value: sidebar.remember,
                 onChanged: sidebar.setRemember,
               ),

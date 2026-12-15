@@ -6,7 +6,7 @@ import '../branches/branch_api.dart';
 import '../branches/branch_field.dart';
 import '../common/breadcrumb.dart';
 import '../common/choice_tile.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/page_title.dart';
 import '../common/question_step.dart';
 import '../common/step_flow.dart';
@@ -471,7 +471,7 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
           ),
         ],
         const SizedBox(width: 12),
-        GradientButton(
+        MainButton(
           key: const Key('$_k.next'),
           onPressed: _submitting ? null : (last ? _submit : _next),
           child: !last
@@ -875,7 +875,7 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
                   child: const Text('Upload it later'),
                 ),
                 const SizedBox(width: 12),
-                GradientButton(
+                MainButton(
                   key: const Key('$_k.retryUpload'),
                   onPressed: _submitting ? null : _retryUpload,
                   child: _submitting

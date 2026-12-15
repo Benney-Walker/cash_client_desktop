@@ -1,4 +1,4 @@
-import 'package:cash_client_desktop/common/gradient_switch.dart';
+import 'package:cash_client_desktop/common/brand_switch.dart';
 import 'package:cash_client_desktop/theme/app_colors.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +16,7 @@ void main() {
         theme: theme ?? AppTheme.light,
         home: Scaffold(
           body: Center(
-            child: GradientSwitch(value: value, onChanged: changes.add),
+            child: BrandSwitch(value: value, onChanged: changes.add),
           ),
         ),
       ),

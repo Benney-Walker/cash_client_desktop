@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
 import '../common/info_note.dart';
 import '../common/labelled_field.dart';
+import '../common/main_button.dart';
 import '../theme/app_gradients.dart';
 import 'setup_banner.dart';
 import 'setup_code_formatter.dart';
@@ -77,7 +77,7 @@ class SetupCodeForm extends StatelessWidget {
         const SizedBox(height: _gap),
         const InfoNote(text: tiedNote),
         const SizedBox(height: _gap),
-        GradientButton(
+        MainButton(
           key: const Key('setup.submit'),
           onPressed: busy ? null : onSubmit,
           child: busy ? _busyLabel(context) : const Text('Set up'),

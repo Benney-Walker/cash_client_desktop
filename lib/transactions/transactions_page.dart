@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../api/api_exception.dart';
 import '../common/dates.dart';
 import '../common/detail_row.dart';
-import '../common/gradient_button.dart';
 import '../common/labelled_field.dart';
+import '../common/main_button.dart';
 import '../common/outlined_section.dart';
 import '../common/page_title.dart';
 import '../common/step_flow.dart';
@@ -756,7 +756,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             const SizedBox(height: 20),
             Align(
               alignment: Alignment.centerRight,
-              child: GradientButton(
+              child: MainButton(
                 key: const Key('$_k.review'),
                 onPressed: !account.canTransact ||
                         !_kindAvailable(_kind) ||
@@ -856,7 +856,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 child: const Text('Back'),
               ),
               const SizedBox(width: 12),
-              GradientButton(
+              MainButton(
                 key: const Key('$_k.confirm'),
                 onPressed: _sending ? null : _confirm,
                 child: _sending
@@ -926,7 +926,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 label: Text(_printing ? 'Preparing…' : 'Print receipt'),
               ),
               const SizedBox(width: 12),
-              GradientButton(
+              MainButton(
                 key: const Key('$_k.new'),
                 onPressed: _newTransaction,
                 child: const Text('New transaction'),

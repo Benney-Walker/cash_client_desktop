@@ -4,9 +4,9 @@ import 'mark_text_colour.dart';
 
 /// A [Switch] in the design's colours: when on, a black track with a yellow
 /// knob in light mode, and a yellow track with a black knob in dark mode.
-/// Keeps its old name until the redesign's tidy-up stage.
-class GradientSwitch extends StatelessWidget {
-  const GradientSwitch({
+///
+class BrandSwitch extends StatelessWidget {
+  const BrandSwitch({
     super.key,
     required this.value,
     required this.onChanged,

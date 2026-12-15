@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/money.dart';
 import '../common/outlined_section.dart';
 import '../common/step_flow.dart';
@@ -247,7 +247,7 @@ class ProductFormState extends State<ProductForm> {
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 8),
-                    GradientButton(
+                    MainButton(
                       key: const Key('$_k.save'),
                       onPressed: _saving ? null : _save,
                       child: Text(_saving ? 'Saving…' : 'Save'),

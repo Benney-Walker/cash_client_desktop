@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../auth/auth_session.dart';
-import '../common/gradient_button.dart';
 import '../common/labelled_field.dart';
+import '../common/main_button.dart';
 import '../common/page_title.dart';
 import 'add_staff_flow.dart';
 import 'staff_api.dart';
@@ -125,7 +125,7 @@ class StaffPageState extends State<StaffPage> {
                 child: PageTitle('Staff', scopeBranch: widget.scopeBranch),
               ),
               if (_isAdministrator)
-                GradientButton(
+                MainButton(
                   key: const Key('staff.add'),
                   onPressed: () => setState(() => _adding = true),
                   child: const Row(

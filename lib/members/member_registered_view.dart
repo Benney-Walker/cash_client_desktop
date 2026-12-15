@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../common/accent_tile.dart';
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/status_pill.dart';
 import '../common/status_tone.dart';
 import 'member_models.dart';
@@ -107,7 +107,7 @@ class MemberRegisteredView extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 12),
-            GradientButton(
+            MainButton(
               key: const Key('registerMember.done'),
               onPressed: onDone,
               child: const Text('Back to members'),

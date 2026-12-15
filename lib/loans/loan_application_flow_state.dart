@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
 import '../common/breadcrumb.dart';
-import '../common/gradient_button.dart';
 import '../common/labelled_field.dart';
+import '../common/main_button.dart';
 import '../common/money.dart';
 import '../common/outlined_section.dart';
 import '../common/page_title.dart';
@@ -276,7 +276,7 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
           child: Text(_step == 0 ? 'Cancel' : 'Back'),
         ),
         const SizedBox(width: 12),
-        GradientButton(
+        MainButton(
           key: const Key('$_k.next'),
           onPressed: _submitting ? null : (last ? _submit : _next),
           child: !last
@@ -597,7 +597,7 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
-          GradientButton(
+          MainButton(
             key: const Key('$_k.done'),
             onPressed: widget.onClose,
             child: const Text('Done'),

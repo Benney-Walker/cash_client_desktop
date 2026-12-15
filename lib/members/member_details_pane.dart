@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
 import '../approvals/approval_api.dart' show ApprovalApi;
+import '../common/main_button.dart';
+import '../common/panel_section.dart';
+import '../common/step_flow.dart';
 import '../reports/report_api.dart';
 import '../reports/statement_dialog.dart';
-import '../common/panel_section.dart';
-import '../common/gradient_button.dart';
-import '../common/step_flow.dart';
 import '../theme/app_gradients.dart';
 import 'kyc_document_fields.dart';
 import 'kyc_image_picker.dart';
@@ -488,7 +488,7 @@ class _MemberDetailsPaneState extends State<MemberDetailsPane> {
                   child: const Text('Cancel'),
                 ),
                 const SizedBox(width: 12),
-                GradientButton(
+                MainButton(
                   key: const Key('$_k.saveContact'),
                   onPressed: _savingContact ? null : _saveContact,
                   child: _savingContact
@@ -658,7 +658,7 @@ class _MemberDetailsPaneState extends State<MemberDetailsPane> {
           ],
           if (kyc != null && kyc.canUpload) ...[
             const SizedBox(height: 16),
-            GradientButton(
+            MainButton(
               key: const Key('$_k.upload'),
               onPressed: _startUpload,
               child: Text(kyc.state == KycState.rejected
@@ -701,7 +701,7 @@ class _MemberDetailsPaneState extends State<MemberDetailsPane> {
                   child: const Text('Cancel'),
                 ),
                 const SizedBox(width: 12),
-                GradientButton(
+                MainButton(
                   key: const Key('$_k.sendUpload'),
                   onPressed: _sending ? null : _upload,
                   child: _sending

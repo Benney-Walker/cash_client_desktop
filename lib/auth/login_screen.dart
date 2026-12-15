@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
 import '../common/labelled_field.dart';
+import '../common/main_button.dart';
 import '../settings/app_info.dart';
 import '../theme/app_gradients.dart';
 import '../theme/app_status_colors.dart';
@@ -219,7 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          GradientButton(
+          MainButton(
             key: const Key('login.signIn'),
             onPressed: _busy ? null : _submit,
             child: _busy

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 /// The main button: a solid [FilledButton] in the theme's primary colour
 /// (black with white text in light mode, yellow with black text in dark
-/// mode). Keeps its old name until the redesign's tidy-up stage.
+/// mode).
 ///
 /// Owner decision: keep to one main action per screen. Secondary actions
 /// stay outlined or text buttons.
-class GradientButton extends StatelessWidget {
-  const GradientButton({
+class MainButton extends StatelessWidget {
+  const MainButton({
     super.key,
     required this.onPressed,
     required this.child,

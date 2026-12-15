@@ -1,4 +1,4 @@
-import 'package:cash_client_desktop/common/gradient_button.dart';
+import 'package:cash_client_desktop/common/main_button.dart';
 import 'package:cash_client_desktop/submissions/submissions_page.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +40,7 @@ void main() {
   }
 
   bool approveEnabled(WidgetTester tester) =>
-      tester.widget<GradientButton>(key('approve')).onPressed != null;
+      tester.widget<MainButton>(key('approve')).onPressed != null;
 
   testWidgets('lists waiting submissions with the expected cash',
       (tester) async {

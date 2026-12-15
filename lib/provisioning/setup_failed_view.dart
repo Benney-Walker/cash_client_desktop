@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import 'setup_banner.dart';
 
 /// Shown when setup can't even start: the computer's ID or stored setup
@@ -33,7 +33,7 @@ class SetupFailedView extends StatelessWidget {
         const SizedBox(height: 24),
         SetupBanner(message: message, isError: true),
         const SizedBox(height: 24),
-        GradientButton(
+        MainButton(
           key: const Key('setup.retry'),
           onPressed: busy ? null : onRetry,
           child: const Text('Try again'),

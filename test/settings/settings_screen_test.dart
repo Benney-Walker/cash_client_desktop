@@ -1,5 +1,5 @@
 import 'package:cash_client_desktop/auth/auth_session.dart';
-import 'package:cash_client_desktop/common/gradient_switch.dart';
+import 'package:cash_client_desktop/common/brand_switch.dart';
 import 'package:cash_client_desktop/settings/app_info.dart';
 import 'package:cash_client_desktop/settings/settings_screen.dart';
 import 'package:cash_client_desktop/settings/theme_choice_tiles.dart';
@@ -58,10 +58,10 @@ void main() {
   ThemeChoiceTiles picker(WidgetTester tester) =>
       tester.widget(find.byKey(const Key('settings.themeMode')));
 
-  GradientSwitch rememberSwitch(WidgetTester tester) => tester.widget(
+  BrandSwitch rememberSwitch(WidgetTester tester) => tester.widget(
         find.descendant(
           of: find.byKey(const Key('settings.rememberSidebar')),
-          matching: find.byType(GradientSwitch),
+          matching: find.byType(BrandSwitch),
         ),
       );
 

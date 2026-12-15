@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
-import '../common/gradient_button.dart';
 import '../common/initials_avatar.dart';
 import '../common/labelled_field.dart';
+import '../common/main_button.dart';
 import '../common/names.dart';
 import '../theme/app_gradients.dart';
 import 'auth_session.dart';
@@ -378,7 +378,7 @@ class _LockCardState extends State<_LockCard> {
             ),
           ),
           const SizedBox(height: _gap),
-          GradientButton(
+          MainButton(
             key: const Key('lock.unlock'),
             onPressed: _busy ? null : _submit,
             child: _busy

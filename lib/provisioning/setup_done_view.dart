@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
 import '../common/accent_tile.dart';
+import '../common/main_button.dart';
 import '../theme/app_theme.dart';
 
 /// Step 2: which credit union this computer now belongs to.
@@ -72,7 +72,7 @@ class SetupDoneView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: _gap),
-        GradientButton(
+        MainButton(
           key: const Key('setup.continue'),
           onPressed: onContinue,
           child: const Text('Continue to sign in'),

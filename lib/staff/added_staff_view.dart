@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../common/gradient_button.dart';
+import '../common/main_button.dart';
 import '../common/question_step.dart';
 import '../common/status_pill.dart';
 import '../common/status_tone.dart';
@@ -55,7 +55,7 @@ class AddedStaffView extends StatelessWidget {
                 child: const Text('Add another'),
               ),
               const SizedBox(width: 12),
-              GradientButton(
+              MainButton(
                 key: const Key('addStaff.done'),
                 onPressed: onDone,
                 child: const Text('Back to staff'),
