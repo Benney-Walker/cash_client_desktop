@@ -51,20 +51,26 @@ void main() {
   }
 
   group('list', () {
-    testWidgets('shows everyone sorted by name, with their status',
+    testWidgets('groups everyone by role, by name within each, with status',
         (tester) async {
       await pumpStaff(tester);
 
-      final names = tester
-          .widgetList<ListTile>(find.byType(ListTile))
-          .map((t) => (t.title as Text).data)
+      // Chosen design 16 C: Administrators, Agents, Collectors.
+      expect(find.text('ADMINISTRATORS'), findsOneWidget);
+      expect(find.text('AGENTS'), findsOneWidget);
+      expect(find.text('COLLECTORS'), findsOneWidget);
+      final cards = tester
+          .widgetList(find.byWidgetPredicate((w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('staff.item.')))
+          .map((w) => (w.key! as ValueKey<String>).value)
           .toList();
-      expect(names, [
-        'Akosua Darko',
-        'Efua Asante',
-        'Kofi Mensah',
-        'Kwame Owusu',
-        'Yaw Boateng',
+      expect(cards, [
+        'staff.item.STF0012', // Kofi Mensah, administrator
+        'staff.item.STF0020', // Efua Asante, agent
+        'staff.item.STF0050', // Kwame Owusu, agent
+        'staff.item.STF0044', // Akosua Darko, collector
+        'staff.item.STF0031', // Yaw Boateng, collector
       ]);
       expect(find.text('5 staff'), findsOneWidget);
       expect(

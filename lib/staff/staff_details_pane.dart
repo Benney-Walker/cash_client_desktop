@@ -2,28 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../auth/auth_session.dart';
-import '../common/glass_card.dart';
+import '../common/initials_avatar.dart';
 import '../common/gradient_button.dart';
+import '../common/panel_section.dart';
+import '../common/ruled_rows.dart';
 import '../common/step_flow.dart';
 import 'role_tile.dart';
 import 'staff_api.dart';
 import 'staff_models.dart';
-
-/// The status a staff member's tile and header show: locked first, then
-/// inactive, then active.
-StatusPill staffStatusPill(StaffMember member) {
-  if (member.isLocked) {
-    return const StatusPill(
-      label: 'Locked',
-      tone: StatusTone.danger,
-      icon: Icons.lock_outline,
-    );
-  }
-  if (!member.isActive) {
-    return const StatusPill(label: 'Inactive', tone: StatusTone.neutral);
-  }
-  return const StatusPill(label: 'Active', tone: StatusTone.success);
-}
+import 'staff_status_pill.dart';
 
 /// What the details pane is showing.
 enum _Mode { view, edit, roles }
@@ -42,6 +29,7 @@ class StaffDetailsPane extends StatefulWidget {
     required this.member,
     required this.session,
     required this.onChanged,
+    this.onClose,
   });
 
   final StaffApi api;
@@ -51,11 +39,17 @@ class StaffDetailsPane extends StatefulWidget {
   /// Called with the backend's updated record after an action.
   final ValueChanged<StaffMember> onChanged;
 
+  /// Closes the panel (the Close button), when given.
+  final VoidCallback? onClose;
+
   @override
   State<StaffDetailsPane> createState() => _StaffDetailsPaneState();
 }
 
 class _StaffDetailsPaneState extends State<StaffDetailsPane> {
+  static const double _avatarSize = 48;
+  static const double _nameSize = 22;
+  static const double _labelWidth = 120;
   static final _phonePattern = RegExp(r'^0\d{9}$');
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -269,7 +263,6 @@ class _StaffDetailsPaneState extends State<StaffDetailsPane> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
     return SingleChildScrollView(
@@ -277,31 +270,8 @@ class _StaffDetailsPaneState extends State<StaffDetailsPane> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _member.fullName,
-                      key: const Key('staff.name'),
-                      style: textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      _member.staffId,
-                      style: textTheme.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              staffStatusPill(_member),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (_mode == _Mode.view) _actions(),
+          _header(context),
+          const SizedBox(height: 4),
           if (_done != null) ...[
             const SizedBox(height: 12),
             Row(
@@ -317,21 +287,79 @@ class _StaffDetailsPaneState extends State<StaffDetailsPane> {
             const SizedBox(height: 12),
             ErrorBanner(key: const Key('staff.error'), message: _error!),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           switch (_mode) {
             _Mode.view => _details(),
             _Mode.edit => _editForm(),
             _Mode.roles => _rolesForm(),
           },
+          if (_mode == _Mode.view) ...[
+            const SizedBox(height: 16),
+            _actions(),
+          ],
         ],
       ),
+    );
+  }
+
+  /// Initials, name, staff ID with the status, and Close (chosen design
+  /// 16 C).
+  Widget _header(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final onClose = widget.onClose;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InitialsAvatar(name: _member.fullName, size: _avatarSize),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _member.fullName,
+                key: const Key('staff.name'),
+                style: textTheme.headlineSmall?.copyWith(
+                  fontSize: _nameSize,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Staff ID ${_member.staffId}',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  staffStatusPill(_member),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (onClose != null)
+          IconButton.outlined(
+            key: const Key('staff.close'),
+            tooltip: 'Close details',
+            onPressed: onClose,
+            icon: const Icon(Icons.close),
+          ),
+      ],
     );
   }
 
   Widget _actions() {
     final buttons = <Widget>[
       if (_isAdministrator && _member.isLocked)
-        FilledButton.tonalIcon(
+        FilledButton.icon(
           key: const Key('staff.unlock'),
           onPressed: _busy
               ? null
@@ -410,27 +438,26 @@ class _StaffDetailsPaneState extends State<StaffDetailsPane> {
               'after 5 wrong passwords',
         ),
     ];
-    return GlassCard(
+    return PanelSection(
       key: const Key('staff.detailsCard'),
       title: 'Details',
-      icon: Icons.badge_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: RuledRows(
         children: [
           for (final (label, value) in rows)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(vertical: 9),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 150,
+                    width: _labelWidth,
                     child: Text(
                       label,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Text(value, key: Key('staff.field.$label')),
                   ),
@@ -448,107 +475,96 @@ class _StaffDetailsPaneState extends State<StaffDetailsPane> {
   Widget _editForm() {
     return Form(
       key: _form,
-      child: GlassCard(
+      child: PanelSection(
         key: const Key('staff.editForm'),
         title: 'Edit details',
-        icon: Icons.edit_outlined,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('staff.firstName'),
-                    controller: _firstName,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'First name'),
-                    validator: (v) => _required(v, 'Enter the first name'),
+                TextFormField(
+                  key: const Key('staff.firstName'),
+                  controller: _firstName,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'First name'),
+                  validator: (v) => _required(v, 'Enter the first name'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('staff.middleName'),
+                  controller: _middleName,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Middle name (optional)',
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('staff.middleName'),
-                    controller: _middleName,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Middle name (optional)',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('staff.lastName'),
-                    controller: _lastName,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'Last name'),
-                    validator: (v) => _required(v, 'Enter the last name'),
-                  ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('staff.lastName'),
+                  controller: _lastName,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Last name'),
+                  validator: (v) => _required(v, 'Enter the last name'),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('staff.dateOfBirth'),
-                    controller: _dateOfBirth,
-                    keyboardType: TextInputType.datetime,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9-]')),
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'Date of birth',
-                      hintText: 'yyyy-mm-dd',
-                      suffixIcon: IconButton(
-                        key: const Key('staff.pickDate'),
-                        tooltip: 'Choose a date',
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        onPressed: _pickDate,
-                      ),
+                TextFormField(
+                  key: const Key('staff.dateOfBirth'),
+                  controller: _dateOfBirth,
+                  keyboardType: TextInputType.datetime,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9-]')),
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: 'Date of birth',
+                    hintText: 'yyyy-mm-dd',
+                    suffixIcon: IconButton(
+                      key: const Key('staff.pickDate'),
+                      tooltip: 'Choose a date',
+                      icon: const Icon(Icons.calendar_today_outlined),
+                      onPressed: _pickDate,
                     ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Enter the date of birth';
-                      }
-                      final date = parseIsoDate(value);
-                      if (date == null) return 'Use the format yyyy-mm-dd';
-                      if (date.isAfter(DateTime.now())) {
-                        return "The date of birth can't be in the future";
-                      }
-                      return null;
-                    },
                   ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Enter the date of birth';
+                    }
+                    final date = parseIsoDate(value);
+                    if (date == null) return 'Use the format yyyy-mm-dd';
+                    if (date.isAfter(DateTime.now())) {
+                      return "The date of birth can't be in the future";
+                    }
+                    return null;
+                  },
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('staff.phone'),
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Phone number',
-                      hintText: '0241234567',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Enter the phone number';
-                      }
-                      return _phonePattern.hasMatch(value)
-                          ? null
-                          : 'Use 10 digits starting with 0';
-                    },
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('staff.phone'),
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Phone number',
+                    hintText: '0241234567',
                   ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Enter the phone number';
+                    }
+                    return _phonePattern.hasMatch(value)
+                        ? null
+                        : 'Use 10 digits starting with 0';
+                  },
                 ),
               ],
             ),
@@ -590,32 +606,26 @@ class _StaffDetailsPaneState extends State<StaffDetailsPane> {
   }
 
   Widget _rolesForm() {
-    return GlassCard(
+    // Stacked: the panel is 400 px wide.
+    return PanelSection(
       key: const Key('staff.rolesForm'),
       title: 'Change roles',
-      icon: Icons.badge_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              for (final role in StaffRoleOption.values) ...[
-                if (role != StaffRoleOption.values.first)
-                  const SizedBox(width: 12),
-                Expanded(
-                  child: RoleTile(
-                    keyPrefix: 'staffRoles',
-                    role: role,
-                    selected: _roles.contains(role),
-                    onTap: () => setState(() {
-                      _roles = StaffRoleOption.toggle(_roles, role);
-                      _error = null;
-                    }),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          for (final role in StaffRoleOption.values) ...[
+            if (role != StaffRoleOption.values.first)
+              const SizedBox(height: 8),
+            RoleTile(
+              keyPrefix: 'staffRoles',
+              role: role,
+              selected: _roles.contains(role),
+              onTap: () => setState(() {
+                _roles = StaffRoleOption.toggle(_roles, role);
+                _error = null;
+              }),
+            ),
+          ],
           const SizedBox(height: 12),
           const InfoNote(
             text: "A collector can't have another role, and each branch has "
