@@ -12,7 +12,6 @@ import '../common/step_flow.dart';
 import '../common/uuid.dart';
 import '../members/member_api.dart';
 import '../members/member_status_style.dart';
-import '../theme/app_gradients.dart';
 import 'account_finder.dart';
 import 'amount_line.dart';
 import 'receipt.dart';
@@ -867,7 +866,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             dimension: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppGradients.of(context).onButton,
+                              color: Theme.of(context).colorScheme.onPrimary,
                             ),
                           ),
                           const SizedBox(width: 10),

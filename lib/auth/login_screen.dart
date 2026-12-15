@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../common/labelled_field.dart';
 import '../common/main_button.dart';
 import '../settings/app_info.dart';
-import '../theme/app_gradients.dart';
 import '../theme/app_status_colors.dart';
 import 'brand_panel_layout.dart';
 import 'sign_in_panel.dart';
@@ -125,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildForm(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final onButton = AppGradients.of(context).onButton;
+    final onButton = Theme.of(context).colorScheme.onPrimary;
     final error = _error;
 
     return Form(

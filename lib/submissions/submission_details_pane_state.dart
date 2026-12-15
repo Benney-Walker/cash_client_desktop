@@ -5,7 +5,6 @@ import '../common/figure_strip.dart';
 import '../common/main_button.dart';
 import '../common/outlined_section.dart';
 import '../common/step_flow.dart';
-import '../theme/app_gradients.dart';
 import '../theme/app_status_colors.dart';
 import '../theme/app_theme.dart';
 import 'denomination_field.dart';
@@ -328,7 +327,7 @@ class SubmissionDetailsPaneState extends State<SubmissionDetailsPane> {
                           dimension: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppGradients.of(context).onButton,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
                         const SizedBox(width: 10),

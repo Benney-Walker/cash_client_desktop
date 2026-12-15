@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../common/main_button.dart';
-import '../theme/app_gradients.dart';
 import 'approval_api.dart';
 
 /// Approve and Reject, shared by both panes: busy state, the error, and
@@ -40,7 +39,7 @@ mixin ReviewActions<W extends StatefulWidget> on State<W> {
                   dimension: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppGradients.of(context).onButton,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 )
               : Text(approveLabel),

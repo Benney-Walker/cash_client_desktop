@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../common/brand_mark.dart';
 import '../common/brand_surface.dart';
-import '../theme/app_gradients.dart';
+import '../theme/app_brand_colors.dart';
 import 'panel_rule.dart';
 
 /// The brand panel on the left of sign-in, setup, the suspended screen and
@@ -42,7 +42,7 @@ class SignInPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final brand = AppBrandColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -73,7 +73,7 @@ class SignInPanel extends StatelessWidget {
                   Text(
                     'Cash Client',
                     style: textTheme.titleLarge
-                        ?.copyWith(color: gradients.panelText),
+                        ?.copyWith(color: brand.text),
                   ),
                 ],
               ),
@@ -88,7 +88,7 @@ class SignInPanel extends StatelessWidget {
                     style: textTheme.headlineMedium?.copyWith(
                       fontSize: _headlineSize,
                       height: 1.15,
-                      color: gradients.panelText,
+                      color: brand.text,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -97,7 +97,7 @@ class SignInPanel extends StatelessWidget {
                     key: const Key('panel.message'),
                     style: textTheme.bodyLarge?.copyWith(
                       fontSize: _messageSize,
-                      color: gradients.panelTextSecondary,
+                      color: brand.subtleText,
                     ),
                   ),
                 ],
@@ -107,7 +107,7 @@ class SignInPanel extends StatelessWidget {
                 key: const Key('panel.footer'),
                 style: textTheme.labelMedium?.copyWith(
                   fontSize: _footerSize,
-                  color: gradients.panelTextSecondary,
+                  color: brand.subtleText,
                 ),
               ),
             ],

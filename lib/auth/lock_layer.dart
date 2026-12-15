@@ -6,7 +6,6 @@ import '../common/initials_avatar.dart';
 import '../common/labelled_field.dart';
 import '../common/main_button.dart';
 import '../common/names.dart';
-import '../theme/app_gradients.dart';
 import 'auth_session.dart';
 import 'brand_panel_layout.dart';
 import 'inactivity_lock.dart';
@@ -268,7 +267,6 @@ class _LockCardState extends State<_LockCard> {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final scheme = theme.colorScheme;
-    final gradients = AppGradients.of(context);
     final role = widget.session.role;
     final error = _error;
 
@@ -389,7 +387,7 @@ class _LockCardState extends State<_LockCard> {
                         dimension: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: gradients.onButton,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
                       const SizedBox(width: 10),

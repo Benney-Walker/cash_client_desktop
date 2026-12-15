@@ -131,14 +131,14 @@ backend keeps to Administrators.
   Redesign — Build Plan"; every screen is built (stages 1 to 6), and
   stage 7 tidies up the code.
   Every text pairing meets WCAG AA (4.5:1); `test/theme/app_theme_test.dart`
-  and `test/theme/app_gradients_test.dart` check it. Input outlines use
+  and `test/theme/app_brand_colors_test.dart` check it. Input outlines use
   #8A8A8A (3:1 for controls) rather than the design's #E0E0E0 border.
 - **Rules carried over from mobile:** green only means success; statuses show
   an icon and a label, never colour alone; amounts are neutral, in GH₵ with 2
   decimals and fixed-width digits.
-- **Gradient-named code:** `AppGradients`, `GradientButton`, `GlassCard` and
-  the other gradient-named pieces keep their names until the redesign's
-  tidy-up stage, but every "gradient" is now one flat colour.
+- **Names:** the redesign's tidy-up gave the flat pieces plain names:
+  `MainButton`, `BrandSwitch`, `BrandSurface`, and `AppBrandColors` for the
+  brand surfaces' colours (it replaced `AppGradients`).
 - **Font:** Inter, bundled so Windows and macOS look the same. The files are
   static instances generated from the Google Fonts release of Inter (optical
   size 14). Licence: `assets/fonts/inter/OFL.txt` (SIL Open Font License 1.1).

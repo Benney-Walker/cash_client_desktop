@@ -10,7 +10,6 @@ import '../common/outlined_section.dart';
 import '../common/page_title.dart';
 import '../common/question_step.dart';
 import '../common/step_flow.dart';
-import '../theme/app_gradients.dart';
 import 'loan_api.dart';
 import 'loan_application_flow.dart';
 import 'loan_labels.dart';
@@ -286,7 +285,7 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
                       dimension: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppGradients.of(context).onButton,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     )
                   : const Text('Send application'),

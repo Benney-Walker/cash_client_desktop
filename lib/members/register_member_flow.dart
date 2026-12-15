@@ -11,7 +11,6 @@ import '../common/page_title.dart';
 import '../common/question_step.dart';
 import '../common/step_flow.dart';
 import '../common/uuid.dart';
-import '../theme/app_gradients.dart';
 import 'kyc_document_fields.dart';
 import 'kyc_image_picker.dart';
 import 'member_api.dart';
@@ -441,7 +440,7 @@ class _RegisterMemberFlowState extends State<RegisterMemberFlow> {
           dimension: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppGradients.of(context).onButton,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
         const SizedBox(width: 10),

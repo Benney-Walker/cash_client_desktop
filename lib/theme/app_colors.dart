@@ -11,10 +11,6 @@ import 'package:flutter/material.dart';
 ///
 /// Widgets should read colours from `Theme.of(context)` and [AppStatusColors]
 /// rather than from this class, so light and dark mode both work.
-///
-/// The gradient-named values below are kept so existing code still compiles;
-/// each "gradient" is one flat colour repeated. They are renamed in the
-/// redesign's tidy-up stage.
 abstract final class AppColors {
   static const _yellow = Color(0xFFFFCC00);
   static const _black = Color(0xFF111111);
@@ -28,7 +24,6 @@ abstract final class AppColors {
   static const _brandSubtle = Color(0xFF3D3300);
   static const _lightNote = Color(0xFFFFF5CC);
   static const _darkNote = Color(0xFF2E2A12);
-  static const _transparent = Color(0x00000000);
 
   // Light mode
   static const lightPrimary = _black;
@@ -97,44 +92,20 @@ abstract final class AppColors {
   static const darkNeutral = _darkSecondaryText;
   static const darkNeutralContainer = _darkSurface;
 
-  // Hero surfaces are the brand surface: yellow in light, black in dark.
-  static const lightHeroStops = [_yellow, _yellow, _yellow];
-  static const darkHeroStops = [_pureBlack, _pureBlack, _pureBlack];
-  static const lightOnHero = _black;
-  static const darkOnHero = _white;
-  static const lightOnHeroSecondary = _brandSubtle;
-  static const darkOnHeroSecondary = _darkSecondaryText;
-
-  // Light mode brand surfaces (sign-in panel, sidebar) and the main button.
-  static const lightPanelStops = [_yellow, _yellow];
-  static const lightPanelGlows = [_transparent, _transparent, _transparent];
-  static const lightPanelText = _black;
-  static const lightPanelTextSecondary = _brandSubtle;
-  static const lightIllustrationStops = [_brandSubtle, _brandSubtle];
-  static const lightButtonStops = [_black, _black];
-  static const lightOnButton = _white;
-  static const lightPageGlows = [_transparent, _transparent];
-  // The sidebar's active item is a white pill on the yellow panel.
-  static const lightGlassFill = _white;
-  static const lightGlassBorder = _white;
-  static const lightGlassCard = _white;
-  static const lightGlassCardBorder = lightBorder;
-
-  // Dark mode brand surfaces: black, with a yellow line where they meet the
-  // page (drawn by the widgets).
-  static const darkPanelStops = [_pureBlack, _pureBlack, _pureBlack];
-  static const darkPanelGlows = [_transparent, _transparent];
-  static const darkPanelText = _white;
-  static const darkPanelTextSecondary = _darkSecondaryText;
-  static const darkIllustrationStops = [_yellow, _yellow];
-  static const darkButtonStops = [_yellow, _yellow, _yellow];
-  static const darkOnButton = _black;
-  static const darkPageGlows = [_transparent, _transparent];
-  // A faint pill until the redesigned sidebar (stage 4) draws the yellow one.
-  static const darkGlassFill = Color(0x29FFFFFF);
-  static const darkGlassBorder = Color(0x29FFFFFF);
-  static const darkGlassCard = _darkSurface;
-  static const darkGlassCardBorder = darkBorder;
+  // Brand surfaces (sign-in panel, sidebar): yellow with black text in
+  // light mode; black with white text and a yellow line where they meet
+  // the page (drawn by the widgets) in dark mode. The active sidebar item
+  // is a white pill in light mode and a yellow one in dark mode.
+  static const lightBrand = _yellow;
+  static const lightOnBrand = _black;
+  static const lightOnBrandSubtle = _brandSubtle;
+  static const lightBrandActive = _white;
+  static const lightOnBrandActive = _black;
+  static const darkBrand = _pureBlack;
+  static const darkOnBrand = _white;
+  static const darkOnBrandSubtle = _darkSecondaryText;
+  static const darkBrandActive = _yellow;
+  static const darkOnBrandActive = _black;
 
   // Accent tiles (the credit union tile on setup, branch tiles): yellow
   // with a black icon in both modes.
@@ -170,11 +141,4 @@ abstract final class AppColors {
   static const mapOnEnd = _white;
   static const mapFailedPin = lightError;
   static const mapOnFailedPin = _white;
-
-  // Inactivity lock: a dim layer over the app and a nearly opaque card, so
-  // its text stays readable whatever is behind it.
-  static const lightLockScrim = Color(0x59111111); // black at 35%
-  static const lightLockCard = Color(0xF0FFFFFF); // white at 94%
-  static const darkLockScrim = Color(0x8C000000); // black at 55%
-  static const darkLockCard = Color(0xF01E1E1E); // surface at 94%
 }

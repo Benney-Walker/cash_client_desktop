@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
+import '../theme/app_brand_colors.dart';
 
 /// The brand surface behind the sign-in panel: yellow in light mode, black
 /// in dark mode.
@@ -13,8 +13,9 @@ class BrandSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gradients = AppGradients.of(context);
-
-    return ColoredBox(color: gradients.panel.colors.first, child: child);
+    return ColoredBox(
+      color: AppBrandColors.of(context).background,
+      child: child,
+    );
   }
 }

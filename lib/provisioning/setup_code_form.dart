@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../common/info_note.dart';
 import '../common/labelled_field.dart';
 import '../common/main_button.dart';
-import '../theme/app_gradients.dart';
 import 'setup_banner.dart';
 import 'setup_code_formatter.dart';
 
@@ -94,7 +93,7 @@ class SetupCodeForm extends StatelessWidget {
           dimension: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppGradients.of(context).onButton,
+            color: Theme.of(context).colorScheme.onPrimary,
           ),
         ),
         const SizedBox(width: 10),

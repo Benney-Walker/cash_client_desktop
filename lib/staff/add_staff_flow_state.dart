@@ -10,7 +10,6 @@ import '../common/question_step.dart';
 import '../common/ruled_rows.dart';
 import '../common/step_flow.dart';
 import '../common/summary_row.dart';
-import '../theme/app_gradients.dart';
 import 'add_staff_flow.dart';
 import 'added_staff_view.dart';
 import 'role_tile.dart';
@@ -349,7 +348,7 @@ class AddStaffFlowState extends State<AddStaffFlow> {
   }
 
   Widget _buildButtons() {
-    final onButton = AppGradients.of(context).onButton;
+    final onButton = Theme.of(context).colorScheme.onPrimary;
     final last = _step == _stepTitles.length - 1;
 
     return Row(

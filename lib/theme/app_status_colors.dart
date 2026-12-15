@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 /// Colours Material's [ColorScheme] has no slot for: transaction and sync
-/// statuses, and the hero gradient.
+/// statuses.
 ///
 /// Read it with `AppStatusColors.of(context)`. The light and dark instances
 /// are registered on the matching [ThemeData], so a widget never has to check
@@ -22,9 +22,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     required this.dangerContainer,
     required this.neutral,
     required this.neutralContainer,
-    required this.heroGradient,
-    required this.onHero,
-    required this.onHeroSecondary,
   });
 
   /// COMPLETED transactions, "SMS sent" and other confirmed outcomes.
@@ -43,14 +40,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
   final Color neutral;
   final Color neutralContainer;
 
-  /// Only for hero surfaces: today's collections card, the login header and
-  /// the receipt banner. Buttons, inputs and chips stay solid.
-  final LinearGradient heroGradient;
-
-  /// Text and icons placed on [heroGradient].
-  final Color onHero;
-  final Color onHeroSecondary;
-
   static const light = AppStatusColors(
     success: AppColors.lightSuccess,
     successContainer: AppColors.lightSuccessContainer,
@@ -60,14 +49,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     dangerContainer: AppColors.lightErrorContainer,
     neutral: AppColors.lightNeutral,
     neutralContainer: AppColors.lightNeutralContainer,
-    heroGradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: AppColors.lightHeroStops,
-      stops: [0.0, 0.55, 1.0],
-    ),
-    onHero: AppColors.lightOnHero,
-    onHeroSecondary: AppColors.lightOnHeroSecondary,
   );
 
   static const dark = AppStatusColors(
@@ -79,14 +60,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     dangerContainer: AppColors.darkErrorContainer,
     neutral: AppColors.darkNeutral,
     neutralContainer: AppColors.darkNeutralContainer,
-    heroGradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: AppColors.darkHeroStops,
-      stops: [0.0, 0.55, 1.0],
-    ),
-    onHero: AppColors.darkOnHero,
-    onHeroSecondary: AppColors.darkOnHeroSecondary,
   );
 
   static AppStatusColors of(BuildContext context) =>
@@ -102,9 +75,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     Color? dangerContainer,
     Color? neutral,
     Color? neutralContainer,
-    LinearGradient? heroGradient,
-    Color? onHero,
-    Color? onHeroSecondary,
   }) {
     return AppStatusColors(
       success: success ?? this.success,
@@ -115,9 +85,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
       dangerContainer: dangerContainer ?? this.dangerContainer,
       neutral: neutral ?? this.neutral,
       neutralContainer: neutralContainer ?? this.neutralContainer,
-      heroGradient: heroGradient ?? this.heroGradient,
-      onHero: onHero ?? this.onHero,
-      onHeroSecondary: onHeroSecondary ?? this.onHeroSecondary,
     );
   }
 
@@ -134,9 +101,6 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
       dangerContainer: Color.lerp(dangerContainer, other.dangerContainer, t)!,
       neutral: Color.lerp(neutral, other.neutral, t)!,
       neutralContainer: Color.lerp(neutralContainer, other.neutralContainer, t)!,
-      heroGradient: LinearGradient.lerp(heroGradient, other.heroGradient, t)!,
-      onHero: Color.lerp(onHero, other.onHero, t)!,
-      onHeroSecondary: Color.lerp(onHeroSecondary, other.onHeroSecondary, t)!,
     );
   }
 }

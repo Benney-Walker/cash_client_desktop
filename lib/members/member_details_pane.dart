@@ -8,7 +8,6 @@ import '../common/panel_section.dart';
 import '../common/step_flow.dart';
 import '../reports/report_api.dart';
 import '../reports/statement_dialog.dart';
-import '../theme/app_gradients.dart';
 import 'kyc_document_fields.dart';
 import 'kyc_image_picker.dart';
 import 'member_api.dart';
@@ -496,7 +495,7 @@ class _MemberDetailsPaneState extends State<MemberDetailsPane> {
                           dimension: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppGradients.of(context).onButton,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
                       : Text(admin ? 'Save' : 'Send for approval'),
@@ -712,7 +711,7 @@ class _MemberDetailsPaneState extends State<MemberDetailsPane> {
                               dimension: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppGradients.of(context).onButton,
+                                color: Theme.of(context).colorScheme.onPrimary,
                               ),
                             ),
                             const SizedBox(width: 10),

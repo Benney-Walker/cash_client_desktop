@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_gradients.dart';
+import '../theme/app_brand_colors.dart';
 
 /// The sidebar's colours (chosen design 05 C): a yellow panel with a white
 /// pill for the active item in light mode; a black panel with a yellow edge
@@ -18,16 +18,16 @@ class SidebarPalette {
   });
 
   factory SidebarPalette.of(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final brand = AppBrandColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return SidebarPalette(
-      background: gradients.panel.colors.first,
-      text: gradients.panelText,
-      subtle: gradients.panelTextSecondary,
-      activeBackground: isDark ? scheme.primary : gradients.glassFill,
-      activeText: isDark ? scheme.onPrimary : gradients.panelText,
-      divider: gradients.panelText.withValues(alpha: _dividerOpacity),
+      background: brand.background,
+      text: brand.text,
+      subtle: brand.subtleText,
+      activeBackground: brand.activeBackground,
+      activeText: brand.activeText,
+      divider: brand.text.withValues(alpha: _dividerOpacity),
       edge: isDark ? scheme.primary : null,
     );
   }

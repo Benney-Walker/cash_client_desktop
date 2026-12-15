@@ -1,4 +1,4 @@
-import 'package:cash_client_desktop/theme/app_gradients.dart';
+import 'package:cash_client_desktop/theme/app_brand_colors.dart';
 import 'package:cash_client_desktop/theme/app_status_colors.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -61,20 +61,6 @@ void main() {
         });
       }
 
-      // Text sits on every part of the hero gradient, so check each stop.
-      test('hero text is readable across the whole gradient', () {
-        for (final stop in status!.heroGradient.colors) {
-          expect(
-            contrastRatio(status.onHero, stop),
-            greaterThanOrEqualTo(minTextContrast),
-          );
-          expect(
-            contrastRatio(status.onHeroSecondary, stop),
-            greaterThanOrEqualTo(minTextContrast),
-          );
-        }
-      });
-
       test('input outline is visible on a card', () {
         expect(
           contrastRatio(s.outline, s.surfaceContainerLow),
@@ -90,16 +76,9 @@ void main() {
         expect(buttonText!.fontFamily, AppTheme.fontFamily);
       });
 
-      test('sidebar uses the gradient panel colours', () {
-        // The pairings themselves are checked in app_gradients_test.dart.
-        final rail = theme.navigationRailTheme;
-        final g = theme.extension<AppGradients>()!;
-        expect(rail.backgroundColor, Colors.transparent);
-        expect(rail.indicatorColor, g.glassFill);
-        expect(rail.selectedIconTheme!.color, g.panelText);
-        expect(rail.selectedLabelTextStyle!.color, g.panelText);
-        expect(rail.unselectedIconTheme!.color, g.panelTextSecondary);
-        expect(rail.unselectedLabelTextStyle!.color, g.panelTextSecondary);
+      test('registers the brand colours', () {
+        // The pairings themselves are checked in app_brand_colors_test.dart.
+        expect(theme.extension<AppBrandColors>(), isNotNull);
       });
 
       test('buttons meet the 48dp minimum height', () {

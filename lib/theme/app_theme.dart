@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'app_brand_colors.dart';
 import 'app_colors.dart';
-import 'app_gradients.dart';
 import 'app_status_colors.dart';
 
 /// Light and dark [ThemeData] for the desktop app.
 ///
 /// This follows the collector mobile app's theme so both apps share one look:
 /// flat yellow, black and white, with no gradients, glass or glows (redesign
-/// chosen 14 December 2026). The additions are the bundled Inter font, the
-/// sidebar ([NavigationRail]) styling, and the brand surfaces in
-/// [AppGradients].
+/// chosen 14 December 2026). The additions are the bundled Inter font and
+/// the brand surfaces' colours in [AppBrandColors].
 ///
 /// The colour schemes are written out in full instead of using
 /// `ColorScheme.fromSeed`. A seed would generate its own tones, and the agreed
@@ -61,7 +60,7 @@ abstract final class AppTheme {
           surfaceTint: Colors.transparent,
         ),
         AppStatusColors.light,
-        AppGradients.light,
+        AppBrandColors.light,
       );
 
   static ThemeData get dark => _build(
@@ -95,13 +94,13 @@ abstract final class AppTheme {
           surfaceTint: Colors.transparent,
         ),
         AppStatusColors.dark,
-        AppGradients.dark,
+        AppBrandColors.dark,
       );
 
   static ThemeData _build(
     ColorScheme scheme,
     AppStatusColors status,
-    AppGradients gradients,
+    AppBrandColors brand,
   ) {
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(controlRadius),
@@ -113,7 +112,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: scheme.surface,
-      extensions: [status, gradients],
+      extensions: [status, brand],
       textTheme: _textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
@@ -242,28 +241,6 @@ abstract final class AppTheme {
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: scheme.primary,
-      ),
-      // The sidebar sits on the light gradient panel (option D3). The selected
-      // item is a glass pill. Every pairing below is covered by the contrast
-      // tests in app_gradients_test.dart.
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: Colors.transparent,
-        indicatorColor: gradients.glassFill,
-        indicatorShape: StadiumBorder(
-          side: BorderSide(color: gradients.glassBorder),
-        ),
-        selectedIconTheme: IconThemeData(color: gradients.panelText),
-        unselectedIconTheme:
-            IconThemeData(color: gradients.panelTextSecondary),
-        selectedLabelTextStyle: TextStyle(
-          fontFamily: fontFamily,
-          color: gradients.panelText,
-          fontWeight: FontWeight.w600,
-        ),
-        unselectedLabelTextStyle: TextStyle(
-          fontFamily: fontFamily,
-          color: gradients.panelTextSecondary,
-        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surfaceContainerLow,

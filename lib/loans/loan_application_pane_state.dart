@@ -8,7 +8,6 @@ import '../common/money.dart';
 import '../common/outlined_section.dart';
 import '../common/ruled_rows.dart';
 import '../common/step_flow.dart';
-import '../theme/app_gradients.dart';
 import 'approve_loan_dialog.dart';
 import 'loan_api.dart';
 import 'loan_application_pane.dart';
@@ -206,7 +205,7 @@ class LoanApplicationPaneState extends State<LoanApplicationPane> {
                         dimension: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppGradients.of(context).onButton,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : const Text('Approve…'),
