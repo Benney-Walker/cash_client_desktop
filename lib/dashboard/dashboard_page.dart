@@ -4,13 +4,13 @@ import '../api/api_exception.dart';
 import '../branches/branch.dart';
 import '../branches/branch_api.dart';
 import '../common/branch_chip.dart';
-import '../common/glass_card.dart';
-import '../common/gradient_backdrop.dart';
 import '../common/money.dart';
 import '../common/names.dart';
+import '../common/section_block.dart';
 import '../common/step_flow.dart';
 import '../members/member_api.dart' show commonFailureMessage;
-import '../theme/app_gradients.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import 'dashboard_api.dart';
 
 /// Where a waiting card leads. The shell turns it into a section (and, for
@@ -67,6 +67,10 @@ class _Slot<T> {
 
 class _DashboardPageState extends State<DashboardPage> {
   static const _k = 'dashboard';
+  static const double _twoColumnWidth = 900;
+  static const double _rightColumnWidth = 360;
+  static const double _bigFigureSize = 34;
+  static const double _countSquare = 40;
 
   DashboardPeriod _period = DashboardPeriod.today;
 
@@ -202,55 +206,63 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    return ListView(
       key: const Key('page.dashboard'),
+      padding: const EdgeInsets.fromLTRB(40, 32, 40, 48),
       children: [
-        const Positioned.fill(child: PageGlows()),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
+        Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PageTitle(_greeting(), scopeBranch: widget.scopeBranch),
-            const SizedBox(height: 16),
             _controls(),
-            const SizedBox(height: 20),
-            _headline(context),
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [for (final t in _cards) _card(context, t)],
-            ),
-            if (_admin && _branchId != null) ...[
-              const SizedBox(height: 12),
-              const InfoNote(
-                key: Key('$_k.branchNote'),
-                text: 'The branch choice applies to pending members, money '
-                    'and loans. The other waiting counts cover every branch: '
-                    'those lists have no branch filter on the server.',
-              ),
-            ],
-            const SizedBox(height: 20),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final byType = _byTypeSection(context);
-                final loans = _loansSection(context);
-                if (constraints.maxWidth < 760) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [byType, const SizedBox(height: 16), loans],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: byType),
-                    const SizedBox(width: 16),
-                    Expanded(child: loans),
-                  ],
-                );
-              },
-            ),
           ],
+        ),
+        if (_admin && _branchId != null) ...[
+          const SizedBox(height: 12),
+          const InfoNote(
+            key: Key('$_k.branchNote'),
+            text: 'The branch choice applies to pending members, money '
+                'and loans. The other waiting counts cover every branch: '
+                'those lists have no branch filter on the server.',
+          ),
+        ],
+        const SizedBox(height: 24),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final left = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _headline(context),
+                const SizedBox(height: 24),
+                _byTypeSection(context),
+              ],
+            );
+            final right = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _waitingSection(context),
+                const SizedBox(height: 24),
+                _loansSection(context),
+              ],
+            );
+            if (constraints.maxWidth < _twoColumnWidth) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [left, const SizedBox(height: 24), right],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: left),
+                const SizedBox(width: 32),
+                SizedBox(width: _rightColumnWidth, child: right),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -314,28 +326,46 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _headline(BuildContext context) {
-    final gradients = AppGradients.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final summary = _transactions.value;
     final error = _transactions.error;
-    final waiting = _waitingTotal;
 
-    final String main;
+    final Widget figures;
     if (summary != null) {
-      main = '${summary.deposits} deposited · ${summary.withdrawals} '
-          'withdrawn ${_period.inSentence}';
-    } else if (error != null) {
-      main = "${_period.label}'s totals couldn't be loaded";
+      figures = Wrap(
+        spacing: 32,
+        runSpacing: 12,
+        children: [
+          _bigFigure(
+            context,
+            label: 'Deposits · ${_period.inSentence}',
+            value: summary.deposits.toString(),
+            valueKey: const Key('$_k.deposits'),
+          ),
+          _bigFigure(
+            context,
+            label: 'Withdrawals · ${_period.inSentence}',
+            value: summary.withdrawals.toString(),
+            valueKey: const Key('$_k.withdrawals'),
+          ),
+        ],
+      );
     } else {
-      main = 'Loading ${_period.inSentence}…';
+      figures = Text(
+        error != null
+            ? "${_period.label}'s totals couldn't be loaded"
+            : 'Loading ${_period.inSentence}…',
+        key: const Key('$_k.money'),
+        style: textTheme.titleMedium,
+      );
     }
 
     return Container(
       key: const Key('$_k.headline'),
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
+      padding: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        gradient: gradients.panel,
-        borderRadius: BorderRadius.circular(20),
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,32 +373,68 @@ class _DashboardPageState extends State<DashboardPage> {
           Text(
             '${_period.label} · $_scopeLabel',
             key: const Key('$_k.scope'),
-            style: textTheme.labelLarge
-                ?.copyWith(color: gradients.panelTextSecondary),
+            style: textTheme.labelMedium
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 6),
-          Text(
-            main,
-            key: const Key('$_k.money'),
-            style: textTheme.headlineSmall?.copyWith(
-              color: gradients.panelText,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+          const SizedBox(height: 8),
+          figures,
+        ],
+      ),
+    );
+  }
+
+  Widget _bigFigure(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required Key valueKey,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          key: valueKey,
+          style: textTheme.headlineMedium?.copyWith(
+            fontSize: _bigFigureSize,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-          const SizedBox(height: 6),
-          Text(
-            waiting == null
-                ? ' '
-                : waiting == 0
-                    ? 'Nothing waiting for you'
-                    : waiting == 1
-                        ? '1 thing waiting for you'
-                        : '$waiting things waiting for you',
-            key: const Key('$_k.waiting'),
-            style: textTheme.titleSmall
-                ?.copyWith(color: gradients.panelTextSecondary),
-          ),
+        ),
+      ],
+    );
+  }
+
+  String get _waitingLine {
+    final waiting = _waitingTotal;
+    if (waiting == null) {
+      return ' ';
+    }
+    if (waiting == 0) {
+      return 'Nothing waiting for you';
+    }
+    return waiting == 1
+        ? '1 thing waiting for you'
+        : '$waiting things waiting for you';
+  }
+
+  Widget _waitingSection(BuildContext context) {
+    final cards = _cards;
+    return SectionBlock(
+      key: const Key('$_k.waitingList'),
+      title: 'Waiting for you',
+      note: Text(_waitingLine, key: const Key('$_k.waiting')),
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < cards.length; i++)
+            _card(context, cards[i], first: i == 0),
         ],
       ),
     );
@@ -387,73 +453,76 @@ class _DashboardPageState extends State<DashboardPage> {
           ('Members not yet active', Icons.person_add_alt_outlined),
       };
 
-  Widget _card(BuildContext context, DashboardTarget target) {
+  Widget _card(
+    BuildContext context,
+    DashboardTarget target, {
+    required bool first,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final gradients = AppGradients.of(context);
     final slot = _counts[target]!;
-    final (label, icon) = _cardInfo(target);
+    final (label, _) = _cardInfo(target);
     final value = slot.value;
+    // Members not yet active aren't counted as waiting, so their square is
+    // grey rather than yellow.
+    final counted = target != DashboardTarget.pendingMembers;
 
     final Widget figure;
     if (value != null) {
       figure = Text(
         '$value',
         key: Key('$_k.count.${target.name}'),
-        style: textTheme.headlineMedium?.copyWith(
+        style: textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w700,
+          color: counted ? AppColors.onAccent : scheme.onSurface,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
     } else if (slot.error != null) {
-      figure = Row(
-        key: Key('$_k.countError.${target.name}'),
-        children: [
-          Icon(Icons.error_outline, size: 18, color: scheme.error),
-          const SizedBox(width: 6),
-          Text("Couldn't load",
-              style: textTheme.bodyMedium?.copyWith(color: scheme.error)),
-        ],
+      figure = Tooltip(
+        message: "Couldn't load",
+        child: Icon(
+          Icons.error_outline,
+          key: Key('$_k.countError.${target.name}'),
+          size: 18,
+          color: scheme.error,
+        ),
       );
     } else {
-      figure = Text('—', style: textTheme.headlineMedium);
+      figure = Text('—', style: textTheme.titleMedium);
     }
 
-    return SizedBox(
-      width: 200,
-      child: Material(
-        color: gradients.glassCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: gradients.glassCardBorder),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('$_k.card.${target.name}'),
-          onTap: () => widget.onOpen(target),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 20, color: scheme.primary),
-                    const Spacer(),
-                    Icon(Icons.chevron_right,
-                        size: 18, color: scheme.onSurfaceVariant),
-                  ],
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: Key('$_k.card.${target.name}'),
+        onTap: () => widget.onOpen(target),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            border: first
+                ? null
+                : Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                constraints: const BoxConstraints(
+                  minWidth: _countSquare,
+                  minHeight: _countSquare,
                 ),
-                const SizedBox(height: 10),
-                figure,
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: counted ? AppColors.accent : scheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                 ),
-              ],
-            ),
+                child: figure,
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(label, style: textTheme.bodyMedium)),
+              Icon(Icons.arrow_forward, size: 18, color: scheme.onSurface),
+            ],
           ),
         ),
       ),
@@ -511,7 +580,7 @@ class _DashboardPageState extends State<DashboardPage> {
               value: t.amount,
             ),
           if (summary.byType.isNotEmpty) ...[
-            const Divider(height: 20),
+            const Divider(height: 20, thickness: 1),
             _FigureRow(
               key: const Key('$_k.fees'),
               label: 'Fees charged',
@@ -535,10 +604,9 @@ class _DashboardPageState extends State<DashboardPage> {
       );
     }
 
-    return GlassCard(
+    return SectionBlock(
       key: const Key('$_k.byType'),
-      title: '${_period.label} by type',
-      icon: Icons.payments_outlined,
+      title: 'Money ${_period.inSentence}',
       child: body,
     );
   }
@@ -584,10 +652,9 @@ class _DashboardPageState extends State<DashboardPage> {
       );
     }
 
-    return GlassCard(
+    return SectionBlock(
       key: const Key('$_k.loans'),
       title: 'Loans now',
-      icon: Icons.request_quote_outlined,
       child: body,
     );
   }

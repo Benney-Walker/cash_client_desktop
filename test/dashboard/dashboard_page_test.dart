@@ -54,8 +54,9 @@ void main() {
 
       expect(find.text('Good morning, Kofi'), findsOneWidget);
       expect(textOf(tester, 'scope'), 'Today · All branches');
-      expect(textOf(tester, 'money'),
-          'GH₵ 1,500.00 deposited · GH₵ 300.00 withdrawn today');
+      expect(textOf(tester, 'deposits'), 'GH₵ 1,500.00');
+      expect(textOf(tester, 'withdrawals'), 'GH₵ 300.00');
+      expect(find.text('Deposits · today'), findsOneWidget);
       // 3 collector days + 2 ID documents + 1 update + 1 loan application.
       expect(textOf(tester, 'waiting'), '7 things waiting for you');
 
@@ -119,8 +120,8 @@ void main() {
       expect(q['from'], '2026-11-23');
       expect(q['to'], '2026-11-25');
       expect(textOf(tester, 'scope'), 'This week · All branches');
-      expect(textOf(tester, 'money'), endsWith('withdrawn this week'));
-      expect(find.text('This week by type'), findsOneWidget);
+      expect(find.text('Withdrawals · this week'), findsOneWidget);
+      expect(find.text('Money this week'), findsOneWidget);
       // Waiting counts don't depend on the period.
       expect(backend.callsTo(DashboardApi.submissionsPath), 1);
     });
@@ -162,7 +163,7 @@ void main() {
       failing.failing.clear();
       await tester.tap(key('refresh'));
       await tester.pumpAndSettle();
-      expect(textOf(tester, 'money'), startsWith('GH₵ 1,500.00 deposited'));
+      expect(textOf(tester, 'deposits'), 'GH₵ 1,500.00');
       expect(textOf(tester, 'waiting'), '7 things waiting for you');
     });
 
@@ -172,8 +173,8 @@ void main() {
       await pumpDashboard(tester, dashboard: quiet);
 
       expect(key('noTransactions'), findsOneWidget);
-      expect(textOf(tester, 'money'),
-          'GH₵ 0.00 deposited · GH₵ 0.00 withdrawn today');
+      expect(textOf(tester, 'deposits'), 'GH₵ 0.00');
+      expect(textOf(tester, 'withdrawals'), 'GH₵ 0.00');
       expect(textOf(tester, 'waiting'), 'Nothing waiting for you');
     });
   });
