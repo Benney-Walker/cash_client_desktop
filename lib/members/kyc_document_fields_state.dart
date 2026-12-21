@@ -7,6 +7,7 @@ import 'chosen_image.dart';
 import 'kyc_document_draft.dart';
 import 'kyc_document_fields.dart';
 import 'kyc_drop_target.dart';
+import 'kyc_image_picker.dart';
 import 'member_models.dart';
 import 'upper_case_formatter.dart';
 

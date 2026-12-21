@@ -16,14 +16,6 @@ export 'member_kyc.dart';
 export 'member_summary.dart';
 export 'membership_status.dart';
 
-T? _byName<T>(List<T> values, Object? value, String Function(T) name) {
-  if (value is! String) return null;
-  for (final v in values) {
-    if (name(v) == value) return v;
-  }
-  return null;
-}
-
 /// One page of member search results.
 typedef MemberSearchPage = PagedResult<MemberSummary>;
 

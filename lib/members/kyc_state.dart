@@ -1,3 +1,5 @@
+import '../api/enum_by_backend_name.dart';
+
 /// Where a member's ID document stands (`kyc.status`, section 18).
 enum KycState {
   notSubmitted('NOT_SUBMITTED', 'ID not added'),
@@ -12,5 +14,5 @@ enum KycState {
   final String label;
 
   static KycState? parse(Object? value) =>
-      _byName(KycState.values, value, (s) => s.backendName);
+      enumByBackendName(KycState.values, value, (s) => s.backendName);
 }

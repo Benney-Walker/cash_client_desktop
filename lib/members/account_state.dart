@@ -1,3 +1,5 @@
+import '../api/enum_by_backend_name.dart';
+
 /// An account's status (`AccountStatus`).
 enum AccountState {
   active('ACTIVE', 'Active'),
@@ -11,5 +13,5 @@ enum AccountState {
   final String label;
 
   static AccountState? parse(Object? value) =>
-      _byName(AccountState.values, value, (s) => s.backendName);
+      enumByBackendName(AccountState.values, value, (s) => s.backendName);
 }
