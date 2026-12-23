@@ -36,5 +36,7 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # Runs even when Analyze fails, so one push reports both.
       - name: Test
+        if: success() || failure()
         run: flutter test

@@ -14,7 +14,6 @@ import '../submissions/submissions_page.dart';
 import '../transactions/transactions_page.dart';
 import 'app_section.dart';
 import 'app_shell.dart';
-import 'section_page.dart';
 import 'sidebar.dart';
 
 /// The state of [AppShell].
