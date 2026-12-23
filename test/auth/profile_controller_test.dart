@@ -29,7 +29,7 @@ void main() {
   late ProfileController profile;
 
   setUp(() {
-    auth = FakeRefreshApi(FakeRefreshApi.rotates('access-2', 'refresh-2'));
+    auth = FakeRefreshApi(FakeRefreshApi.rotates('new.access.token', 'refresh-2'));
     sessions = SessionManager(api: auth.api);
     fetches = 0;
     answer = () => profileWith({'MANAGER'});

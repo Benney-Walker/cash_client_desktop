@@ -144,6 +144,7 @@ void main() {
     expect(find.textContaining("isn't clear whether this was approved"),
         findsOneWidget);
 
+    await tester.ensureVisible(key('approve'));
     await tester.tap(key('approve'));
     await tester.pumpAndSettle();
 

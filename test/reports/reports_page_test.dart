@@ -211,6 +211,9 @@ void main() {
 
       await tester.tap(key('audit.action'));
       await tester.pumpAndSettle();
+      // The menu scrolls; bring the item into view first.
+      await tester.ensureVisible(find.text('Sign-in failed').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Sign-in failed').last);
       await tester.pumpAndSettle();
       await tester.enterText(key('audit.actor'), 'STF0020');
