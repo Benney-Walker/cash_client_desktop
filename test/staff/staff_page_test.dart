@@ -55,8 +55,8 @@ void main() {
         (tester) async {
       await pumpStaff(tester);
 
-      // Chosen design 16 C: Administrators, Agents, Collectors.
-      expect(find.text('ADMINISTRATORS'), findsOneWidget);
+      // Chosen design 16 C: Managers, Agents, Collectors.
+      expect(find.text('MANAGERS'), findsOneWidget);
       expect(find.text('AGENTS'), findsOneWidget);
       expect(find.text('COLLECTORS'), findsOneWidget);
       final cards = tester
@@ -66,7 +66,7 @@ void main() {
           .map((w) => (w.key! as ValueKey<String>).value)
           .toList();
       expect(cards, [
-        'staff.item.STF0012', // Kofi Mensah, administrator
+        'staff.item.STF0012', // Kofi Mensah, manager
         'staff.item.STF0020', // Efua Asante, agent
         'staff.item.STF0050', // Kwame Owusu, agent
         'staff.item.STF0044', // Akosua Darko, collector
@@ -137,7 +137,7 @@ void main() {
     });
   });
 
-  group('administrator actions', () {
+  group('manager actions', () {
     testWidgets('an agent shows Edit, Change roles and Deactivate',
         (tester) async {
       await pumpStaff(tester);
@@ -256,13 +256,13 @@ void main() {
       await select(tester, 'STF0020');
       await tapKey(tester, 'staff.roles');
 
-      await tapKey(tester, 'staffRoles.role.administrator');
+      await tapKey(tester, 'staffRoles.role.manager');
       await tapKey(tester, 'staff.save');
 
       expect(backend.actionPaths, ['PUT /api/staff/v1/update-roles/STF0020']);
       expect(backend.requests.last.body,
-          '{"roles":["ADMINISTRATOR","AGENT"]}');
-      expect(find.text('Administrator and Agent'), findsWidgets);
+          '{"roles":["MANAGER","AGENT"]}');
+      expect(find.text('Manager and Agent'), findsWidgets);
     });
 
     testWidgets('no roles is refused before sending', (tester) async {
@@ -368,10 +368,10 @@ void main() {
       expect(member.isActive, isTrue);
     });
 
-    test('a 403 with no message reads as administrators only', () {
+    test('a 403 with no message reads as managers only', () {
       expect(
         staffActionErrorMessage(const ApiException(ApiFailure.forbidden)),
-        'Only administrators can do this.',
+        'Only managers can do this.',
       );
     });
   });

@@ -17,16 +17,15 @@ export 'member_update.dart';
 export 'register_member_step.dart';
 
 /// Calls the backend's member endpoints (`MemberController`, open to
-/// administrators and agents). [client] should be the app's
+/// managers and agents). [client] should be the app's
 /// `AuthenticatedClient`.
 class MemberApi {
   MemberApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
     this.uploadTimeout = const Duration(seconds: 60),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const addMemberPath = '/api/member/v1/add-member';
   static const memberDetailsPath = '/api/member/v1/member-details';
@@ -84,7 +83,7 @@ class MemberApi {
 
   /// `GET /api/member/v1/search-members`: members of every branch matching
   /// part of a name, part of a phone number, or an exact account number,
-  /// sorted by last then first name. Administrators and Agents.
+  /// sorted by last then first name. Managers and Agents.
   ///
   /// Throws [ApiException]; `validation` (400) for a blank query.
   Future<MemberSearchPage> searchMembers(String query, {int page = 0}) async {
@@ -119,7 +118,7 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `PUT /api/admin/v1/update-member/{memberId}` (Administrators): saves
+  /// `PUT /api/admin/v1/update-member/{memberId}` (Managers): saves
   /// the new phone number, address and occupation at once and returns the
   /// member's details.
   ///
@@ -145,8 +144,8 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `POST /api/member/v1/update-requests/{memberId}`: asks an
-  /// Administrator to approve new contact details for a member of any
+  /// `POST /api/member/v1/update-requests/{memberId}`: asks a
+  /// Manager to approve new contact details for a member of any
   /// branch.
   ///
   /// Throws [ApiException]: `conflict` (409) when the member already has a
@@ -347,7 +346,7 @@ String memberUpdateErrorMessage(Object error) {
       }
       if (lower.contains('waiting')) {
         return 'This member already has a change waiting for approval. '
-            'Wait for an administrator to review it.';
+            'Wait for a manager to review it.';
       }
     case ApiFailure.validation:
       if (lower.contains('nothing to change')) {
@@ -355,7 +354,7 @@ String memberUpdateErrorMessage(Object error) {
             'one before sending.';
       }
     case ApiFailure.forbidden:
-      return 'Only administrators can change member details directly.';
+      return 'Only managers can change member details directly.';
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether the "
           'change was received. Refresh the member before trying again.';
@@ -365,12 +364,12 @@ String memberUpdateErrorMessage(Object error) {
   return commonFailureMessage(error, action: 'change member details');
 }
 
-/// Messages every request shares. [action] completes "Only administrators
+/// Messages every request shares. [action] completes "Only managers
 /// and agents can …".
 String commonFailureMessage(ApiException error, {required String action}) {
   final message = error.message ?? '';
   return switch (error.failure) {
-    ApiFailure.forbidden => 'Only administrators and agents can $action.',
+    ApiFailure.forbidden => 'Only managers and agents can $action.',
     ApiFailure.network =>
       "Couldn't reach the server. Check your connection and try again.",
     ApiFailure.server => 'The server had a problem. Try again in a few minutes.',

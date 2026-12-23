@@ -89,7 +89,7 @@ const testBaseUrl = 'https://api.example.test';
 
 /// A login response body in the backend's shape.
 String loginBody({
-  List<String> roles = const ['ADMINISTRATOR'],
+  List<String> roles = const ['MANAGER'],
   String refreshToken = 'refresh-token',
 }) =>
     jsonEncode({
@@ -107,7 +107,7 @@ String errorBody(int status, String message, {Map<String, String>? errors}) =>
       'error': 'Error',
       'message': message,
       'path': '/api/auth/v1/staff-login',
-      if (errors != null) 'errors': errors,
+      'errors': ?errors,
     });
 
 /// An [AuthApi] whose login endpoint always answers with [status] and
@@ -135,14 +135,14 @@ class FakeRefreshApi {
   FakeRefreshApi(
     this.refresh, {
     this.delay = Duration.zero,
-    this.loginRoles = const ['ADMINISTRATOR'],
+    this.loginRoles = const ['MANAGER'],
   });
 
   /// Status and body to answer with. Change it between calls if needed.
   (int, String) refresh;
   final Duration delay;
 
-  /// The roles each sign-in gets; change it to simulate an administrator
+  /// The roles each sign-in gets; change it to simulate a manager
   /// changing them between sign-ins.
   List<String> loginRoles;
   int calls = 0;
@@ -211,11 +211,11 @@ const agentSession = AuthSession(
   refreshToken: 'refresh-token',
 );
 
-/// A signed-in administrator, for widget tests that need a session.
+/// A signed-in manager, for widget tests that need a session.
 const adminSession = AuthSession(
   staffId: 'STF0012',
   staffName: 'KOFI MENSAH',
-  roles: ['ADMINISTRATOR'],
+  roles: ['MANAGER'],
   accessToken: 'access-token',
   refreshToken: 'refresh-token',
 );
@@ -304,7 +304,7 @@ class FakeStaffBackend {
   String branches = defaultBranchesJson();
 
   static List<Map<String, Object?>> defaultStaff() => [
-        staffJson('STF0012', 'Kofi', 'Mensah', roles: ['ADMINISTRATOR']),
+        staffJson('STF0012', 'Kofi', 'Mensah', roles: ['MANAGER']),
         staffJson('STF0020', 'Efua', 'Asante'),
         staffJson('STF0031', 'Yaw', 'Boateng',
             roles: ['COLLECTOR'], deviceRegisteredAt: '2026-11-02T09:15:00'),
@@ -480,7 +480,7 @@ Map<String, dynamic> kycRecordJson(
       'verifiedAt': null,
     };
 
-/// The Administrators' review backend: the ID document queue, the ID
+/// The Managers' review backend: the ID document queue, the ID
 /// picture, member update requests, and approve/reject for both. Reviews
 /// change the records the way the backend does. Set [actionStatus] to make
 /// every review fail with that status and [actionMessage].
@@ -1075,7 +1075,7 @@ Map<String, dynamic> loanJson({
       ],
     };
 
-/// The loan endpoints: products (and the Administrators' edits),
+/// The loan endpoints: products (and the Managers' edits),
 /// applications (apply, list, read, approve, reject), a member's loans, one
 /// loan, and the portfolio's active loans. Reviews change the records the
 /// way the backend does. [actionStatus] makes applying and reviewing fail

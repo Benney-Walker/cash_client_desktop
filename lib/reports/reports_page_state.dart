@@ -39,7 +39,7 @@ class ReportsPageState extends State<ReportsPage> {
       description: "One account's transactions",
     ),
   ];
-  static const _administratorsOnly = [
+  static const _managersOnly = [
     ReportChoice(
       keyName: 'audit',
       title: 'Audit log',
@@ -58,7 +58,7 @@ class ReportsPageState extends State<ReportsPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.isAdministrator) _loadBranches();
+    if (widget.isManager) _loadBranches();
   }
 
   Future<void> _loadBranches() async {
@@ -77,7 +77,7 @@ class ReportsPageState extends State<ReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final admin = widget.isAdministrator;
+    final admin = widget.isManager;
     final api = widget.api;
     final branches = admin ? _branches : null;
 
@@ -90,7 +90,7 @@ class ReportsPageState extends State<ReportsPage> {
           PageTitle('Reports', scopeBranch: widget.scopeBranch),
           const SizedBox(height: 20),
           ReportPicker(
-            choices: [..._everyone, if (admin) ..._administratorsOnly],
+            choices: [..._everyone, if (admin) ..._managersOnly],
             selected: _selected,
             onSelect: (index) => setState(() => _selected = index),
           ),
@@ -127,9 +127,9 @@ class ReportsPageState extends State<ReportsPage> {
                   today: _today,
                   dated: false,
                   branches: branches,
-                  load: (_, __, b) => api.portfolio(branchId: b),
-                  pdf: (_, __, b) => api.portfolioPdf(branchId: b),
-                  fileName: (_, __) => 'loan-portfolio-${isoDate(_today)}',
+                  load: (_, _, b) => api.portfolio(branchId: b),
+                  pdf: (_, _, b) => api.portfolioPdf(branchId: b),
+                  fileName: (_, _) => 'loan-portfolio-${isoDate(_today)}',
                   savePdf: widget.savePdf,
                   printPdf: widget.printPdf,
                   body: _portfolio,

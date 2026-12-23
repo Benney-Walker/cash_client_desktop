@@ -12,16 +12,15 @@ import 'branch.dart';
 /// adds branches. [client] should be the app's `AuthenticatedClient`.
 class BranchApi {
   BranchApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   /// Every branch's id and name (CASH_CLIENT_DESKTOP.md section 16).
   static const branchesPath = '/api/branch/v1/all';
 
-  /// Administrators add a branch here (CASH_CLIENT_DESKTOP.md section 32).
+  /// Managers add a branch here (CASH_CLIENT_DESKTOP.md section 32).
   static const addBranchPath = '/api/admin/v1/branches';
 
   final String _baseUrl;
@@ -43,7 +42,7 @@ class BranchApi {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  /// `POST /api/admin/v1/branches` (Administrators; answers 201 with the
+  /// `POST /api/admin/v1/branches` (Managers; answers 201 with the
   /// new branch's id and name). The backend trims both fields and refuses
   /// a name another branch already has, whatever the case (409).
   Future<Branch> addBranch({

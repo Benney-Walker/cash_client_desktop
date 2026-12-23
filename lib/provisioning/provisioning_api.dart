@@ -18,10 +18,9 @@ import 'status_check.dart';
 class ProvisioningApi {
   ProvisioningApi({
     required this.baseUrl,
-    required http.Client client,
+    required this._client,
     DateTime Function()? now,
-  })  : _client = client,
-        _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
   static const String registerPath = '/api/v1/provisioning/devices/register';
   static const String activatePath = '/api/v1/provisioning/devices/activate';

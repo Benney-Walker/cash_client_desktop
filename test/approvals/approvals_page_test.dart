@@ -22,7 +22,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
-        body: ApprovalsPage(api: backend.api, isAdministrator: admin),
+        body: ApprovalsPage(api: backend.api, isManager: admin),
       ),
     ));
     await tester.pumpAndSettle();

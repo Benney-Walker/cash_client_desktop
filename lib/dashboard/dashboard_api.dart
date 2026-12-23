@@ -15,11 +15,10 @@ export 'dashboard_models.dart';
 /// applies.
 class DashboardApi {
   DashboardApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const transactionsReportPath = '/api/report/v1/transactions';
   static const collectionsReportPath = '/api/report/v1/collector-collections';
@@ -49,7 +48,7 @@ class DashboardApi {
       {
         'from': isoDate(from),
         'to': isoDate(to),
-        if (branchId != null) 'branchId': branchId,
+        'branchId': ?branchId,
       };
 
   /// `GET /api/report/v1/transactions`.
@@ -77,7 +76,7 @@ class DashboardApi {
   /// `GET /api/report/v1/loan-portfolio`.
   Future<LoanPortfolioSummary> loanPortfolio({String? branchId}) async =>
       LoanPortfolioSummary.fromJson(
-        await _get(loanPortfolioPath, {if (branchId != null) 'branchId': branchId}),
+        await _get(loanPortfolioPath, {'branchId': ?branchId}),
       ) ??
       (throw unexpectedOk());
 
@@ -94,22 +93,22 @@ class DashboardApi {
   Future<int> submissionsWaiting() =>
       _count(submissionsPath, {'status': 'SUBMITTED'});
 
-  /// ID documents needing manual review (Administrators).
+  /// ID documents needing manual review (Managers).
   Future<int> idDocumentsToReview() =>
       _count(kycReviewsPath, {'status': 'MANUAL_REVIEW'});
 
-  /// Member update requests waiting (Administrators).
+  /// Member update requests waiting (Managers).
   Future<int> memberUpdatesWaiting() =>
       _count(memberUpdatesPath, {'status': 'PENDING'});
 
-  /// Loan applications waiting for an Administrator.
+  /// Loan applications waiting for a Manager.
   Future<int> loanApplicationsWaiting() =>
       _count(loanApplicationsPath, {'status': 'PENDING'});
 
   /// Members registered but not yet active (their ID isn't verified).
-  /// Agents: their branch; Administrators: [branchId] or every branch.
+  /// Agents: their branch; Managers: [branchId] or every branch.
   Future<int> pendingMembers({String? branchId}) => _count(membersPath, {
         'status': 'PENDING',
-        if (branchId != null) 'branchId': branchId,
+        'branchId': ?branchId,
       });
 }

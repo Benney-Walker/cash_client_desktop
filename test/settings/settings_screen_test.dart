@@ -80,7 +80,7 @@ void main() {
     await pumpSettings(tester);
 
     expect(find.text('Kofi Mensah'), findsOneWidget);
-    expect(find.text('Administrator · STF0012'), findsOneWidget);
+    expect(find.text('Manager · STF0012'), findsOneWidget);
     expect(find.text('KM'), findsOneWidget);
   });
 

@@ -23,18 +23,13 @@ import 'status_check_trigger.dart';
 /// (Company Backend doc, Part 3.9).
 class ProvisioningController extends ChangeNotifier {
   ProvisioningController({
-    required ProvisioningApi api,
-    required ProvisioningStore store,
-    required ConfigVerifier? verifier,
-    required ReadDeviceId readDeviceId,
-    CreditUnionConfig? developerConfig,
+    required this._api,
+    required this._store,
+    required this._verifier,
+    required this._readDeviceId,
+    this._developerConfig,
     DateTime Function()? now,
-  })  : _api = api,
-        _store = store,
-        _verifier = verifier,
-        _readDeviceId = readDeviceId,
-        _developerConfig = developerConfig,
-        _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
   static const String releasedNotice =
       'Bynex Labs released this computer from its credit union. Enter a '

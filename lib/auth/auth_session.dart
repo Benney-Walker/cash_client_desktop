@@ -29,12 +29,12 @@ class AuthSession {
   /// The role the desktop app works as, or null for anyone else (such as a
   /// collector), who isn't allowed in.
   ///
-  /// Someone with both roles is treated as an administrator (owner decision
+  /// Someone with both roles is treated as a manager (owner decision
   /// 13 November 2026), the wider of the two scopes. This only shapes the
   /// app; the backend checks the real roles on every request.
   StaffRole? get role {
-    if (roles.contains(StaffRole.administrator.backendName)) {
-      return StaffRole.administrator;
+    if (roles.contains(StaffRole.manager.backendName)) {
+      return StaffRole.manager;
     }
     if (roles.contains(StaffRole.agent.backendName)) return StaffRole.agent;
     return null;

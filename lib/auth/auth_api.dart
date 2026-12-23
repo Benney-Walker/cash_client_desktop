@@ -28,7 +28,7 @@ class AuthApi {
   /// their own and get 403 here).
   ///
   /// Throws [ApiException]. Any staff member can sign in here; checking that
-  /// they're an administrator or agent is the caller's job, because the
+  /// they're a manager or agent is the caller's job, because the
   /// backend accepts every role.
   Future<AuthSession> login({
     required String staffId,

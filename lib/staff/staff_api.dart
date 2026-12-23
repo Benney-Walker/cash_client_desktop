@@ -17,23 +17,22 @@ export 'add_staff_step.dart';
 /// expires.
 class StaffApi {
   StaffApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   final String _baseUrl;
   final http.Client _client;
   final Duration timeout;
 
-  /// `POST /api/staff/v1/add-staff` (Administrator only). The backend
+  /// `POST /api/staff/v1/add-staff` (Manager only). The backend
   /// answers an empty 200 and texts the new staff member their staff ID.
   ///
   /// Throws [ApiException]: `validation` (400) for a field the backend
   /// rejects, `conflict` (409) for an existing staff member, phone number or
   /// email, a branch that already has an active agent, or an unknown branch,
-  /// and `forbidden` (403) for anyone but an administrator.
+  /// and `forbidden` (403) for anyone but a manager.
   Future<void> addStaff(NewStaff staff) async {
     await sendChecked(
       () => _client.post(
@@ -70,7 +69,7 @@ class StaffApi {
         body: jsonEncode(body),
       );
 
-  /// `GET /api/staff/v1/all-staff`: everyone for an Administrator, their
+  /// `GET /api/staff/v1/all-staff`: everyone for a Manager, their
   /// own branch for an Agent. Sorted here by name.
   Future<List<StaffMember>> listStaff() async {
     final response = await sendChecked(
@@ -109,16 +108,16 @@ class StaffApi {
         ),
       );
 
-  /// `PUT /api/staff/v1/update-staff/{staffId}` (Administrators).
+  /// `PUT /api/staff/v1/update-staff/{staffId}` (Managers).
   Future<StaffMember> updateProfile(String staffId, StaffProfileUpdate update) =>
       _member(() => _putJson(
             '$_staff/update-staff/${Uri.encodeComponent(staffId)}',
             update.toJson(),
           ));
 
-  /// `PUT /api/staff/v1/update-roles/{staffId}` (Administrators): replaces
-  /// the roles. The backend keeps at least one active Administrator, one
-  /// active Agent per branch, and refuses removing your own Administrator
+  /// `PUT /api/staff/v1/update-roles/{staffId}` (Managers): replaces
+  /// the roles. The backend keeps at least one active Manager, one
+  /// active Agent per branch, and refuses removing your own Manager
   /// role.
   Future<StaffMember> updateRoles(String staffId, Set<StaffRoleOption> roles) =>
       _member(() => _putJson(
@@ -131,16 +130,16 @@ class StaffApi {
             },
           ));
 
-  /// `POST /api/staff/v1/deactivate/{staffId}` (Administrators): signs them
+  /// `POST /api/staff/v1/deactivate/{staffId}` (Managers): signs them
   /// out everywhere.
   Future<StaffMember> deactivate(String staffId) => _member(
       () => _postEmpty('$_staff/deactivate/${Uri.encodeComponent(staffId)}'));
 
-  /// `POST /api/staff/v1/reactivate/{staffId}` (Administrators).
+  /// `POST /api/staff/v1/reactivate/{staffId}` (Managers).
   Future<StaffMember> reactivate(String staffId) => _member(
       () => _postEmpty('$_staff/reactivate/${Uri.encodeComponent(staffId)}'));
 
-  /// `POST /api/admin/v1/staff/{staffId}/unlock` (Administrators): clears a
+  /// `POST /api/admin/v1/staff/{staffId}/unlock` (Managers): clears a
   /// lock from 5 wrong passwords.
   Future<StaffMember> unlock(String staffId) => _member(() => _postEmpty(
       '/api/admin/v1/staff/${Uri.encodeComponent(staffId)}/unlock'));
@@ -148,7 +147,7 @@ class StaffApi {
   /// `POST /api/staff/v1/collectors/{staffId}/release-device`: frees a
   /// collector's registered phone and signs them out everywhere; their next
   /// sign-in registers the new phone. Agents for their own branch,
-  /// Administrators for all. Answers 204.
+  /// Managers for all. Answers 204.
   Future<void> releaseDevice(String staffId) async {
     final http.Response response;
     try {
@@ -195,7 +194,7 @@ String staffActionErrorMessage(Object error) {
     return message.endsWith('.') ? message : '$message.';
   }
   return switch (error.failure) {
-    ApiFailure.forbidden => 'Only administrators can do this.',
+    ApiFailure.forbidden => 'Only managers can do this.',
     ApiFailure.network =>
       "Couldn't reach the server. Check your connection and try again.",
     ApiFailure.server => 'The server had a problem. Try again in a few minutes.',
@@ -263,7 +262,7 @@ String staffActionErrorMessage(Object error) {
         null,
       );
     case ApiFailure.forbidden:
-      return ('Only administrators can add staff.', null);
+      return ('Only managers can add staff.', null);
     case ApiFailure.network:
       return (
         "Couldn't reach the server. Check your connection and try again.",

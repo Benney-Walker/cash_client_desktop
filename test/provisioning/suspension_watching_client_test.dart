@@ -22,7 +22,7 @@ void main() {
           'message': "This credit union's service is suspended. Contact "
               'Bynex Labs.',
           'path': '/api/staff/v1/me',
-          if (code != null) 'code': code,
+          'code': ?code,
         }),
         403,
       );

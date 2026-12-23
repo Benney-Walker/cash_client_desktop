@@ -7,19 +7,19 @@ import 'approvals_page_state.dart';
 /// Member updates, each worked through one item at a time with Previous
 /// and Next.
 ///
-/// Reviewing is Administrator-only on the backend (`/api/admin/**`), so an
+/// Reviewing is Manager-only on the backend (`/api/admin/**`), so an
 /// Agent sees an explanation instead. Agents follow their own update
 /// requests on each member's details.
 class ApprovalsPage extends StatefulWidget {
   const ApprovalsPage({
     super.key,
     required this.api,
-    required this.isAdministrator,
+    required this.isManager,
     this.initialTab = 0,
   });
 
   final ApprovalApi api;
-  final bool isAdministrator;
+  final bool isManager;
 
   /// 0 for ID documents, 1 for Member updates (the dashboard's cards open
   /// one or the other).

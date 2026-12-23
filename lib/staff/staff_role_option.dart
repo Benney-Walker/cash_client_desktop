@@ -1,6 +1,6 @@
 /// The three staff roles, with the backend's names (`Roles` enum).
 enum StaffRoleOption {
-  administrator('ADMINISTRATOR', 'Administrator', 'All branches'),
+  manager('MANAGER', 'Manager', 'All branches'),
   agent('AGENT', 'Agent', 'One active agent per branch'),
   collector('COLLECTOR', 'Collector', 'Uses the mobile app only');
 
@@ -13,7 +13,7 @@ enum StaffRoleOption {
   /// Applies a tap on [tapped] to [current], following the backend's rule
   /// that a collector can't have any other role
   /// (`StaffService.requireValidRoleCombination`). Choosing Collector clears
-  /// the others; choosing Administrator or Agent clears Collector.
+  /// the others; choosing Manager or Agent clears Collector.
   static Set<StaffRoleOption> toggle(
     Set<StaffRoleOption> current,
     StaffRoleOption tapped,

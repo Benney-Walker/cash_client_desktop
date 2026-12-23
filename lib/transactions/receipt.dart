@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -55,7 +54,7 @@ class ReceiptData {
           'To account',
           [
             maskedAccount(record.counterpartyAccountNumber!),
-            if (toMemberName != null) toMemberName!,
+            ?toMemberName,
           ].join(' · '),
         ),
       ('Amount', record.amount.toString()),

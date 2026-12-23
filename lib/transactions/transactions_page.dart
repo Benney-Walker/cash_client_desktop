@@ -8,7 +8,7 @@ import 'transactions_page_state.dart';
 /// The Transactions section (design option T3, owner decisions
 /// 24 November 2026): the account, its balances and recent history on the
 /// left, and the transaction form, review and result on the right.
-/// Withdrawal, deposit, share purchase and transfer, for Administrators
+/// Withdrawal, deposit, share purchase and transfer, for Managers
 /// and Agents, for a member of any branch.
 ///
 /// Idempotency follows CASH_CLIENT_DESKTOP.md section 15: one key per

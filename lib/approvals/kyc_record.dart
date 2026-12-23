@@ -27,8 +27,8 @@ class KycRecord {
   final KycDocumentType? documentType;
   final String? idNumber;
 
-  /// Why the automatic check sent it to manual review, or why an
-  /// Administrator rejected it.
+  /// Why the automatic check sent it to manual review, or why a
+  /// Manager rejected it.
   final String? reason;
 
   /// True when the automatic check decided (`verificationMethod`

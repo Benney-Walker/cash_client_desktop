@@ -14,11 +14,10 @@ import 'status_check_trigger.dart';
 /// check tries again.
 class StatusCheckScheduler {
   StatusCheckScheduler({
-    required ProvisioningController provisioning,
+    required this._provisioning,
     DateTime Function()? now,
     Random? random,
-  })  : _provisioning = provisioning,
-        _now = now ?? DateTime.now,
+  })  : _now = now ?? DateTime.now,
         _random = random ?? Random();
 
   static const Duration interval = Duration(minutes: 30);

@@ -16,7 +16,7 @@ import 'sign_in.dart';
 ///
 /// Widgets listen to it to switch between the sign-in screen and the app.
 class SessionManager extends ChangeNotifier {
-  SessionManager({required AuthApi api}) : _api = api;
+  SessionManager({required this._api});
 
   final AuthApi _api;
 
@@ -32,11 +32,11 @@ class SessionManager extends ChangeNotifier {
   /// token refreshes, so listeners can tell a new sign-in from a refresh.
   int get signInCount => _signInCount;
 
-  /// Shown on the sign-in screen when an administrator changed the staff
+  /// Shown on the sign-in screen when a manager changed the staff
   /// member's roles during their session (owner decision 24 November 2026:
   /// sign them out).
-  static const rolesChangedNotice = 'Your roles were changed by an '
-      'administrator. Sign in again to continue.';
+  static const rolesChangedNotice = 'Your roles were changed by a '
+      'manager. Sign in again to continue.';
 
   /// True when the backend refused the session, as opposed to the staff
   /// member signing out. The sign-in screen uses it to explain why they're
@@ -48,7 +48,7 @@ class SessionManager extends ChangeNotifier {
   String? get signInNotice =>
       _signOutNotice ?? (_endedByServer ? sessionEndedNotice : null);
 
-  /// Signs an administrator or agent in.
+  /// Signs a manager or agent in.
   ///
   /// Throws [NotOfficeStaffException] for anyone else, without keeping their
   /// tokens, and [ApiException] when the login call fails. The backend still

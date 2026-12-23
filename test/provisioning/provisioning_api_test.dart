@@ -25,7 +25,7 @@ void main() {
         'error': 'Error',
         'message': 'English text for logs',
         'path': '/api/v1/provisioning/devices/activate',
-        if (code != null) 'code': code,
+        'code': ?code,
       });
 
   ProvisioningApi api(Future<http.Response> Function(http.Request) handler,

@@ -139,7 +139,7 @@ class LoansPageState extends State<LoansPage>
                     product: _products
                         .where((p) => p.id == a.productId)
                         .firstOrNull,
-                    isAdministrator: widget.isAdministrator,
+                    isManager: widget.isManager,
                     onReviewed: onReviewed,
                   ),
                   emptyText: (s) => switch (s) {
@@ -157,7 +157,7 @@ class LoansPageState extends State<LoansPage>
                 ActiveLoansTab(api: widget.api),
                 ProductsTab(
                   api: widget.api,
-                  isAdministrator: widget.isAdministrator,
+                  isManager: widget.isManager,
                   onChanged: _loadProducts,
                 ),
               ],

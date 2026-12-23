@@ -15,7 +15,7 @@ class StaffProfile {
 
   final String staffId;
 
-  /// The backend's role names (`ADMINISTRATOR`, `AGENT`, `COLLECTOR`).
+  /// The backend's role names (`MANAGER`, `AGENT`, `COLLECTOR`).
   final Set<String> roles;
   final String? fullName;
   final String? branchId;

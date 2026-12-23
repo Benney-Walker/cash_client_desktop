@@ -42,7 +42,7 @@ class ApprovalsPageState extends State<ApprovalsPage>
         children: [
           const PageTitle('Approvals'),
           const SizedBox(height: 16),
-          if (!widget.isAdministrator)
+          if (!widget.isManager)
             const Align(
               alignment: Alignment.topLeft,
               child: SizedBox(width: 560, child: AgentsNote()),

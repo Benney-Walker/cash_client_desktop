@@ -17,9 +17,9 @@ class SignInPanel extends StatelessWidget {
     this.footer = SignInPanel.defaultFooter,
   });
 
-  static const String defaultSubtitle = 'For administrators and agents';
+  static const String defaultSubtitle = 'For managers and agents';
   static const String defaultMessage =
-      'For administrators and agents. Staff only.';
+      'For managers and agents. Staff only.';
   static const String defaultFooter =
       'Protected sign-in · Locks after 20 minutes idle';
 

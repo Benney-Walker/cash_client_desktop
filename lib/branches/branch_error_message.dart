@@ -17,7 +17,7 @@ String branchErrorMessage(Object error) {
         return message.endsWith('.') ? message : '$message.';
       }
     case ApiFailure.forbidden:
-      return 'Only administrators can add branches.';
+      return 'Only managers can add branches.';
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether the "
           'branch was added. Refresh the list before trying again.';

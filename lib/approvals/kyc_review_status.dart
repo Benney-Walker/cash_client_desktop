@@ -1,8 +1,8 @@
 /// The ID document review statuses the queue can show (`KycStatus`).
 ///
 /// `MANUAL_REVIEW` is the queue proper: the automatic check couldn't decide.
-/// `PENDING` documents are still waiting for that check, but an
-/// Administrator can review them too.
+/// `PENDING` documents are still waiting for that check, but a
+/// Manager can review them too.
 enum KycReviewStatus {
   manualReview('MANUAL_REVIEW', 'Needs review'),
   pending('PENDING', 'Automatic check'),

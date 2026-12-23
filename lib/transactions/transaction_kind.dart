@@ -1,5 +1,5 @@
 /// The four counter transactions (owner decision 24 November 2026), all
-/// open to Administrators and Agents for a member of any branch.
+/// open to Managers and Agents for a member of any branch.
 enum TransactionKind {
   withdrawal(
     tab: 'Withdraw',

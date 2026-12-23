@@ -11,7 +11,7 @@ import 'collectors_page_state.dart';
 ///
 /// Any day in the last 90 days, the backend's retention. Release phone
 /// stays on the Staff page (owner decision). Agents see their own branch's
-/// collectors, Administrators every branch's (the backend decides).
+/// collectors, Managers every branch's (the backend decides).
 class CollectorsPage extends StatefulWidget {
   const CollectorsPage({
     super.key,

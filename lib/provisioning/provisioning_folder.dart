@@ -10,7 +10,7 @@ const String _writeProbeName = '.write-test';
 /// Windows: `%ProgramData%\Bynex Labs\Cash Client`, shared by every Windows
 /// user of the PC (the installer makes it writable for them). If it can't be
 /// written, for example after an "Install for me only" setup without
-/// administrator rights, it falls back to the user's own
+/// manager rights, it falls back to the user's own
 /// `%APPDATA%\Bynex Labs\Cash Client`.
 ///
 /// macOS (developer builds only): `~/Library/Application Support/Cash Client`.

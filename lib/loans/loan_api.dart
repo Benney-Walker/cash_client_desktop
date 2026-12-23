@@ -15,15 +15,14 @@ export '../api/paged.dart';
 export 'loan_models.dart';
 
 /// The backend's loans (owner decisions 2026-11-24 on the backend):
-/// Administrators and Agents read and apply for a member of any branch;
-/// products and reviews are under `/api/admin` (Administrators).
+/// Managers and Agents read and apply for a member of any branch;
+/// products and reviews are under `/api/admin` (Managers).
 class LoanApi {
   LoanApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const productsPath = '/api/loan/v1/products';
   static const applicationsPath = '/api/loan/v1/applications';
@@ -53,7 +52,7 @@ class LoanApi {
   }
 
   /// `GET /api/loan/v1/products`: Agents get the active ones,
-  /// Administrators all. Sorted by name.
+  /// Managers all. Sorted by name.
   Future<List<LoanProduct>> products() async {
     final json = await _get(productsPath);
     if (json is! List) throw unexpectedOk();
@@ -61,7 +60,7 @@ class LoanApi {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  /// `POST /api/admin/v1/loan-products` (Administrators).
+  /// `POST /api/admin/v1/loan-products` (Managers).
   Future<LoanProduct> createProduct(LoanProductDraft draft) =>
       _product(() => _client.post(
             apiUri(_baseUrl, adminProductsPath),
@@ -69,7 +68,7 @@ class LoanApi {
             body: jsonEncode(draft.toJson()),
           ));
 
-  /// `PUT /api/admin/v1/loan-products/{id}` (Administrators): replaces the
+  /// `PUT /api/admin/v1/loan-products/{id}` (Managers): replaces the
   /// terms, including switching it off.
   Future<LoanProduct> updateProduct(int id, LoanProductDraft draft) =>
       _product(() => _client.put(
@@ -149,7 +148,7 @@ class LoanApi {
       (throw unexpectedOk());
 
   /// The active loans, from `GET /api/report/v1/loan-portfolio` (an Agent's
-  /// branch, or every branch for an Administrator).
+  /// branch, or every branch for a Manager).
   Future<List<PortfolioLoan>> activeLoans() async {
     final json = await _get(portfolioPath);
     final loans = json is Map<String, dynamic> ? json['loans'] : null;
@@ -227,7 +226,7 @@ String loanErrorMessage(Object error, {bool afterUnknownOutcome = false}) {
       }
       if (lower.contains('already approved') || lower.contains('already rejected')) {
         return 'This application was already reviewed, probably by another '
-            'administrator. Refresh the list.';
+            'manager. Refresh the list.';
       }
       if (message.isNotEmpty) return _sentence(message);
     case ApiFailure.validation:
@@ -235,7 +234,7 @@ String loanErrorMessage(Object error, {bool afterUnknownOutcome = false}) {
     case ApiFailure.notFound:
       return message.isEmpty ? "That couldn't be found." : _sentence(message);
     case ApiFailure.forbidden:
-      return 'Only administrators can do this.';
+      return 'Only managers can do this.';
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether this went "
           'through. Refresh before trying again.';

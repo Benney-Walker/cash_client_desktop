@@ -83,7 +83,7 @@ class ProductsTabState extends State<ProductsTab> {
     } else {
       list = ListView(
         children: [
-          if (widget.isAdministrator)
+          if (widget.isManager)
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
@@ -187,7 +187,7 @@ class ProductsTabState extends State<ProductsTab> {
                     LoanRow(label: 'Offered', value: p.active ? 'Yes' : 'No, switched off'),
                   ],
                 ),
-                if (widget.isAdministrator) ...[
+                if (widget.isManager) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     key: const Key('$_k.edit'),

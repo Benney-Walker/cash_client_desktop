@@ -35,7 +35,7 @@ void main() {
           api: members.api,
           memberId: 'm-1',
           approvalApi: approvals.api,
-          isAdministrator: admin,
+          isManager: admin,
           acceptDrops: false,
         ),
       ),
@@ -57,7 +57,7 @@ void main() {
       .controller!
       .text;
 
-  group('Administrators', () {
+  group('Managers', () {
     testWidgets('edit contact details directly and see them saved',
         (tester) async {
       await pumpPane(tester, admin: true);
@@ -128,7 +128,7 @@ void main() {
 
       expect(key('pendingForAdmin'), findsOneWidget);
       expect(find.textContaining('STF0020 asked to change'), findsOneWidget);
-      // Administrators can still edit directly.
+      // Managers can still edit directly.
       expect(key('editContact'), findsOneWidget);
     });
   });

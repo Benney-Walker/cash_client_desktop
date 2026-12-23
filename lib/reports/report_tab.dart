@@ -7,7 +7,7 @@ import 'pdf_output.dart';
 import 'report_tab_state.dart';
 
 /// One report: its filters (dates when [dated], a branch for
-/// Administrators), the figures, and Save PDF / Print with the same
+/// Managers), the figures, and Save PDF / Print with the same
 /// filters. Opens on this month so far.
 class ReportTab<T> extends StatefulWidget {
   const ReportTab({
@@ -27,7 +27,7 @@ class ReportTab<T> extends StatefulWidget {
   final String keyPrefix;
   final DateTime today;
 
-  /// Administrators' branch choice; null for Agents (their branch only).
+  /// Managers' branch choice; null for Agents (their branch only).
   final List<Branch>? branches;
   final bool dated;
   final Future<T> Function(DateTime? from, DateTime? to, String? branchId) load;

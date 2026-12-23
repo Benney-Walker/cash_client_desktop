@@ -11,16 +11,15 @@ import 'transaction_models.dart';
 
 export '../api/paged.dart';
 
-/// The counter's backend calls (`TransactionController`, Administrators and
+/// The counter's backend calls (`TransactionController`, Managers and
 /// Agents). [client] should be the app's `AuthenticatedClient`, which
 /// resends the identical body (same idempotency key) after a token refresh.
 class TransactionApi {
   TransactionApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const accountPath = '/api/transaction/v1/account';
   static const historyPath = '/api/transaction/v1/history';

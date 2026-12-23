@@ -30,7 +30,7 @@ class FakeCompanyBackend {
         jsonEncode({
           'status': status,
           'message': 'English text',
-          if (code != null) 'code': code,
+          'code': ?code,
         }),
         status,
         headers: {'content-type': 'application/json'},

@@ -2,12 +2,12 @@ import 'package:cash_client_desktop/staff/staff_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const admin = StaffRoleOption.administrator;
+  const admin = StaffRoleOption.manager;
   const agent = StaffRoleOption.agent;
   const collector = StaffRoleOption.collector;
 
   group('role choice', () {
-    test('Administrator and Agent can be combined', () {
+    test('Manager and Agent can be combined', () {
       var roles = StaffRoleOption.toggle({}, admin);
       roles = StaffRoleOption.toggle(roles, agent);
 
@@ -29,7 +29,7 @@ void main() {
     test('uses the backend role names', () {
       expect(
         StaffRoleOption.values.map((r) => r.backendName),
-        ['ADMINISTRATOR', 'AGENT', 'COLLECTOR'],
+        ['MANAGER', 'AGENT', 'COLLECTOR'],
       );
     });
   });
@@ -81,7 +81,7 @@ void main() {
 
     test('lists roles in a fixed order', () {
       expect(staff(roles: {agent, admin}).toJson()['roles'],
-          ['ADMINISTRATOR', 'AGENT']);
+          ['MANAGER', 'AGENT']);
     });
 
     test('joins the full name', () {

@@ -17,10 +17,9 @@ import 'staff_profile.dart';
 /// sign them out).
 class ProfileController extends ChangeNotifier {
   ProfileController({
-    required SessionManager sessions,
-    required Future<StaffProfile> Function() fetch,
-  })  : _sessions = sessions,
-        _fetch = fetch {
+    required this._sessions,
+    required this._fetch,
+  }) {
     _sessions.addListener(_onSession);
     _onSession();
   }
@@ -69,7 +68,7 @@ class ProfileController extends ChangeNotifier {
       notifyListeners();
     } on ApiException catch (e) {
       if (_sessions.signInCount != signIn) return;
-      // `/api/staff/**` refuses anyone who's no longer an administrator or
+      // `/api/staff/**` refuses anyone who's no longer a manager or
       // agent.
       if (e.failure == ApiFailure.forbidden) {
         _sessions.signOut(notice: SessionManager.rolesChangedNotice);

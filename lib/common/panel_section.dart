@@ -40,7 +40,7 @@ class PanelSection extends StatelessWidget {
                       ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
-              if (trailing != null) trailing,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 8),

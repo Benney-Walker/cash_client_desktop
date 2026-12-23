@@ -35,7 +35,7 @@ void main() {
         body: ReportsPage(
           api: backend.api,
           branchApi: backend.branchApi,
-          isAdministrator: admin,
+          isManager: admin,
           scopeBranch: scopeBranch,
           now: () => now,
           savePdf: (Uint8List bytes, String name) async {
@@ -64,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Administrators get six tabs, Agents four with their branch',
+  testWidgets('Managers get six tabs, Agents four with their branch',
       (tester) async {
     await pumpPage(tester);
     expect(key('reports.tab.audit'), findsOneWidget);

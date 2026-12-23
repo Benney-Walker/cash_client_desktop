@@ -14,16 +14,15 @@ export '../api/paged.dart';
 export 'report_models.dart';
 
 /// Reports, statements, the audit log and the trial balance. Reports are
-/// for Administrators (every branch or one) and Agents (their branch);
-/// statements for Administrators (any member) and Agents (their branch's
-/// members); the audit log and trial balance for Administrators.
+/// for Managers (every branch or one) and Agents (their branch);
+/// statements for Managers (any member) and Agents (their branch's
+/// members); the audit log and trial balance for Managers.
 class ReportApi {
   ReportApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 30),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const transactionsPath = '/api/report/v1/transactions';
   static const collectionsPath = '/api/report/v1/collector-collections';
@@ -62,7 +61,7 @@ class ReportApi {
   static Map<String, String> _range(DateTime from, DateTime to, String? branchId) => {
         'from': isoDate(from),
         'to': isoDate(to),
-        if (branchId != null) 'branchId': branchId,
+        'branchId': ?branchId,
       };
 
   Future<TransactionReportData> transactions(DateTime from, DateTime to, {String? branchId}) async =>
@@ -81,12 +80,12 @@ class ReportApi {
 
   Future<PortfolioReportData> portfolio({String? branchId}) async =>
       PortfolioReportData.fromJson(
-        await _json(portfolioPath, {if (branchId != null) 'branchId': branchId}),
+        await _json(portfolioPath, {'branchId': ?branchId}),
       ) ??
       (throw unexpectedOk());
 
   Future<Uint8List> portfolioPdf({String? branchId}) =>
-      _pdf('$portfolioPath/pdf', {if (branchId != null) 'branchId': branchId});
+      _pdf('$portfolioPath/pdf', {'branchId': ?branchId});
 
   /// `GET /api/transaction/v1/statement/{accountNumber}?from=&to=`: the
   /// account's statement as a PDF. The backend records it in the audit log.

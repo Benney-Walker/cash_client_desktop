@@ -13,16 +13,15 @@ import 'approval_models.dart';
 export '../api/paged.dart';
 export 'approval_models.dart';
 
-/// The Administrators' review queues: ID documents (`/api/admin/v1/kyc-*`)
+/// The Managers' review queues: ID documents (`/api/admin/v1/kyc-*`)
 /// and member update requests (`/api/admin/v1/member-update-requests`).
-/// Everything under `/api/admin` is Administrator-only on the backend.
+/// Everything under `/api/admin` is Manager-only on the backend.
 class ApprovalApi {
   ApprovalApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const kycReviewsPath = '/api/admin/v1/kyc-reviews';
   static const kycDocumentPath = '/api/member/v1/kyc-document';
@@ -175,7 +174,7 @@ String approvalErrorMessage(Object error) {
           lower.contains('already approved') ||
           lower.contains('already rejected')) {
         return 'This was already reviewed, probably by another '
-            'administrator. Refresh the list.';
+            'manager. Refresh the list.';
       }
       if (lower.contains('phone number')) {
         return 'Another member now uses this phone number, so the change '
@@ -184,7 +183,7 @@ String approvalErrorMessage(Object error) {
     case ApiFailure.notFound:
       return 'This record no longer exists. Refresh the list.';
     case ApiFailure.forbidden:
-      return 'Only administrators review ID documents and member updates.';
+      return 'Only managers review ID documents and member updates.';
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether this went "
           'through. Refresh the list before trying again.';

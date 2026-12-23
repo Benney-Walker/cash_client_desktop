@@ -77,7 +77,7 @@ void main() {
   }
 
   group('Staff page', () {
-    testWidgets('administrators see Add staff above the list',
+    testWidgets('managers see Add staff above the list',
         (tester) async {
       await pumpStaff(tester);
       await tester.pumpAndSettle();
@@ -176,7 +176,7 @@ void main() {
       await fillContact(tester);
       await next(tester);
 
-      await tester.tap(key('role.administrator'));
+      await tester.tap(key('role.manager'));
       await tester.tap(key('role.agent'));
       await tester.pump();
       expect(find.byIcon(Icons.check_box), findsNWidgets(2));

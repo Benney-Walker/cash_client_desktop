@@ -211,7 +211,7 @@ void main() {
       expect(find.byKey(const Key('page.staff')), findsOneWidget);
     });
 
-    testWidgets('administrators see Approvals', (tester) async {
+    testWidgets('managers see Approvals', (tester) async {
       await pumpShell(tester);
 
       expect(labels(tester), contains('Approvals'));
@@ -220,7 +220,7 @@ void main() {
       expect(find.byKey(const Key('page.approvals')), findsOneWidget);
     });
 
-    testWidgets('administrators see Branches', (tester) async {
+    testWidgets('managers see Branches', (tester) async {
       await pumpShell(tester);
 
       expect(labels(tester), contains('Branches'));
@@ -268,9 +268,9 @@ void main() {
       expect(find.text('Tarkwa branch'), findsOneWidget);
     });
 
-    testWidgets('administrators get no branch chip but see their branch',
+    testWidgets('managers get no branch chip but see their branch',
         (tester) async {
-      final profile = await signedIn(['ADMINISTRATOR']);
+      final profile = await signedIn(['MANAGER']);
       await pumpShell(tester, profile: profile);
       await tester.pumpAndSettle();
 

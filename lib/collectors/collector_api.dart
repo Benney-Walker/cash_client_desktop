@@ -11,15 +11,14 @@ export 'collector_models.dart';
 
 /// A collector's day for the office: their location points with the
 /// payments placed on them, and each collector's totals for a day.
-/// Administrators see every collector, Agents their own branch's (the
+/// Managers see every collector, Agents their own branch's (the
 /// backend checks).
 class CollectorApi {
   CollectorApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const locationsPath = '/api/transaction/v1/collector-locations';
   static const collectionsReportPath = '/api/report/v1/collector-collections';

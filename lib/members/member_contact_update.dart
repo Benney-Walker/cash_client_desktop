@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 /// A member's contact details that staff can change: phone number,
-/// residential address and occupation (`MemberUpdateRequest`). Administrators
-/// save them directly; Agents send them as a request an Administrator
+/// residential address and occupation (`MemberUpdateRequest`). Managers
+/// save them directly; Agents send them as a request a Manager
 /// approves (owner decision 24 November 2026).
 @immutable
 class MemberContactUpdate {

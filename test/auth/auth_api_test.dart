@@ -40,10 +40,10 @@ void main() {
 
       expect(session.staffId, 'STF001');
       expect(session.staffName, 'KOFI MENSAH');
-      expect(session.roles, ['ADMINISTRATOR']);
+      expect(session.roles, ['MANAGER']);
       expect(session.accessToken, 'access-token');
       expect(session.refreshToken, 'refresh-token');
-      expect(session.role, StaffRole.administrator);
+      expect(session.role, StaffRole.manager);
     });
 
     test('works with a trailing slash or a path prefix on the base URL',

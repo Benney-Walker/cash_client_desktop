@@ -11,8 +11,8 @@ import 'member_details_pane_state.dart';
 /// accounts and ID document, with "Upload ID document" when the backend
 /// says the signed-in staff member may upload.
 ///
-/// Contact details (phone, address, occupation): Administrators edit them
-/// directly; Agents send a change for an Administrator to approve and see
+/// Contact details (phone, address, occupation): Managers edit them
+/// directly; Agents send a change for a Manager to approve and see
 /// their latest request's outcome here (owner decisions 24 November 2026).
 ///
 /// Give it a key per member (`ValueKey(memberId)`) so it starts fresh when
@@ -25,7 +25,7 @@ class MemberDetailsPane extends StatefulWidget {
     this.approvalApi,
     this.reportApi,
     this.onClose,
-    this.isAdministrator = false,
+    this.isManager = false,
     this.pickImage = pickKycImageFile,
     this.acceptDrops = true,
   });
@@ -39,7 +39,7 @@ class MemberDetailsPane extends StatefulWidget {
 
   /// Closes the details panel; the close button is left out without it.
   final VoidCallback? onClose;
-  final bool isAdministrator;
+  final bool isManager;
   final PickKycImage pickImage;
   final bool acceptDrops;
 

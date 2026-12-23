@@ -13,14 +13,13 @@ export '../api/paged.dart';
 
 /// Collectors' daily submissions, office side
 /// (`/api/transaction/v1/collector-submissions`). Agents see and approve
-/// their own branch's collectors; Administrators every branch.
+/// their own branch's collectors; Managers every branch.
 class SubmissionApi {
   SubmissionApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
   static const path = '/api/transaction/v1/collector-submissions';
   static const pageSize = 20;

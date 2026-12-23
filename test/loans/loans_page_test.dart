@@ -28,7 +28,7 @@ void main() {
         body: LoansPage(
           api: backend.api,
           memberApi: members.api,
-          isAdministrator: admin,
+          isManager: admin,
           scopeBranch: scopeBranch,
         ),
       ),
@@ -196,7 +196,7 @@ void main() {
   });
 
   group('Products', () {
-    testWidgets('shows a product and lets Administrators edit it',
+    testWidgets('shows a product and lets Managers edit it',
         (tester) async {
       await pumpPage(tester);
       await openTab(tester, 'products');

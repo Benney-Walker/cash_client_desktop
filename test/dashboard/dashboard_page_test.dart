@@ -32,7 +32,7 @@ void main() {
           api: backend.api,
           branchApi: backend.branchApi,
           staffName: 'KOFI MENSAH',
-          isAdministrator: admin,
+          isManager: admin,
           scopeBranch: scopeBranch,
           onOpen: opened.add,
           now: () => now,
@@ -47,7 +47,7 @@ void main() {
   String textOf(WidgetTester tester, String name) =>
       tester.widget<Text>(key(name)).data!;
 
-  group('Administrators', () {
+  group('Managers', () {
     testWidgets("headline shows today's deposits, withdrawals and waiting",
         (tester) async {
       await pumpDashboard(tester);
@@ -169,7 +169,7 @@ void main() {
 
     testWidgets('a quiet day says so', (tester) async {
       final quiet = FakeDashboardBackend()..totals = [];
-      quiet.counts.updateAll((_, __) => 0);
+      quiet.counts.updateAll((_, _) => 0);
       await pumpDashboard(tester, dashboard: quiet);
 
       expect(key('noTransactions'), findsOneWidget);
@@ -192,7 +192,7 @@ void main() {
       expect(key('card.loanApplications'), findsNothing);
       expect(key('branch'), findsNothing);
       expect(textOf(tester, 'waiting'), '3 things waiting for you');
-      // Nothing Administrator-only is asked for.
+      // Nothing Manager-only is asked for.
       expect(backend.callsTo(DashboardApi.kycReviewsPath), 0);
       expect(backend.callsTo(DashboardApi.memberUpdatesPath), 0);
       expect(backend.callsTo(DashboardApi.loanApplicationsPath), 0);

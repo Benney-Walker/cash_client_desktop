@@ -614,7 +614,7 @@ class AddStaffFlowState extends State<AddStaffFlow> {
             const SizedBox(height: 16),
             const InfoNote(
               key: Key('addStaff.rules'),
-              text: "A collector can't have any other role. Administrator "
+              text: "A collector can't have any other role. Manager "
                   'and Agent can be combined. Each branch can have only one '
                   'active agent.',
             ),

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/json_values.dart';
 import '../common/money.dart';
-import '../dashboard/dashboard_models.dart' show transactionTypeLabel, TypeTotal;
+import '../dashboard/dashboard_models.dart' show transactionTypeLabel;
 
 /// One row of the transactions report: a day, a branch, a type
 /// (`TransactionReport.Row`).

@@ -37,7 +37,7 @@ void main() {
           if (body['password'] == 'locked') {
             return http.Response(
               errorBody(403, 'This account is locked after 5 wrong passwords. '
-                  'Ask an administrator to unlock it'),
+                  'Ask a manager to unlock it'),
               403,
             );
           }
@@ -55,7 +55,7 @@ void main() {
 
     now = DateTime(2026, 11, 13, 9);
     loginStaffIds = [];
-    loginRoles = ['ADMINISTRATOR'];
+    loginRoles = ['MANAGER'];
     lock = InactivityLock(now: () => now);
     sessions = SessionManager(api: backend());
     final profile = withProfile
@@ -119,7 +119,7 @@ void main() {
 
     expect(lockScreen, findsOneWidget);
     expect(find.text('Kofi Mensah'), findsOneWidget);
-    expect(find.text('Administrator · Staff ID STF0012'), findsOneWidget);
+    expect(find.text('Manager · Staff ID STF0012'), findsOneWidget);
     expect(find.text(
         'Locked after 20 minutes without activity. Enter your password to '
         'carry on.',
@@ -223,7 +223,7 @@ void main() {
     expect(lockScreen, findsNothing);
     expect(sessions.session, isNull);
     expect(find.byKey(const Key('login.notice')), findsOneWidget);
-    expect(find.textContaining('Ask an administrator to unlock it.'),
+    expect(find.textContaining('Ask a manager to unlock it.'),
         findsOneWidget);
   });
 
@@ -270,7 +270,7 @@ void main() {
 
     await goIdle(tester);
 
-    expect(find.text('Administrator · Staff ID STF0012 · Tarkwa branch'), findsOneWidget);
+    expect(find.text('Manager · Staff ID STF0012 · Tarkwa branch'), findsOneWidget);
   });
 
   testWidgets('unlocking with changed roles signs out and explains',
