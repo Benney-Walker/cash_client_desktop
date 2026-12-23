@@ -287,7 +287,8 @@ void main() {
         tester,
         staffBackend: FakeStaffBackend(
           addStatus: 409,
-          addBody: errorBody(409, 'Phone number already exist'),
+          addBody: errorBody(409, 'Phone number already exist',
+              code: 'STAFF_PHONE_TAKEN'),
         ),
       );
       await goToReview(tester);
@@ -309,7 +310,8 @@ void main() {
         tester,
         staffBackend: FakeStaffBackend(
           addStatus: 409,
-          addBody: errorBody(409, 'Branch Tarkwa already has an active agent'),
+          addBody: errorBody(409, 'Branch Tarkwa already has an active agent',
+              code: 'BRANCH_HAS_ACTIVE_AGENT'),
         ),
       );
       await goToReview(tester);

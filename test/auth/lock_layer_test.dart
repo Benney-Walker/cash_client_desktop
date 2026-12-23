@@ -36,8 +36,11 @@ void main() {
           loginStaffIds.add(body['staffId'] as String);
           if (body['password'] == 'locked') {
             return http.Response(
-              errorBody(403, 'This account is locked after 5 wrong passwords. '
-                  'Ask a manager to unlock it'),
+              errorBody(
+                  403,
+                  'This account is locked after 5 wrong passwords. Ask an '
+                  'administrator to unlock it',
+                  code: 'ACCOUNT_LOCKED'),
               403,
             );
           }
@@ -225,7 +228,8 @@ void main() {
     expect(lockScreen, findsNothing);
     expect(sessions.session, isNull);
     expect(find.byKey(const Key('login.notice')), findsOneWidget);
-    expect(find.textContaining('Ask a manager to unlock it.'),
+    // The backend's own words (section 19), which still say administrator.
+    expect(find.textContaining('Ask an administrator to unlock it.'),
         findsOneWidget);
   });
 

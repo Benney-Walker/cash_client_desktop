@@ -1,4 +1,5 @@
 import '../api/api_exception.dart';
+import '../api/error_codes.dart';
 
 /// Thrown when someone who is neither a manager nor an agent signs
 /// in. Collectors use the mobile app.
@@ -42,9 +43,7 @@ String signInErrorMessage(Object error) {
 /// unlocks it (backend decision D29, 24 November 2026). Resetting the
 /// password doesn't unlock it.
 bool isAccountLocked(Object error) =>
-    error is ApiException &&
-    error.failure == ApiFailure.forbidden &&
-    (error.message ?? '').toLowerCase().contains('locked');
+    error is ApiException && error.hasCode(ErrorCodes.accountLocked);
 
 /// The backend's own words for a locked account, such as "This account is
 /// locked after 5 wrong passwords. Ask a manager to unlock it."

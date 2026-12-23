@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
+import '../api/error_codes.dart';
 import '../branches/branch_field.dart';
 import '../common/breadcrumb.dart';
 import '../common/choice_tile.dart';
@@ -282,9 +283,7 @@ class RegisterMemberFlowState extends State<RegisterMemberFlow> {
   }
 
   static bool _alreadySubmitted(Object error) =>
-      error is ApiException &&
-      error.failure == ApiFailure.conflict &&
-      (error.message ?? '').toLowerCase().contains('already been submitted');
+      error is ApiException && error.hasCode(ErrorCodes.kycAlreadySubmitted);
 
   Future<void> _retryUpload() async {
     if (_submitting) return;

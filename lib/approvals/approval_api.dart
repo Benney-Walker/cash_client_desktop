@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
+import '../api/error_codes.dart';
 import '../api/paged.dart';
 import '../members/member_api.dart' show MemberApi, commonFailureMessage;
 import 'approval_models.dart';
@@ -165,21 +166,18 @@ class ApprovalApi {
   }
 }
 
-/// A message for a failed review action or list. The backend's 409 reasons
-/// ("This member's KYC is VERIFIED and can't be reviewed", "This request
-/// was already approved") mean someone else got there first.
+/// A message for a failed review action or list. `KYC_NOT_REVIEWABLE` and
+/// `UPDATE_REQUEST_ALREADY_REVIEWED` mean someone else got there first.
 String approvalErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
-  final lower = (error.message ?? '').toLowerCase();
   switch (error.failure) {
     case ApiFailure.conflict:
-      if (lower.contains("can't be reviewed") ||
-          lower.contains('already approved') ||
-          lower.contains('already rejected')) {
+      if (error.hasCode(ErrorCodes.kycNotReviewable) ||
+          error.hasCode(ErrorCodes.updateRequestAlreadyReviewed)) {
         return 'This was already reviewed, probably by another '
             'manager. Refresh the list.';
       }
-      if (lower.contains('phone number')) {
+      if (error.hasCode(ErrorCodes.memberPhoneTaken)) {
         return 'Another member now uses this phone number, so the change '
             "can't be applied. Reject it with that reason.";
       }

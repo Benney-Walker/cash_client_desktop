@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
+import '../api/error_codes.dart';
 import '../common/main_button.dart';
 import '../common/panel_section.dart';
 import '../common/step_flow.dart';
@@ -204,9 +205,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
   }
 
   static bool _alreadySubmitted(Object error) =>
-      error is ApiException &&
-      error.failure == ApiFailure.conflict &&
-      (error.message ?? '').toLowerCase().contains('already been submitted');
+      error is ApiException && error.hasCode(ErrorCodes.kycAlreadySubmitted);
 
   @override
   Widget build(BuildContext context) {

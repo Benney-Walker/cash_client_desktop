@@ -127,7 +127,7 @@ void main() {
       ..uploadAnswers.add((
         409,
         errorBody(409, 'This ID number is already registered to another '
-            'member'),
+            'member', code: 'ID_NUMBER_TAKEN'),
       ));
     await pumpPage(tester, members);
     await search(tester, 'Ama');

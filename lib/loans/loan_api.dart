@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
+import '../api/error_codes.dart';
 import '../api/paged.dart';
 import '../common/money.dart';
 import '../members/member_api.dart' show commonFailureMessage;
@@ -224,12 +225,13 @@ String loanErrorMessage(Object error, {bool afterUnknownOutcome = false}) {
   final lower = message.toLowerCase();
   switch (error.failure) {
     case ApiFailure.conflict:
-      if (afterUnknownOutcome && lower.contains('waiting for review')) {
+      if (afterUnknownOutcome &&
+          error.hasCode(ErrorCodes.loanApplicationPending)) {
         return 'This member already has an application waiting. The '
             'connection dropped on the last try, so it was probably sent '
             'then. Check Applications before trying again.';
       }
-      if (lower.contains('already approved') || lower.contains('already rejected')) {
+      if (error.hasCode(ErrorCodes.applicationAlreadyReviewed)) {
         return 'This application was already reviewed, probably by another '
             'manager. Refresh the list.';
       }

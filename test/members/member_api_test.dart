@@ -23,10 +23,10 @@ void main() {
     image: KycImage.check('card.png', pngBytes).$1!,
   );
 
-  ApiException conflict(String message) =>
-      ApiException(ApiFailure.conflict, message: message, statusCode: 409);
-  ApiException badRequest(String message) =>
-      ApiException(ApiFailure.validation, message: message, statusCode: 400);
+  ApiException conflict(String message, [String? code]) => ApiException(
+      ApiFailure.conflict, message: message, statusCode: 409, code: code);
+  ApiException badRequest(String message, [String? code]) => ApiException(
+      ApiFailure.validation, message: message, statusCode: 400, code: code);
 
   group('registerMember', () {
     test('posts the details with the key and returns the new id', () async {
@@ -66,7 +66,8 @@ void main() {
       final backend = FakeMemberBackend()
         ..addAnswers.add((
           409,
-          errorBody(409, 'A member with this phone number already exists.'),
+          errorBody(409, 'A member with this phone number already exists.',
+            code: 'MEMBER_PHONE_TAKEN'),
         ));
 
       await expectLater(
@@ -114,7 +115,7 @@ void main() {
         ..uploadAnswers.add((
           409,
           errorBody(409, 'This ID number is already registered to another '
-              'member'),
+              'member', code: 'ID_NUMBER_TAKEN'),
         ));
 
       await expectLater(
@@ -127,8 +128,9 @@ void main() {
 
   group('registerErrorMessage', () {
     test('points a taken phone number to Contact and work', () {
-      final (message, step) = registerErrorMessage(
-          conflict('A member with this phone number already exists.'));
+      final (message, step) = registerErrorMessage(conflict(
+          'A member with this phone number already exists.',
+          'MEMBER_PHONE_TAKEN'));
 
       expect(message, 'Another member already uses this phone number.');
       expect(step, RegisterMemberStep.contactAndWork);
@@ -137,7 +139,8 @@ void main() {
     test('after a lost answer, a taken phone number is probably this member',
         () {
       final (message, _) = registerErrorMessage(
-        conflict('A member with this phone number already exists.'),
+        conflict('A member with this phone number already exists.',
+            'MEMBER_PHONE_TAKEN'),
         afterUnknownOutcome: true,
       );
 
@@ -146,20 +149,26 @@ void main() {
 
     test('maps branch, date and account type problems to their steps', () {
       expect(
-          registerErrorMessage(conflict('Branch information cannot be found'))
+          registerErrorMessage(conflict(
+                  'Branch information cannot be found', 'BRANCH_NOT_FOUND'))
               .$2,
           RegisterMemberStep.account);
       expect(
           registerErrorMessage(
-                  badRequest('Invalid date of birth; expected yyyy-MM-dd'))
+                  badRequest('Invalid date of birth; expected yyyy-MM-dd',
+                      'INVALID_DATE_OF_BIRTH'))
               .$2,
           RegisterMemberStep.personal);
       expect(
           registerErrorMessage(
-                  badRequest('Account type must be SAVINGS or CURRENT'))
+                  badRequest('Account type must be SAVINGS or CURRENT',
+                      'INVALID_ACCOUNT_TYPE'))
               .$2,
           RegisterMemberStep.account);
-      expect(registerErrorMessage(badRequest('Invalid phone number')).$2,
+      expect(
+          registerErrorMessage(
+                  badRequest('Invalid phone number', 'INVALID_PHONE_NUMBER'))
+              .$2,
           RegisterMemberStep.contactAndWork);
     });
 
@@ -181,7 +190,8 @@ void main() {
     test('explains the common upload problems', () {
       expect(
         kycErrorMessage(
-            conflict('This ID number is already registered to another member')),
+            conflict('This ID number is already registered to another member',
+                'ID_NUMBER_TAKEN')),
         'This ID number is already registered to another member.',
       );
       expect(

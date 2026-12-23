@@ -99,15 +99,24 @@ String loginBody({
       'refreshToken': refreshToken,
     });
 
-/// The backend's standard error body.
-String errorBody(int status, String message, {Map<String, String>? errors}) =>
-    jsonEncode({
+/// The backend's error body, with its specific [code] when given.
+String errorBody(int status, String message, {String? code}) => jsonEncode({
       'timestamp': '2026-11-13T12:00:00Z',
       'status': status,
       'error': 'Error',
       'message': message,
       'path': '/api/v1/auth/staff/login',
-      'errors': ?errors,
+      'code': ?code,
+    });
+
+/// The backend's validation failure: 400, the field messages as `message`,
+/// and no `code`.
+String validationBody(Map<String, String> fieldMessages) => jsonEncode({
+      'timestamp': '2026-11-13T12:00:00Z',
+      'status': 400,
+      'error': 'Bad Request',
+      'message': fieldMessages,
+      'path': '/api/v1/auth/staff/login',
     });
 
 /// An [AuthApi] whose login endpoint always answers with [status] and
@@ -295,6 +304,9 @@ class FakeStaffBackend {
   int? actionStatus;
   String actionMessage = 'Not allowed';
 
+  /// The error body's `code` for a refused action.
+  String? actionCode;
+
   /// When false, reading a record back after a release fails.
   bool detailsWork = true;
 
@@ -361,7 +373,7 @@ class FakeStaffBackend {
     if (s == null) return http.Response(errorBody(404, 'Not found'), 404);
     final failing = actionStatus;
     if (failing != null) {
-      return http.Response(errorBody(failing, actionMessage), failing);
+      return http.Response(errorBody(failing, actionMessage, code: actionCode), failing);
     }
     final action = route.length > 2 ? route[2] : '';
     if (route.first == 'staff' && action == '' && method == 'PUT') {
@@ -518,6 +530,9 @@ class FakeApprovalBackend {
   int? actionStatus;
   String actionMessage = 'Not allowed';
 
+  /// The error body's `code` for a refused action.
+  String? actionCode;
+
   /// A tiny valid PNG (1x1).
   static final pictureBytes = Uint8List.fromList(const [
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
@@ -582,7 +597,7 @@ class FakeApprovalBackend {
     }
     final failing = actionStatus;
     if (failing != null) {
-      return http.Response(errorBody(failing, actionMessage), failing);
+      return http.Response(errorBody(failing, actionMessage, code: actionCode), failing);
     }
     if (onMember && path == ApprovalApi.kycStatusPath(route[1])) {
       final record = kyc.where((r) => r['memberId'] == route[1]).firstOrNull;
@@ -1101,6 +1116,9 @@ class FakeLoanBackend {
   final requests = <http.Request>[];
   int? actionStatus;
   String actionMessage = 'Not allowed';
+
+  /// The error body's `code` for a refused action.
+  String? actionCode;
   bool dropApply = false;
 
   List<Map<String, dynamic>> products = [
@@ -1150,8 +1168,10 @@ class FakeLoanBackend {
   ];
 
   /// The JSON body of the last request whose path ends with [ending].
+  /// The body of the last change (not a read) to a path ending in [ending].
   Map<String, dynamic>? lastBody(String ending) {
-    final r = requests.lastWhere((r) => r.url.path.endsWith(ending));
+    final r = requests.lastWhere(
+        (r) => r.method != 'GET' && r.url.path.endsWith(ending));
     return r.body.isEmpty ? null : jsonDecode(r.body) as Map<String, dynamic>;
   }
 
@@ -1196,7 +1216,7 @@ class FakeLoanBackend {
         throw http.ClientException('connection dropped');
       }
       final failing = actionStatus;
-      if (failing != null) return http.Response(errorBody(failing, actionMessage), failing);
+      if (failing != null) return http.Response(errorBody(failing, actionMessage, code: actionCode), failing);
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       final created = loanApplicationJson(
         id: 'app-${applications.length + 1}',
@@ -1244,7 +1264,7 @@ class FakeLoanBackend {
   http.Response _review(http.Request request, List<String> segments) {
     final failing = actionStatus;
     if (failing != null) {
-      return http.Response(errorBody(failing, actionMessage), failing);
+      return http.Response(errorBody(failing, actionMessage, code: actionCode), failing);
     }
     final id = segments[segments.length - 2];
     final a = applications.where((a) => a['id'] == id).first;

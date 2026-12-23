@@ -73,11 +73,26 @@ void main() {
           failsWith(ApiFailure.unauthorized));
     });
 
-    test('400 carries the field errors from the backend', () async {
+    test("the backend's code is kept", () async {
+      final api = fakeAuthApi(
+        409,
+        errorBody(409, 'Phone number already exist',
+            code: 'STAFF_PHONE_TAKEN'),
+      );
+      try {
+        await api.login(staffId: 'a', password: 'b');
+        fail('expected an ApiException');
+      } on ApiException catch (e) {
+        expect(e.code, 'STAFF_PHONE_TAKEN');
+        expect(e.hasCode('STAFF_PHONE_TAKEN'), isTrue);
+        expect(e.message, 'Phone number already exist');
+      }
+    });
+
+    test('400 carries the field messages from the backend', () async {
       final api = fakeAuthApi(
         400,
-        errorBody(400, 'Validation failed',
-            errors: {'staffId': 'Staff Id cannot be null'}),
+        validationBody({'staffId': 'Staff Id cannot be null'}),
       );
       try {
         await api.login(staffId: '', password: 'b');

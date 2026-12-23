@@ -7,6 +7,7 @@ import 'package:http_parser/http_parser.dart';
 import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
+import '../api/error_codes.dart';
 import 'member_models.dart';
 import 'member_profile.dart';
 import 'member_update.dart';
@@ -262,12 +263,26 @@ class MemberApi {
   if (error is! ApiException) {
     return ('Something went wrong. Try again.', null);
   }
-  final message = error.message ?? '';
-  final lower = message.toLowerCase();
-  switch (error.failure) {
-    case ApiFailure.conflict:
-      if (lower.contains('phone number')) {
-        return (
+  final known = _knownRegisterError(error, afterUnknownOutcome);
+  if (known != null) {
+    return known;
+  }
+  if (error.failure == ApiFailure.network) {
+    return (
+      "Couldn't reach the server, so it isn't clear whether the member "
+          'was registered. Try again.',
+      null,
+    );
+  }
+  return (commonFailureMessage(error, action: 'register members'), null);
+}
+
+(String, RegisterMemberStep)? _knownRegisterError(
+  ApiException error,
+  bool afterUnknownOutcome,
+) =>
+    switch (error.code) {
+      ErrorCodes.memberPhoneTaken => (
           afterUnknownOutcome
               ? 'A member with this phone number already exists. The '
                   'connection dropped on the last try, so this member was '
@@ -275,63 +290,38 @@ class MemberApi {
                   'again.'
               : 'Another member already uses this phone number.',
           RegisterMemberStep.contactAndWork,
-        );
-      }
-      if (lower.contains('branch')) {
-        return (
+        ),
+      ErrorCodes.branchNotFound => (
           "That branch couldn't be found. Choose another.",
           RegisterMemberStep.account,
-        );
-      }
-    case ApiFailure.validation:
-      if (lower.contains('phone number')) {
-        return (
+        ),
+      ErrorCodes.invalidPhoneNumber => (
           'The phone number must be 10 digits starting with 0.',
           RegisterMemberStep.contactAndWork,
-        );
-      }
-      if (lower.contains('date of birth')) {
-        return (
+        ),
+      ErrorCodes.invalidDateOfBirth => (
           'The date of birth must be a real date, as yyyy-mm-dd.',
           RegisterMemberStep.personal,
-        );
-      }
-      if (lower.contains('account type')) {
-        return (
+        ),
+      ErrorCodes.invalidAccountType => (
           'Choose Savings or Current.',
           RegisterMemberStep.account,
-        );
-      }
-    case ApiFailure.network:
-      return (
-        "Couldn't reach the server, so it isn't clear whether the member "
-            'was registered. Try again.',
-        null,
-      );
-    default:
-      break;
-  }
-  return (commonFailureMessage(error, action: 'register members'), null);
-}
+        ),
+      _ => null,
+    };
 
 /// A message for a failed ID document upload.
 String kycErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
-  final message = error.message ?? '';
-  final lower = message.toLowerCase();
   if (error.statusCode == 413) {
     return 'The ID image must be 5 MB or smaller. Choose a smaller one.';
   }
-  switch (error.failure) {
-    case ApiFailure.conflict:
-      if (lower.contains('another member')) {
-        return 'This ID number is already registered to another member.';
-      }
-    case ApiFailure.network:
-      return "Couldn't reach the server, so it isn't clear whether the ID "
-          'document was received. Try again.';
-    default:
-      break;
+  if (error.hasCode(ErrorCodes.idNumberTaken)) {
+    return 'This ID number is already registered to another member.';
+  }
+  if (error.failure == ApiFailure.network) {
+    return "Couldn't reach the server, so it isn't clear whether the ID "
+        'document was received. Try again.';
   }
   return commonFailureMessage(error, action: 'upload ID documents');
 }
@@ -339,21 +329,18 @@ String kycErrorMessage(Object error) {
 /// A message for a failed contact change, saved directly or requested.
 String memberUpdateErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
-  final lower = (error.message ?? '').toLowerCase();
+  if (error.hasCode(ErrorCodes.memberPhoneTaken)) {
+    return 'Another member already uses this phone number.';
+  }
+  if (error.hasCode(ErrorCodes.memberUpdatePending)) {
+    return 'This member already has a change waiting for approval. '
+        'Wait for a manager to review it.';
+  }
+  if (error.hasCode(ErrorCodes.nothingToChange)) {
+    return "These are the member's current details. Change at least "
+        'one before sending.';
+  }
   switch (error.failure) {
-    case ApiFailure.conflict:
-      if (lower.contains('phone number')) {
-        return 'Another member already uses this phone number.';
-      }
-      if (lower.contains('waiting')) {
-        return 'This member already has a change waiting for approval. '
-            'Wait for a manager to review it.';
-      }
-    case ApiFailure.validation:
-      if (lower.contains('nothing to change')) {
-        return "These are the member's current details. Change at least "
-            'one before sending.';
-      }
     case ApiFailure.forbidden:
       return 'Only managers can change member details directly.';
     case ApiFailure.network:

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
+import '../api/error_codes.dart';
 import '../auth/staff_profile.dart';
 import 'add_staff_step.dart';
 import 'staff_models.dart';
@@ -183,21 +184,18 @@ class StaffApi {
 /// A message for a failed staff action. The backend's 409 reasons are
 /// written for staff ("You cannot deactivate your own account", "Branch
 /// Tarkwa already has an active agent", …), so they're shown as they are,
-/// with clearer words for the duplicate checks.
+/// with clearer words for the duplicate checks (by their `code`).
 String staffActionErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
   final message = error.message?.trim() ?? '';
-  final lower = message.toLowerCase();
-  if (error.failure == ApiFailure.conflict) {
-    if (lower.contains('phone number already')) {
-      return 'Another staff member already uses this phone number.';
-    }
-    if (lower.contains('email already')) {
-      return 'Another staff member already uses this email address.';
-    }
-    if (lower.contains('staff already exist')) {
-      return 'Another staff member has this name and date of birth.';
-    }
+  if (error.hasCode(ErrorCodes.staffPhoneTaken)) {
+    return 'Another staff member already uses this phone number.';
+  }
+  if (error.hasCode(ErrorCodes.staffEmailTaken)) {
+    return 'Another staff member already uses this email address.';
+  }
+  if (error.hasCode(ErrorCodes.staffAlreadyExists)) {
+    return 'Another staff member has this name and date of birth.';
   }
   if (error.failure == ApiFailure.notFound) {
     return 'This staff member no longer exists.';
@@ -223,48 +221,19 @@ String staffActionErrorMessage(Object error) {
 
 /// A message for a failed add-staff call, and the step to fix it in.
 ///
-/// The backend's 409 messages are matched by their text, which is all it
-/// sends. Anything unrecognised is shown as the backend wrote it.
+/// The backend's `code` picks the step. Anything unrecognised is shown as
+/// the backend wrote it.
 (String, AddStaffStep?) addStaffErrorMessage(Object error) {
   if (error is! ApiException) {
     return ('Something went wrong. Try again.', null);
   }
   final message = error.message ?? '';
-  final lower = message.toLowerCase();
+  final known = _knownAddStaffError(error, message);
+  if (known != null) {
+    return known;
+  }
   switch (error.failure) {
     case ApiFailure.conflict:
-      if (lower.contains('phone number')) {
-        return (
-          'Another staff member already uses this phone number.',
-          AddStaffStep.contact,
-        );
-      }
-      if (lower.contains('email')) {
-        return (
-          'Another staff member already uses this email address.',
-          AddStaffStep.contact,
-        );
-      }
-      if (lower.contains('active agent')) {
-        return (
-          '$message. A branch can have only one active agent.',
-          AddStaffStep.roleAndBranch,
-        );
-      }
-      if (lower.contains('branch not found')) {
-        return (
-          "That branch doesn't exist any more. Choose another.",
-          AddStaffStep.roleAndBranch,
-        );
-      }
-      if (lower.contains('staff already exist')) {
-        return (
-          'A staff member with this name and date of birth already exists. '
-              'If the connection dropped while adding them, they were '
-              'probably added.',
-          AddStaffStep.personal,
-        );
-      }
       return (
         message.isEmpty
             ? 'This staff member clashes with an existing record.'
@@ -303,3 +272,30 @@ String staffActionErrorMessage(Object error) {
       );
   }
 }
+
+(String, AddStaffStep)? _knownAddStaffError(ApiException error, String message) =>
+    switch (error.code) {
+      ErrorCodes.staffPhoneTaken => (
+          'Another staff member already uses this phone number.',
+          AddStaffStep.contact,
+        ),
+      ErrorCodes.staffEmailTaken => (
+          'Another staff member already uses this email address.',
+          AddStaffStep.contact,
+        ),
+      ErrorCodes.branchHasActiveAgent => (
+          '$message. A branch can have only one active agent.',
+          AddStaffStep.roleAndBranch,
+        ),
+      ErrorCodes.branchNotFound => (
+          "That branch doesn't exist any more. Choose another.",
+          AddStaffStep.roleAndBranch,
+        ),
+      ErrorCodes.staffAlreadyExists => (
+          'A staff member with this name and date of birth already exists. '
+              'If the connection dropped while adding them, they were '
+              'probably added.',
+          AddStaffStep.personal,
+        ),
+      _ => null,
+    };

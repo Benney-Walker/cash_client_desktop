@@ -35,7 +35,8 @@ void main() {
     test('a 409 is a conflict carrying the backend message', () async {
       final backend = FakeStaffBackend(
         addStatus: 409,
-        addBody: errorBody(409, 'Phone number already exist'),
+        addBody: errorBody(409, 'Phone number already exist',
+            code: 'STAFF_PHONE_TAKEN'),
       );
 
       await expectLater(
@@ -43,34 +44,49 @@ void main() {
         throwsA(isA<ApiException>()
             .having((e) => e.failure, 'failure', ApiFailure.conflict)
             .having((e) => e.message, 'message',
-                'Phone number already exist')),
+                'Phone number already exist')
+            .having((e) => e.code, 'code', 'STAFF_PHONE_TAKEN')),
       );
     });
   });
 
   group('addStaffErrorMessage', () {
-    (String, AddStaffStep?) forConflict(String message) =>
+    (String, AddStaffStep?) forConflict(String message, [String? code]) =>
         addStaffErrorMessage(
-          ApiException(ApiFailure.conflict, message: message, statusCode: 409),
+          ApiException(
+            ApiFailure.conflict,
+            message: message,
+            statusCode: 409,
+            code: code,
+          ),
         );
 
     test('points duplicate contact details to the Contact step', () {
-      expect(forConflict('Phone number already exist').$2,
+      expect(forConflict('Phone number already exist', 'STAFF_PHONE_TAKEN').$2,
           AddStaffStep.contact);
-      expect(forConflict('Email already exist').$2, AddStaffStep.contact);
+      expect(forConflict('Email already exist', 'STAFF_EMAIL_TAKEN').$2,
+          AddStaffStep.contact);
     });
 
     test('points the one-agent rule to Role and branch', () {
-      final (message, step) =
-          forConflict('Branch Tarkwa already has an active agent');
+      final (message, step) = forConflict(
+          'Branch Tarkwa already has an active agent',
+          'BRANCH_HAS_ACTIVE_AGENT');
       expect(message, contains('only one active agent'));
       expect(step, AddStaffStep.roleAndBranch);
     });
 
     test('explains an existing staff member', () {
-      final (message, step) = forConflict('Staff already exist');
+      final (message, step) =
+          forConflict('Staff already exist', 'STAFF_ALREADY_EXISTS');
       expect(message, contains('already exists'));
       expect(step, AddStaffStep.personal);
+    });
+
+    test('goes by the code, not the wording', () {
+      expect(forConflict('Reworded by the backend', 'STAFF_PHONE_TAKEN').$2,
+          AddStaffStep.contact);
+      expect(forConflict('Phone number already exist').$2, isNull);
     });
 
     test('shows an unknown conflict as the backend wrote it', () {

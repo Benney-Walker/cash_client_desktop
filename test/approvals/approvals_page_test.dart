@@ -165,7 +165,8 @@ void main() {
         (tester) async {
       final approvals = FakeApprovalBackend()
         ..actionStatus = 409
-        ..actionMessage = "This member's KYC is VERIFIED and can't be reviewed";
+        ..actionMessage = "This member's KYC is VERIFIED and can't be reviewed"
+        ..actionCode = 'KYC_NOT_REVIEWABLE';
       await pumpPage(tester, approvals: approvals);
       await tapKey(tester, 'kyc.approve');
 

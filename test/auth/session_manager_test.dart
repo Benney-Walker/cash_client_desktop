@@ -349,6 +349,7 @@ void main() {
         message: 'This account is locked after 5 wrong passwords. Ask an '
             'administrator to unlock it',
         statusCode: 403,
+        code: 'ACCOUNT_LOCKED',
       );
 
       expect(isAccountLocked(locked), isTrue);
@@ -359,7 +360,14 @@ void main() {
       );
       expect(
         isAccountLocked(const ApiException(ApiFailure.forbidden,
-            message: 'Collectors sign in through the collector app')),
+            message: 'Collectors sign in through the collector app',
+            code: 'COLLECTOR_MUST_USE_APP')),
+        isFalse,
+      );
+      // Only the code counts, not the wording.
+      expect(
+        isAccountLocked(const ApiException(ApiFailure.forbidden,
+            message: 'This account is locked')),
         isFalse,
       );
       expect(isAccountLocked(const ApiException(ApiFailure.unauthorized)),

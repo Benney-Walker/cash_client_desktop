@@ -105,7 +105,8 @@ void main() {
         (tester) async {
       final backend = FakeMemberBackend()
         ..contactAnswers.add(
-            (409, errorBody(409, 'A member with this phone number already exists.')));
+            (409, errorBody(409, 'A member with this phone number already exists.',
+                code: 'MEMBER_PHONE_TAKEN')));
       await pumpPane(tester, admin: true, memberBackend: backend);
       await tapKey(tester, 'editContact');
       await tester.enterText(key('phone'), '0559998887');
@@ -183,7 +184,8 @@ void main() {
       final backend = FakeMemberBackend()
         ..contactAnswers.add((
           409,
-          errorBody(409, 'This member already has a change waiting for approval'),
+          errorBody(409, 'This member already has a change waiting for approval',
+              code: 'MEMBER_UPDATE_PENDING'),
         ));
       await pumpPane(tester, admin: false, memberBackend: backend);
       await tapKey(tester, 'requestChange');
