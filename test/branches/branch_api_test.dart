@@ -13,7 +13,7 @@ void main() {
 
       expect(branches.map((b) => b.name), ['Accra', 'Tarkwa']);
       expect(backend.requests.single.url.toString(),
-          '$testBaseUrl/api/branch/v1/all');
+          '$testBaseUrl/api/v1/branches');
     });
 
     test('reads id and name, the only fields the backend sends', () async {

@@ -79,7 +79,7 @@ void main() {
   });
 
   group('uploadKycDocument', () {
-    test('sends the member, document type, ID number and image', () async {
+    test('sends the member in the path, the document type, ID number and image', () async {
       final backend = FakeMemberBackend();
 
       await backend.api.uploadKycDocument(
@@ -88,8 +88,8 @@ void main() {
       );
 
       final upload = backend.uploads.single;
+      expect(upload.memberId, 'm-1');
       expect(upload.fields, {
-        'memberId': 'm-1',
         'documentType': 'ECOWAS_CARD',
         'idNumber': 'GHA-123456789-0',
       });

@@ -27,19 +27,22 @@ class MemberApi {
     this.uploadTimeout = const Duration(seconds: 60),
   });
 
-  static const addMemberPath = '/api/member/v1/add-member';
-  static const memberDetailsPath = '/api/member/v1/member-details';
+  /// `POST` registers a member; `/{memberId}` reads (`GET`) or, for
+  /// Managers, edits (`PUT`) one.
+  static const membersPath = '/api/v1/members';
+  static const searchPath = '/api/v1/members/search';
+  static const myRequestsPath = '/api/v1/staff/me/member-update-requests';
+  static const kycDocumentSegment = 'kyc-document';
+  static const updateRequestsSegment = 'update-requests';
 
-  /// Built on the backend 23 November 2026 (`66115b2`).
-  static const searchPath = '/api/member/v1/search-members';
+  /// `/api/v1/members/{memberId}`.
+  static String memberPath(String memberId) =>
+      '$membersPath/${Uri.encodeComponent(memberId)}';
 
   /// The backend only needs a non-blank query; the desktop waits for two
   /// characters so a single letter doesn't list half the members.
   static const minQueryLength = 2;
   static const pageSize = 20;
-  static const kycUploadPath = '/api/member/v1/kyc-document-upload';
-  static const updateRequestsPath = '/api/member/v1/update-requests';
-  static const adminUpdateMemberPath = '/api/admin/v1/update-member';
 
   /// How many of the signed-in staff member's own requests are read to find
   /// the latest one for a member (the backend's largest page).
@@ -52,7 +55,7 @@ class MemberApi {
   /// Longer than [timeout]: an ID image can be up to 5 MB.
   final Duration uploadTimeout;
 
-  /// `POST /api/member/v1/add-member`. The member starts as PENDING, with a
+  /// `POST /api/v1/members`. The member starts as PENDING, with a
   /// shares account and the chosen account, all inactive until their ID is
   /// verified. Returns the new member's id, which the ID upload needs.
   ///
@@ -65,7 +68,7 @@ class MemberApi {
   }) async {
     final response = await sendChecked(
       () => _client.post(
-        apiUri(_baseUrl, addMemberPath),
+        apiUri(_baseUrl, membersPath),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -81,7 +84,7 @@ class MemberApi {
     return id;
   }
 
-  /// `GET /api/member/v1/search-members`: members of every branch matching
+  /// `GET /api/v1/members/search`: members of every branch matching
   /// part of a name, part of a phone number, or an exact account number,
   /// sorted by last then first name. Managers and Agents.
   ///
@@ -103,13 +106,13 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `GET /api/member/v1/member-details/{memberId}`.
+  /// `GET /api/v1/members/{memberId}`.
   ///
   /// Throws [ApiException]; `notFound` (404) for an unknown member.
   Future<MemberProfile> fetchMember(String memberId) async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$memberDetailsPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, memberPath(memberId)),
         headers: const {'Accept': 'application/json'},
       ),
       timeout: timeout,
@@ -118,7 +121,7 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `PUT /api/admin/v1/update-member/{memberId}` (Managers): saves
+  /// `PUT /api/v1/members/{memberId}` (Managers): saves
   /// the new phone number, address and occupation at once and returns the
   /// member's details.
   ///
@@ -130,8 +133,7 @@ class MemberApi {
   ) async {
     final response = await sendChecked(
       () => _client.put(
-        apiUri(_baseUrl,
-            '$adminUpdateMemberPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, memberPath(memberId)),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -144,7 +146,7 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `POST /api/member/v1/update-requests/{memberId}`: asks a
+  /// `POST /api/v1/members/{memberId}/update-requests`: asks a
   /// Manager to approve new contact details for a member of any
   /// branch.
   ///
@@ -157,8 +159,7 @@ class MemberApi {
   ) async {
     final response = await sendChecked(
       () => _client.post(
-        apiUri(_baseUrl,
-            '$updateRequestsPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, '${memberPath(memberId)}/$updateRequestsSegment'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -172,12 +173,13 @@ class MemberApi {
   }
 
   /// The signed-in staff member's latest request for [memberId], from the
-  /// first page of `GET /api/member/v1/update-requests/mine` (newest first),
+  /// first page of `GET /api/v1/staff/me/member-update-requests` (newest
+  /// first),
   /// or null when there's none there.
   Future<MemberUpdateRequestRecord?> latestOwnRequest(String memberId) async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$updateRequestsPath/mine', {
+        apiUri(_baseUrl, myRequestsPath, {
           'page': '0',
           'size': '$myRequestsPageSize',
         }),
@@ -193,7 +195,7 @@ class MemberApi {
     return page.items.where((r) => r.memberId == memberId).firstOrNull;
   }
 
-  /// `POST /api/member/v1/kyc-document-upload` (multipart). Sends the ID
+  /// `POST /api/v1/members/{memberId}/kyc-document` (multipart). Sends the ID
   /// document for review; the member's accounts are activated once it's
   /// verified.
   ///
@@ -207,10 +209,9 @@ class MemberApi {
   }) async {
     http.MultipartRequest build() => http.MultipartRequest(
           'POST',
-          apiUri(_baseUrl, kycUploadPath),
+          apiUri(_baseUrl, '${memberPath(memberId)}/$kycDocumentSegment'),
         )
           ..headers['Accept'] = 'application/json'
-          ..fields['memberId'] = memberId
           ..fields['documentType'] = document.type.backendName
           ..fields['idNumber'] = document.idNumber
           ..files.add(

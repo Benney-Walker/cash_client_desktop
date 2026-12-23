@@ -26,7 +26,7 @@ class StaffApi {
   final http.Client _client;
   final Duration timeout;
 
-  /// `POST /api/staff/v1/add-staff` (Manager only). The backend
+  /// `POST /api/v1/staff` (Manager only). The backend
   /// answers an empty 200 and texts the new staff member their staff ID.
   ///
   /// Throws [ApiException]: `validation` (400) for a field the backend
@@ -36,7 +36,7 @@ class StaffApi {
   Future<void> addStaff(NewStaff staff) async {
     await sendChecked(
       () => _client.post(
-        apiUri(_baseUrl, '/api/staff/v1/add-staff'),
+        apiUri(_baseUrl, staffPath),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -47,7 +47,13 @@ class StaffApi {
     );
   }
 
-  static const _staff = '/api/staff/v1';
+  static const staffPath = '/api/v1/staff';
+  static const collectorsPath = '/api/v1/collectors';
+  static const _activeStatus = 'ACTIVE';
+  static const _inactiveStatus = 'INACTIVE';
+
+  String _onePath(String staffId) =>
+      '$staffPath/${Uri.encodeComponent(staffId)}';
 
   Future<StaffMember> _member(Future<http.Response> Function() request) async {
     final response = await sendChecked(request, timeout: timeout);
@@ -55,9 +61,18 @@ class StaffApi {
         (throw unexpectedOk());
   }
 
-  Future<http.Response> _postEmpty(String path) => _client.post(
+  Future<http.Response> _delete(String path) => _client.delete(
         apiUri(_baseUrl, path),
         headers: const {'Accept': 'application/json'},
+      );
+
+  Future<http.Response> _patchJson(String path, Object body) => _client.patch(
+        apiUri(_baseUrl, path),
+        headers: const {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(body),
       );
 
   Future<http.Response> _putJson(String path, Object body) => _client.put(
@@ -69,12 +84,12 @@ class StaffApi {
         body: jsonEncode(body),
       );
 
-  /// `GET /api/staff/v1/all-staff`: everyone for a Manager, their
+  /// `GET /api/v1/staff`: everyone for a Manager, their
   /// own branch for an Agent. Sorted here by name.
   Future<List<StaffMember>> listStaff() async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$_staff/all-staff'),
+        apiUri(_baseUrl, staffPath),
         headers: const {'Accept': 'application/json'},
       ),
       timeout: timeout,
@@ -86,12 +101,12 @@ class StaffApi {
           a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
   }
 
-  /// `GET /api/staff/v1/me`: the signed-in staff member's own profile, with
+  /// `GET /api/v1/staff/me`: the signed-in staff member's own profile, with
   /// their branch and current roles.
   Future<StaffProfile> fetchMe() async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$_staff/me'),
+        apiUri(_baseUrl, '$staffPath/me'),
         headers: const {'Accept': 'application/json'},
       ),
       timeout: timeout,
@@ -100,28 +115,25 @@ class StaffApi {
         (throw unexpectedOk());
   }
 
-  /// `GET /api/staff/v1/staff-details/{staffId}`.
+  /// `GET /api/v1/staff/{staffId}`.
   Future<StaffMember> fetchStaff(String staffId) => _member(
         () => _client.get(
-          apiUri(_baseUrl, '$_staff/staff-details/${Uri.encodeComponent(staffId)}'),
+          apiUri(_baseUrl, _onePath(staffId)),
           headers: const {'Accept': 'application/json'},
         ),
       );
 
-  /// `PUT /api/staff/v1/update-staff/{staffId}` (Managers).
+  /// `PUT /api/v1/staff/{staffId}` (Managers).
   Future<StaffMember> updateProfile(String staffId, StaffProfileUpdate update) =>
-      _member(() => _putJson(
-            '$_staff/update-staff/${Uri.encodeComponent(staffId)}',
-            update.toJson(),
-          ));
+      _member(() => _putJson(_onePath(staffId), update.toJson()));
 
-  /// `PUT /api/staff/v1/update-roles/{staffId}` (Managers): replaces
+  /// `PUT /api/v1/staff/{staffId}/roles` (Managers): replaces
   /// the roles. The backend keeps at least one active Manager, one
   /// active Agent per branch, and refuses removing your own Manager
   /// role.
   Future<StaffMember> updateRoles(String staffId, Set<StaffRoleOption> roles) =>
       _member(() => _putJson(
-            '$_staff/update-roles/${Uri.encodeComponent(staffId)}',
+            '${_onePath(staffId)}/roles',
             {
               'roles': [
                 for (final r in StaffRoleOption.values)
@@ -130,29 +142,32 @@ class StaffApi {
             },
           ));
 
-  /// `POST /api/staff/v1/deactivate/{staffId}` (Managers): signs them
-  /// out everywhere.
-  Future<StaffMember> deactivate(String staffId) => _member(
-      () => _postEmpty('$_staff/deactivate/${Uri.encodeComponent(staffId)}'));
+  /// `PATCH /api/v1/staff/{staffId}/status` with `INACTIVE` (Managers):
+  /// signs them out everywhere.
+  Future<StaffMember> deactivate(String staffId) =>
+      _changeStatus(staffId, _inactiveStatus);
 
-  /// `POST /api/staff/v1/reactivate/{staffId}` (Managers).
-  Future<StaffMember> reactivate(String staffId) => _member(
-      () => _postEmpty('$_staff/reactivate/${Uri.encodeComponent(staffId)}'));
+  /// `PATCH /api/v1/staff/{staffId}/status` with `ACTIVE` (Managers).
+  Future<StaffMember> reactivate(String staffId) =>
+      _changeStatus(staffId, _activeStatus);
 
-  /// `POST /api/admin/v1/staff/{staffId}/unlock` (Managers): clears a
-  /// lock from 5 wrong passwords.
-  Future<StaffMember> unlock(String staffId) => _member(() => _postEmpty(
-      '/api/admin/v1/staff/${Uri.encodeComponent(staffId)}/unlock'));
+  Future<StaffMember> _changeStatus(String staffId, String status) => _member(
+      () => _patchJson('${_onePath(staffId)}/status', {'status': status}));
 
-  /// `POST /api/staff/v1/collectors/{staffId}/release-device`: frees a
+  /// `DELETE /api/v1/staff/{staffId}/lock` (Managers): clears a lock from
+  /// 5 wrong passwords.
+  Future<StaffMember> unlock(String staffId) =>
+      _member(() => _delete('${_onePath(staffId)}/lock'));
+
+  /// `DELETE /api/v1/collectors/{staffId}/device`: frees a
   /// collector's registered phone and signs them out everywhere; their next
   /// sign-in registers the new phone. Agents for their own branch,
   /// Managers for all. Answers 204.
   Future<void> releaseDevice(String staffId) async {
     final http.Response response;
     try {
-      response = await _postEmpty(
-        '$_staff/collectors/${Uri.encodeComponent(staffId)}/release-device',
+      response = await _delete(
+        '$collectorsPath/${Uri.encodeComponent(staffId)}/device',
       ).timeout(timeout);
     } on TimeoutException {
       throw const ApiException(ApiFailure.network);

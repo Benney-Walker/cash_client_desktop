@@ -55,7 +55,7 @@ void main() {
     );
 
     final (path, body) = backend.sent.single;
-    expect(path, '/api/transaction/v1/deposit');
+    expect(path, '/api/v1/deposits');
     expect(body, {
       'idempotencyKey': 'key-1',
       'accountNumber': '2004567',

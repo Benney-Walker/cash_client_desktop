@@ -24,13 +24,19 @@ class LoanApi {
     this.timeout = const Duration(seconds: 20),
   });
 
-  static const productsPath = '/api/loan/v1/products';
-  static const applicationsPath = '/api/loan/v1/applications';
-  static const memberLoansPath = '/api/loan/v1/members';
-  static const loanPath = '/api/loan/v1/loans';
-  static const adminProductsPath = '/api/admin/v1/loan-products';
-  static const adminApplicationsPath = '/api/admin/v1/loan-applications';
-  static const portfolioPath = '/api/report/v1/loan-portfolio';
+  /// `GET` lists the products; Managers `POST` a new one and `PUT`
+  /// `/{id}` to change one.
+  static const productsPath = '/api/v1/loan-products';
+  static const applicationsPath = '/api/v1/loan-applications';
+  static const memberLoansPath = '/api/v1/members';
+  static const loanPath = '/api/v1/loans';
+  static const portfolioPath = '/api/v1/reports/loan-portfolio';
+  static const _approvedStatus = 'APPROVED';
+  static const _rejectedStatus = 'REJECTED';
+
+  /// `/api/v1/loan-applications/{id}/status`: the review.
+  static String applicationStatusPath(String id) =>
+      '$applicationsPath/${Uri.encodeComponent(id)}/status';
   static const pageSize = 20;
 
   final String _baseUrl;
@@ -51,7 +57,7 @@ class LoanApi {
     return decodeJson(response.body);
   }
 
-  /// `GET /api/loan/v1/products`: Agents get the active ones,
+  /// `GET /api/v1/loan-products`: Agents get the active ones,
   /// Managers all. Sorted by name.
   Future<List<LoanProduct>> products() async {
     final json = await _get(productsPath);
@@ -60,19 +66,19 @@ class LoanApi {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  /// `POST /api/admin/v1/loan-products` (Managers).
+  /// `POST /api/v1/loan-products` (Managers).
   Future<LoanProduct> createProduct(LoanProductDraft draft) =>
       _product(() => _client.post(
-            apiUri(_baseUrl, adminProductsPath),
+            apiUri(_baseUrl, productsPath),
             headers: _json,
             body: jsonEncode(draft.toJson()),
           ));
 
-  /// `PUT /api/admin/v1/loan-products/{id}` (Managers): replaces the
+  /// `PUT /api/v1/loan-products/{id}` (Managers): replaces the
   /// terms, including switching it off.
   Future<LoanProduct> updateProduct(int id, LoanProductDraft draft) =>
       _product(() => _client.put(
-            apiUri(_baseUrl, '$adminProductsPath/$id'),
+            apiUri(_baseUrl, '$productsPath/$id'),
             headers: _json,
             body: jsonEncode(draft.toJson()),
           ));
@@ -83,7 +89,7 @@ class LoanApi {
         (throw unexpectedOk());
   }
 
-  /// `POST /api/loan/v1/applications` (answers 201).
+  /// `POST /api/v1/loan-applications` (answers 201).
   Future<LoanApplicationRecord> apply(NewLoanApplication application) async {
     final response = await _send(
       () => _client.post(
@@ -97,7 +103,7 @@ class LoanApi {
         (throw unexpectedOk());
   }
 
-  /// `GET /api/loan/v1/applications?status=`, newest first.
+  /// `GET /api/v1/loan-applications?status=`, newest first.
   Future<PagedResult<LoanApplicationRecord>> applications(
     LoanApplicationStatus status, {
     int page = 0,
@@ -125,14 +131,14 @@ class LoanApi {
     return page?.items ?? (throw unexpectedOk());
   }
 
-  /// `GET /api/loan/v1/applications/{id}`, with its guarantors.
+  /// `GET /api/v1/loan-applications/{id}`, with its guarantors.
   Future<LoanApplicationRecord> application(String id) async =>
       LoanApplicationRecord.fromJson(
         await _get('$applicationsPath/${Uri.encodeComponent(id)}'),
       ) ??
       (throw unexpectedOk());
 
-  /// `GET /api/loan/v1/members/{memberId}/loans`, newest first.
+  /// `GET /api/v1/members/{memberId}/loans`, newest first.
   Future<List<LoanDetails>> memberLoans(String memberId) async {
     final json =
         await _get('$memberLoansPath/${Uri.encodeComponent(memberId)}/loans');
@@ -140,14 +146,14 @@ class LoanApi {
     return json.map(LoanDetails.fromJson).whereType<LoanDetails>().toList();
   }
 
-  /// `GET /api/loan/v1/loans/{loanId}`, with its installments.
+  /// `GET /api/v1/loans/{loanId}`, with its installments.
   Future<LoanDetails> loan(String loanId) async =>
       LoanDetails.fromJson(
         await _get('$loanPath/${Uri.encodeComponent(loanId)}'),
       ) ??
       (throw unexpectedOk());
 
-  /// The active loans, from `GET /api/report/v1/loan-portfolio` (an Agent's
+  /// The active loans, from `GET /api/v1/reports/loan-portfolio` (an Agent's
   /// branch, or every branch for a Manager).
   Future<List<PortfolioLoan>> activeLoans() async {
     final json = await _get(portfolioPath);
@@ -156,31 +162,30 @@ class LoanApi {
     return loans.map(PortfolioLoan.fromJson).whereType<PortfolioLoan>().toList();
   }
 
-  /// `POST /api/admin/v1/loan-applications/{id}/approve`: pays the loan
-  /// into the member's savings or current account at once, less the fee.
-  /// [amount] approves less than was asked; null approves it in full.
-  Future<LoanApplicationRecord> approve(String id, {Money? amount}) async {
-    final response = await sendChecked(
-      () => _client.post(
-        apiUri(_baseUrl,
-            '$adminApplicationsPath/${Uri.encodeComponent(id)}/approve'),
-        headers: _json,
-        body: amount == null ? null : jsonEncode({'approvedAmount': amount.toJson()}),
-      ),
-      timeout: timeout,
-    );
-    return LoanApplicationRecord.fromJson(decodeJson(response.body)) ??
-        (throw unexpectedOk());
-  }
+  /// `PATCH /api/v1/loan-applications/{id}/status` with `APPROVED`: pays
+  /// the loan into the member's savings or current account at once, less
+  /// the fee. [amount] approves less than was asked; null approves it in
+  /// full.
+  Future<LoanApplicationRecord> approve(String id, {Money? amount}) =>
+      _review(id, {
+        'status': _approvedStatus,
+        'approvedAmount': ?amount?.toJson(),
+      });
 
-  /// `POST /api/admin/v1/loan-applications/{id}/reject` with `{reason}`.
-  Future<LoanApplicationRecord> reject(String id, String reason) async {
+  /// `PATCH /api/v1/loan-applications/{id}/status` with `REJECTED` and a
+  /// reason.
+  Future<LoanApplicationRecord> reject(String id, String reason) =>
+      _review(id, {'status': _rejectedStatus, 'reason': reason});
+
+  Future<LoanApplicationRecord> _review(
+    String id,
+    Map<String, Object> body,
+  ) async {
     final response = await sendChecked(
-      () => _client.post(
-        apiUri(_baseUrl,
-            '$adminApplicationsPath/${Uri.encodeComponent(id)}/reject'),
+      () => _client.patch(
+        apiUri(_baseUrl, applicationStatusPath(id)),
         headers: _json,
-        body: jsonEncode({'reason': reason}),
+        body: jsonEncode(body),
       ),
       timeout: timeout,
     );

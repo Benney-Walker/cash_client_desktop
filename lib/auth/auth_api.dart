@@ -24,7 +24,7 @@ class AuthApi {
   final http.Client _client;
   final Duration timeout;
 
-  /// `POST /api/auth/v1/staff-login` (the office endpoint; collectors have
+  /// `POST /api/v1/auth/staff/login` (the office endpoint; collectors have
   /// their own and get 403 here).
   ///
   /// Throws [ApiException]. Any staff member can sign in here; checking that
@@ -35,7 +35,7 @@ class AuthApi {
     required String password,
   }) async {
     final response = await _post(
-      '/api/auth/v1/staff-login',
+      '/api/v1/auth/staff/login',
       {'staffId': staffId, 'password': password},
     );
     final json = _jsonObject(response.body);
@@ -47,7 +47,7 @@ class AuthApi {
     return session;
   }
 
-  /// `POST /api/auth/v1/refresh-staff-token`.
+  /// `POST /api/v1/auth/staff/refresh`.
   ///
   /// The backend rotates refresh tokens (owner decision 15 November 2026):
   /// it answers `{authToken, refreshToken}`, and the refresh token sent here
@@ -64,7 +64,7 @@ class AuthApi {
   /// no longer active.
   Future<RefreshedTokens> refresh(String refreshToken) async {
     final response = await _post(
-      '/api/auth/v1/refresh-staff-token',
+      '/api/v1/auth/staff/refresh',
       {'refreshToken': refreshToken},
     );
     final tokens = _tokenPair(response.body) ?? _bareTokenOnly(response.body);
@@ -74,7 +74,7 @@ class AuthApi {
     return tokens;
   }
 
-  /// `POST /api/auth/v1/logout`: ends the session that [refreshToken]
+  /// `POST /api/v1/auth/logout`: ends the session that [refreshToken]
   /// belongs to, on the backend. The backend always answers 204, whether or
   /// not it knew the token.
   ///
@@ -82,7 +82,7 @@ class AuthApi {
   /// ignore that, since the app forgets the tokens either way.
   Future<void> logout(String refreshToken) async {
     await _post(
-      '/api/auth/v1/logout',
+      '/api/v1/auth/logout',
       {'refreshToken': refreshToken},
       okStatuses: const {200, 204},
       timeout: logoutTimeout,

@@ -110,7 +110,7 @@ void main() {
     await tap(tester, 'confirm');
 
     final (path, body) = backend.sent.single;
-    expect(path, '/api/transaction/v1/withdrawal');
+    expect(path, '/api/v1/withdrawals');
     expect(body['accountNumber'], '2004567');
     expect(body['amount'], 100.0);
     expect(body['idempotencyKey'], isA<String>());
@@ -214,7 +214,7 @@ void main() {
     await tap(tester, 'confirm');
 
     final (path, body) = backend.sent.single;
-    expect(path, '/api/transaction/v1/transfer');
+    expect(path, '/api/v1/transfers');
     expect(body['fromAccountNumber'], '2004567');
     expect(body['toAccountNumber'], '3001111');
   });
@@ -241,7 +241,7 @@ void main() {
     await tap(tester, 'confirm');
 
     final (path, body) = backend.sent.single;
-    expect(path, '/api/transaction/v1/share-purchase');
+    expect(path, '/api/v1/share-purchases');
     expect(body['accountNumber'], '1001234');
   });
 

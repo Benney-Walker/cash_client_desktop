@@ -169,7 +169,7 @@ void main() {
       await tapKey(tester, 'staff.unlock');
 
       expect(backend.actionPaths,
-          ['POST /api/admin/v1/staff/STF0044/unlock']);
+          ['DELETE /api/v1/staff/STF0044/lock']);
       expect(key('staff.done'), findsOneWidget);
       expect(key('staff.unlock'), findsNothing);
       expect(key('staff.field.Locked'), findsNothing);
@@ -194,7 +194,7 @@ void main() {
 
       await tapKey(tester, 'staff.deactivate');
       await tapKey(tester, 'staff.confirm');
-      expect(backend.actionPaths, ['POST /api/staff/v1/deactivate/STF0020']);
+      expect(backend.actionPaths, ['PATCH /api/v1/staff/STF0020/status']);
       expect(key('staff.reactivate'), findsOneWidget);
       expect(key('staff.deactivate'), findsNothing);
     });
@@ -204,7 +204,7 @@ void main() {
       await select(tester, 'STF0050');
 
       await tapKey(tester, 'staff.reactivate');
-      expect(backend.actionPaths, ['POST /api/staff/v1/reactivate/STF0050']);
+      expect(backend.actionPaths, ['PATCH /api/v1/staff/STF0050/status']);
       expect(key('staff.deactivate'), findsOneWidget);
     });
 
@@ -224,7 +224,7 @@ void main() {
       await tester.enterText(key('staff.phone'), '0551112222');
       await tapKey(tester, 'staff.save');
 
-      expect(backend.actionPaths, ['PUT /api/staff/v1/update-staff/STF0020']);
+      expect(backend.actionPaths, ['PUT /api/v1/staff/STF0020']);
       final sent = backend.requests.last.body;
       expect(sent, contains('"lastName":"Asante-Boakye"'));
       expect(sent, contains('"phoneNumber":"0551112222"'));
@@ -259,7 +259,7 @@ void main() {
       await tapKey(tester, 'staffRoles.role.manager');
       await tapKey(tester, 'staff.save');
 
-      expect(backend.actionPaths, ['PUT /api/staff/v1/update-roles/STF0020']);
+      expect(backend.actionPaths, ['PUT /api/v1/staff/STF0020/roles']);
       expect(backend.requests.last.body,
           '{"roles":["MANAGER","AGENT"]}');
       expect(find.text('Manager and Agent'), findsWidgets);
@@ -306,8 +306,8 @@ void main() {
       await tapKey(tester, 'staff.confirm');
 
       expect(backend.actionPaths, [
-        'POST /api/staff/v1/collectors/STF0031/release-device',
-        'GET /api/staff/v1/staff-details/STF0031',
+        'DELETE /api/v1/collectors/STF0031/device',
+        'GET /api/v1/staff/STF0031',
       ]);
       expect(key('staff.done'), findsOneWidget);
       expect(key('staff.release'), findsNothing);

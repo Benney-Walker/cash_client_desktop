@@ -91,7 +91,7 @@ class SessionManager extends ChangeNotifier {
   /// The staff member chose to sign out.
   ///
   /// The app forgets the tokens at once and asks the backend to end the
-  /// session (`POST /api/auth/v1/logout`) in the background. If that call
+  /// session (`POST /api/v1/auth/logout`) in the background. If that call
   /// fails, for example offline, the tokens are still gone from the app and
   /// the backend's session simply runs until it expires.
   /// [notice] is shown on the sign-in screen, for example why the app

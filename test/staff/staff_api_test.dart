@@ -25,7 +25,7 @@ void main() {
 
       final request = backend.requests.single;
       expect(request.method, 'POST');
-      expect(request.url.toString(), '$testBaseUrl/api/staff/v1/add-staff');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/staff');
       expect(request.headers['Content-Type'], startsWith('application/json'));
       expect(backend.lastAdd['branchId'], 'b-tarkwa');
       expect(backend.lastAdd['roles'], ['AGENT']);

@@ -20,8 +20,12 @@ class CollectorApi {
     this.timeout = const Duration(seconds: 20),
   });
 
-  static const locationsPath = '/api/transaction/v1/collector-locations';
-  static const collectionsReportPath = '/api/report/v1/collector-collections';
+  static const collectorsPath = '/api/v1/collectors';
+
+  /// `/api/v1/collectors/{staffId}/locations`.
+  static String locationsPath(String collectorStaffId) =>
+      '$collectorsPath/${Uri.encodeComponent(collectorStaffId)}/locations';
+  static const collectionsReportPath = '/api/v1/reports/collector-collections';
 
   /// How long the backend keeps location points.
   static const keptDays = 90;
@@ -30,14 +34,14 @@ class CollectorApi {
   final http.Client _client;
   final Duration timeout;
 
-  /// `GET /api/transaction/v1/collector-locations/{staffId}?date=`: the
+  /// `GET /api/v1/collectors/{staffId}/locations?date=`: the
   /// collector's points for [date], in time order.
   Future<List<LocationPoint>> trail(String collectorStaffId, DateTime date) async {
     final response = await sendChecked(
       () => _client.get(
         apiUri(
           _baseUrl,
-          '$locationsPath/${Uri.encodeComponent(collectorStaffId)}',
+          locationsPath(collectorStaffId),
           {'date': isoDate(date)},
         ),
         headers: const {'Accept': 'application/json'},
@@ -50,7 +54,7 @@ class CollectorApi {
   }
 
   /// Each collector's payments for [date], by staff ID, from
-  /// `GET /api/report/v1/collector-collections?from=&to=`.
+  /// `GET /api/v1/reports/collector-collections?from=&to=`.
   Future<Map<String, CollectorDayTotal>> dayTotals(DateTime date) async {
     final day = isoDate(date);
     final response = await sendChecked(

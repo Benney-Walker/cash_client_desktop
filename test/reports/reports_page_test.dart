@@ -169,13 +169,13 @@ void main() {
 
       expect(saved, ['statement-2004567891-2026-11-01-2026-11-24.pdf']);
       final r = backend.requests.last;
-      expect(r.url.path, '${ReportApi.statementPath}/2004567891');
+      expect(r.url.path, ReportApi.statementPath('2004567891'));
       expect(r.url.queryParameters, {'from': '2026-11-01', 'to': '2026-11-24'});
     });
 
     testWidgets("another branch's member is explained", (tester) async {
       final refusing = FakeReportBackend()
-        ..failing.add(ReportApi.statementPath)
+        ..failing.add('/statement')
         ..failStatus = 403
         ..failMessage = 'Agents can only make statements for their own branch';
       await pumpPage(tester, admin: false, reports: refusing);

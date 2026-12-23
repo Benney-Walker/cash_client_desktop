@@ -106,7 +106,7 @@ String errorBody(int status, String message, {Map<String, String>? errors}) =>
       'status': status,
       'error': 'Error',
       'message': message,
-      'path': '/api/auth/v1/staff-login',
+      'path': '/api/v1/auth/staff/login',
       'errors': ?errors,
     });
 
@@ -165,7 +165,7 @@ class FakeRefreshApi {
         loggedOut.add((jsonDecode(request.body) as Map)['refreshToken'] as String);
         return http.Response('', 204);
       }
-      if (request.url.path.endsWith('/refresh-staff-token')) {
+      if (request.url.path.endsWith('/auth/staff/refresh')) {
         calls++;
         refreshedWith
             .add((jsonDecode(request.body) as Map)['refreshToken'] as String);
@@ -333,15 +333,19 @@ class FakeStaffBackend {
         branchesStatus,
       );
     }
-    if (path.endsWith('/api/staff/v1/add-staff')) {
-      return http.Response(addBody, addStatus);
-    }
-    if (path.endsWith('/api/staff/v1/all-staff')) {
+    // After "api" and "v1": staff[/{id}[/roles|/status|/lock]] or
+    // collectors/{id}/device.
+    final route = request.url.pathSegments.skip(2).toList();
+    final method = request.method;
+    if (route.length == 1 && route.first == 'staff') {
+      if (method == 'POST') {
+        return http.Response(addBody, addStatus);
+      }
       return listStatus == 200
           ? http.Response(jsonEncode(staff), 200)
           : http.Response(errorBody(listStatus, 'Failed'), listStatus);
     }
-    if (path.contains('/api/staff/v1/staff-details/')) {
+    if (route.length == 2 && route.first == 'staff' && method == 'GET') {
       final s = _find(id);
       if (s == null || !detailsWork) {
         return http.Response(errorBody(404, 'Not found'), 404);
@@ -349,40 +353,37 @@ class FakeStaffBackend {
       return _record(s);
     }
 
-    // Actions. The release path ends in "release-device", the unlock path
-    // in "unlock"; the staff ID is the segment before.
-    final segments = request.url.pathSegments;
-    final actionId = path.endsWith('/release-device') || path.endsWith('/unlock')
-        ? Uri.decodeComponent(segments[segments.length - 2])
-        : id;
-    final s = _find(actionId);
+    // Actions: the staff ID is the segment after "staff" or "collectors".
+    if (route.length < 2) {
+      return http.Response(errorBody(404, 'Not found'), 404);
+    }
+    final s = _find(Uri.decodeComponent(route[1]));
     if (s == null) return http.Response(errorBody(404, 'Not found'), 404);
     final failing = actionStatus;
     if (failing != null) {
       return http.Response(errorBody(failing, actionMessage), failing);
     }
-    if (path.contains('/update-staff/')) {
+    final action = route.length > 2 ? route[2] : '';
+    if (route.first == 'staff' && action == '' && method == 'PUT') {
       s.addAll((jsonDecode(request.body) as Map<String, dynamic>)
         ..remove('middleName'));
       return _record(s);
     }
-    if (path.contains('/update-roles/')) {
+    if (action == 'roles' && method == 'PUT') {
       s['roles'] = (jsonDecode(request.body) as Map<String, dynamic>)['roles'];
       return _record(s);
     }
-    if (path.contains('/deactivate/')) {
-      s['status'] = 'INACTIVE';
+    if (action == 'status' && method == 'PATCH') {
+      s['status'] =
+          (jsonDecode(request.body) as Map<String, dynamic>)['status'];
       return _record(s);
     }
-    if (path.contains('/reactivate/')) {
-      s['status'] = 'ACTIVE';
-      return _record(s);
-    }
-    if (path.endsWith('/unlock')) {
+    if (action == 'lock' && method == 'DELETE') {
       s['lockedAt'] = null;
       return _record(s);
     }
-    if (path.endsWith('/release-device')) {
+    if (route.first == 'collectors' && action == 'device' &&
+        method == 'DELETE') {
       s['deviceRegisteredAt'] = null;
       return http.Response('', 204);
     }
@@ -395,13 +396,16 @@ class FakeStaffBackend {
 
   /// The JSON body of the last add-staff request.
   Map<String, dynamic> get lastAdd => jsonDecode(
-        requests.lastWhere((r) => r.url.path.endsWith('/add-staff')).body,
+        requests
+            .lastWhere((r) =>
+                r.method == 'POST' && r.url.path == StaffApi.staffPath)
+            .body,
       ) as Map<String, dynamic>;
 
   /// The paths of the requests other than the list and branch reads.
   List<String> get actionPaths => [
         for (final r in requests)
-          if (!r.url.path.endsWith('/all-staff') &&
+          if (!(r.method == 'GET' && r.url.path == StaffApi.staffPath) &&
               !r.url.path.endsWith(BranchApi.branchesPath))
             '${r.method} ${r.url.path}',
       ];
@@ -409,9 +413,11 @@ class FakeStaffBackend {
 
 /// What a fake member backend saw of one upload.
 class SeenUpload {
-  SeenUpload(this.fields, this.fileField, this.fileName, this.fileBytes,
-      this.contentType);
+  SeenUpload(this.memberId, this.fields, this.fileField, this.fileName,
+      this.fileBytes, this.contentType);
 
+  /// From the path (`/api/v1/members/{memberId}/kyc-document`).
+  final String memberId;
   final Map<String, String> fields;
   final String? fileField;
   final String? fileName;
@@ -527,11 +533,11 @@ class FakeApprovalBackend {
   /// Each review request, as "METHOD path".
   List<String> get actionPaths => [
         for (final r in requests)
-          if (r.method == 'POST') 'POST ${r.url.path}',
+          if (r.method == 'PATCH') 'PATCH ${r.url.path}',
       ];
 
   int get pictureCalls =>
-      requests.where((r) => r.url.path.contains('/kyc-document/')).length;
+      requests.where((r) => r.url.path.endsWith('/kyc-document')).length;
 
   late final http.Client _client = MockClient((request) async {
     requests.add(request);
@@ -552,7 +558,9 @@ class FakeApprovalBackend {
         200,
       );
     }
-    if (path.contains('${ApprovalApi.kycDocumentPath}/')) {
+    final route = segments.skip(2).toList();
+    final onMember = route.length >= 3 && route.first == 'members';
+    if (onMember && route[2] == 'kyc-document') {
       if (pictureStatus != 200) {
         return http.Response(errorBody(pictureStatus, 'Nope'), pictureStatus);
       }
@@ -576,28 +584,26 @@ class FakeApprovalBackend {
     if (failing != null) {
       return http.Response(errorBody(failing, actionMessage), failing);
     }
-    if (path.contains('${ApprovalApi.kycApprovePath}/') ||
-        path.contains('${ApprovalApi.kycRejectPath}/')) {
-      final record = kyc.where((r) => r['memberId'] == segments.last).firstOrNull;
+    if (onMember && path == ApprovalApi.kycStatusPath(route[1])) {
+      final record = kyc.where((r) => r['memberId'] == route[1]).firstOrNull;
       if (record == null) return http.Response(errorBody(404, 'Nope'), 404);
-      final approve = path.contains(ApprovalApi.kycApprovePath);
-      record['status'] = approve ? 'VERIFIED' : 'REJECTED';
-      if (!approve) {
-        record['reason'] =
-            (jsonDecode(request.body) as Map<String, dynamic>)['reason'];
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      record['status'] = sent['status'];
+      if (sent['status'] == 'REJECTED') {
+        record['reason'] = sent['reason'];
       }
       return http.Response('{"status":"success"}', 200);
     }
-    if (path.startsWith('${ApprovalApi.updatesPath}/')) {
+    if (path.startsWith('${ApprovalApi.updatesPath}/') &&
+        segments.last == 'status') {
       final id = segments[segments.length - 2];
       final record = updates.where((r) => r['requestId'] == id).firstOrNull;
       if (record == null) return http.Response(errorBody(404, 'Nope'), 404);
-      final approve = segments.last == 'approve';
-      record['status'] = approve ? 'APPROVED' : 'REJECTED';
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      record['status'] = sent['status'];
       record['reviewedByStaffId'] = 'STF0012';
-      if (!approve) {
-        record['rejectionReason'] =
-            (jsonDecode(request.body) as Map<String, dynamic>)['reason'];
+      if (sent['status'] == 'REJECTED') {
+        record['rejectionReason'] = sent['reason'];
       }
       return http.Response(jsonEncode(record), 200);
     }
@@ -717,14 +723,21 @@ class FakeMemberBackend {
         branchesStatus == 200 ? branches : errorBody(branchesStatus, 'Nope'),
       );
     }
-    if (path.endsWith(MemberApi.addMemberPath)) {
+    // After "api" and "v1": members[/search | /{id}[/update-requests |
+    // /kyc-document]], or staff/me/member-update-requests.
+    final route = request.url.pathSegments.skip(2).toList();
+    final onMember = route.length >= 2 &&
+        route.first == 'members' &&
+        route[1] != 'search';
+    final memberAction = onMember && route.length > 2 ? route[2] : '';
+    if (path == MemberApi.membersPath && request.method == 'POST') {
       final text = await body.bytesToString();
       addBodies.add(jsonDecode(text) as Map<String, dynamic>);
       final answer = addAnswers.isEmpty ? (200, addOk()) : addAnswers.removeAt(0);
       if (answer == null) throw http.ClientException('connection dropped');
       return _stream(answer.$1, answer.$2);
     }
-    if (path.endsWith(MemberApi.searchPath)) {
+    if (path == MemberApi.searchPath) {
       final query = request.url.queryParameters['query'] ?? '';
       final page = int.parse(request.url.queryParameters['page'] ?? '0');
       searches.add((query, page));
@@ -734,18 +747,18 @@ class FakeMemberBackend {
       final total = searchTotal ?? searchResults.length;
       return _stream(200, pagedJson(searchResults, page: page, total: total));
     }
-    if (path.contains('${MemberApi.memberDetailsPath}/')) {
+    if (onMember && route.length == 2 && request.method == 'GET') {
       detailCalls++;
-      final id = path.split('/').last;
+      final id = route[1];
       final profile = profiles[id];
       return profile == null
           ? _stream(404, errorBody(404, 'The requested resource was not found'))
           : _stream(200, jsonEncode(profile));
     }
-    if (path.contains('${MemberApi.adminUpdateMemberPath}/') ||
-        (path.contains('${MemberApi.updateRequestsPath}/') &&
+    if ((onMember && route.length == 2 && request.method == 'PUT') ||
+        (memberAction == MemberApi.updateRequestsSegment &&
             request.method == 'POST')) {
-      final id = path.split('/').last;
+      final id = route[1];
       final sent = jsonDecode(await body.bytesToString()) as Map<String, dynamic>;
       contactCalls.add((request.method, sent));
       if (_dropNext) {
@@ -769,14 +782,15 @@ class FakeMemberBackend {
         )),
       );
     }
-    if (path.endsWith('${MemberApi.updateRequestsPath}/mine')) {
+    if (path == MemberApi.myRequestsPath) {
       if (myRequestsStatus != 200) {
         return _stream(myRequestsStatus, errorBody(myRequestsStatus, 'Nope'));
       }
       return _stream(200, pagedJson(myRequests, size: 100));
     }
-    if (path.endsWith(MemberApi.kycUploadPath)) {
-      uploads.add(await _readMultipart(request, body));
+    if (memberAction == MemberApi.kycDocumentSegment &&
+        request.method == 'POST') {
+      uploads.add(await _readMultipart(request, body, memberId: route[1]));
       final answer =
           uploadAnswers.isEmpty ? (200, uploadOk) : uploadAnswers.removeAt(0);
       if (answer == null) throw http.ClientException('connection dropped');
@@ -801,8 +815,9 @@ class FakeMemberBackend {
   /// sends.
   static Future<SeenUpload> _readMultipart(
     http.BaseRequest request,
-    http.ByteStream body,
-  ) async {
+    http.ByteStream body, {
+    required String memberId,
+  }) async {
     final bytes = await body.toBytes();
     final type = request.headers['content-type'] ?? '';
     final boundary = RegExp(r'boundary=(.+)$').firstMatch(type)!.group(1)!;
@@ -834,7 +849,8 @@ class FakeMemberBackend {
         fields[name] = content;
       }
     }
-    return SeenUpload(fields, fileField, fileName, fileBytes, contentType);
+    return SeenUpload(
+        memberId, fields, fileField, fileName, fileBytes, contentType);
   }
 }
 
@@ -903,12 +919,10 @@ class FakeReportBackend {
     if (path.endsWith(BranchApi.branchesPath)) {
       return http.Response(defaultBranchesJson(), 200);
     }
-    if (failing.any(path.endsWith) ||
-        (failing.contains(ReportApi.statementPath) &&
-            path.startsWith(ReportApi.statementPath))) {
+    if (failing.any(path.endsWith)) {
       return http.Response(errorBody(failStatus, failMessage), failStatus);
     }
-    if (path.endsWith('/pdf') || path.startsWith('${ReportApi.statementPath}/')) {
+    if (path.endsWith('/pdf') || path.endsWith('/statement')) {
       return http.Response.bytes(pdfBytes, 200, headers: {'content-type': 'application/pdf'});
     }
     http.Response json(Object body) => http.Response(jsonEncode(body), 200);
@@ -1154,8 +1168,10 @@ class FakeLoanBackend {
     http.Response json(Object body, [int status = 200]) =>
         http.Response(jsonEncode(body), status);
 
-    if (path == LoanApi.productsPath) return json(products);
-    if (path.startsWith(LoanApi.adminProductsPath)) {
+    final onProducts = path == LoanApi.productsPath ||
+        path.startsWith('${LoanApi.productsPath}/');
+    if (onProducts && request.method == 'GET') return json(products);
+    if (onProducts) {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       final isNew = request.method == 'POST';
       final id = isNew ? products.length + 1 : int.parse(segments.last);
@@ -1198,11 +1214,16 @@ class FakeLoanBackend {
           (q['memberId'] == null || a['memberId'] == q['memberId'])).toList();
       return http.Response(pagedJson(matching), 200);
     }
+    if (path.startsWith('${LoanApi.applicationsPath}/') &&
+        request.method == 'PATCH') {
+      return _review(request, segments);
+    }
     if (path.startsWith('${LoanApi.applicationsPath}/')) {
       final a = applications.where((a) => a['id'] == segments.last).firstOrNull;
       return a == null ? http.Response(errorBody(404, 'Loan application not found'), 404) : json(a);
     }
-    if (path.startsWith('${LoanApi.memberLoansPath}/')) {
+    if (path.startsWith('${LoanApi.memberLoansPath}/') &&
+        path.endsWith('/loans')) {
       return json(memberLoans[segments[segments.length - 2]] ?? []);
     }
     if (path.startsWith('${LoanApi.loanPath}/')) {
@@ -1216,25 +1237,29 @@ class FakeLoanBackend {
     if (path == LoanApi.portfolioPath) {
       return json({'loans': portfolio, 'activeLoans': portfolio.length});
     }
-    if (path.startsWith('${LoanApi.adminApplicationsPath}/')) {
-      final failing = actionStatus;
-      if (failing != null) return http.Response(errorBody(failing, actionMessage), failing);
-      final id = segments[segments.length - 2];
-      final a = applications.where((a) => a['id'] == id).first;
-      final approve = segments.last == 'approve';
-      a['status'] = approve ? 'APPROVED' : 'REJECTED';
-      a['reviewedBy'] = 'STF0012';
-      if (approve) {
-        final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, dynamic>;
-        a['approvedAmount'] = body?['approvedAmount'] ?? a['requestedAmount'];
-        a['loanId'] = 'loan-9';
-      } else {
-        a['rejectionReason'] = (jsonDecode(request.body) as Map<String, dynamic>)['reason'];
-      }
-      return json(a);
-    }
     return http.Response(errorBody(404, 'Not found'), 404);
   });
+
+  /// `PATCH /api/v1/loan-applications/{id}/status`.
+  http.Response _review(http.Request request, List<String> segments) {
+    final failing = actionStatus;
+    if (failing != null) {
+      return http.Response(errorBody(failing, actionMessage), failing);
+    }
+    final id = segments[segments.length - 2];
+    final a = applications.where((a) => a['id'] == id).first;
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    final approve = body['status'] == 'APPROVED';
+    a['status'] = body['status'];
+    a['reviewedBy'] = 'STF0012';
+    if (approve) {
+      a['approvedAmount'] = body['approvedAmount'] ?? a['requestedAmount'];
+      a['loanId'] = 'loan-9';
+    } else {
+      a['rejectionReason'] = body['reason'];
+    }
+    return http.Response(jsonEncode(a), 200);
+  }
 
   late final LoanApi api = LoanApi(baseUrl: testBaseUrl, client: _client);
 }
@@ -1308,23 +1333,31 @@ class FakeCollectorBackend {
     },
   ];
 
+  static bool _isTrail(Uri url) =>
+      url.path.startsWith('${CollectorApi.collectorsPath}/') &&
+      url.path.endsWith('/locations');
+
+  /// The staff ID in `/api/v1/collectors/{staffId}/locations`.
+  static String _trailCollector(Uri url) =>
+      url.pathSegments[url.pathSegments.length - 2];
+
   List<String> get trailDates => [
         for (final r in requests)
-          if (r.url.path.startsWith(CollectorApi.locationsPath))
-            '${r.url.pathSegments.last} ${r.url.queryParameters['date']}',
+          if (_isTrail(r.url))
+            '${_trailCollector(r.url)} ${r.url.queryParameters['date']}',
       ];
 
   late final http.Client _client = MockClient((request) async {
     requests.add(request);
     final path = request.url.path;
-    if (path.startsWith('${CollectorApi.locationsPath}/')) {
+    if (_isTrail(request.url)) {
       if (trailStatus != 200) {
         return http.Response(
             errorBody(trailStatus, 'This collector is from another branch'),
             trailStatus);
       }
       return http.Response(
-          jsonEncode(trails[request.url.pathSegments.last] ?? []), 200);
+          jsonEncode(trails[_trailCollector(request.url)] ?? []), 200);
     }
     if (path.endsWith(CollectorApi.collectionsReportPath)) {
       if (reportStatus != 200) {
@@ -1534,8 +1567,14 @@ class FakeSubmissionBackend {
     if (submission == null) {
       return http.Response(errorBody(404, 'Submission not found'), 404);
     }
-    if (parts.length == 2 && parts[1] == 'approve') {
-      final counted = (jsonDecode(request.body) as Map)['countedAmount'] as num;
+    if (parts.length == 2 &&
+        parts[1] == 'status' &&
+        request.method == 'PATCH') {
+      final sent = jsonDecode(request.body) as Map;
+      if (sent['status'] != 'APPROVED') {
+        return http.Response(errorBody(400, 'status must be APPROVED'), 400);
+      }
+      final counted = sent['countedAmount'] as num;
       approvals.add((parts.first, counted));
       if (approveAnswers.isNotEmpty) {
         final answer = approveAnswers.removeAt(0);
@@ -1652,15 +1691,18 @@ class FakeTransactionBackend {
           ? http.Response(errorBody(404, 'Not found'), 404)
           : http.Response(jsonEncode(answer), 200);
     }
-    if (path.startsWith('${TransactionApi.accountPath}/')) {
+    // After "api" and "v1": accounts/{number}[/transactions].
+    final route = request.url.pathSegments.skip(2).toList();
+    final onAccount = route.length >= 2 && route.first == 'accounts';
+    if (onAccount && route.length == 2) {
       accountCalls++;
-      final account = accounts[path.split('/').last];
+      final account = accounts[route[1]];
       return account == null
           ? http.Response(errorBody(404, 'Account not found'), 404)
           : http.Response(jsonEncode(account), 200);
     }
-    if (path.startsWith('${TransactionApi.historyPath}/')) {
-      final rows = history[path.split('/').last] ?? const [];
+    if (onAccount && route.length == 3 && route[2] == 'transactions') {
+      final rows = history[route[1]] ?? const [];
       return http.Response(pagedJson(rows, size: TransactionApi.historyPageSize), 200);
     }
     for (final kind in TransactionKind.values) {

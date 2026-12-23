@@ -197,7 +197,8 @@ void main() {
     expect(body['idempotencyKey'], isA<String>());
 
     final upload = backend.uploads.single;
-    expect(upload.fields['memberId'], FakeMemberBackend.newMemberId);
+    expect(upload.memberId, FakeMemberBackend.newMemberId);
+    expect(upload.fields.containsKey('memberId'), isFalse);
     expect(upload.fields['documentType'], 'ECOWAS_CARD');
     expect(upload.fields['idNumber'], 'GHA-123456789-0');
 

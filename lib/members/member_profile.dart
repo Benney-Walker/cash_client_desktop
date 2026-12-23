@@ -19,7 +19,7 @@ export 'membership_status.dart';
 /// One page of member search results.
 typedef MemberSearchPage = PagedResult<MemberSummary>;
 
-/// A member's details (`GET /api/member/v1/member-details/{id}`).
+/// A member's details (`GET /api/v1/members/{id}`).
 @immutable
 class MemberProfile {
   const MemberProfile({

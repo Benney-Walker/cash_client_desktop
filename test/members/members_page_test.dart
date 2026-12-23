@@ -112,7 +112,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final upload = backend.uploads.single;
-    expect(upload.fields['memberId'], 'm-ama');
+    expect(upload.memberId, 'm-ama');
+    expect(upload.fields.containsKey('memberId'), isFalse);
     expect(upload.fields['idNumber'], 'GHA-123456789-0');
     expect(key('memberDetails.uploaded'), findsOneWidget);
     expect(find.text('ID under review'), findsOneWidget);

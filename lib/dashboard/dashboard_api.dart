@@ -20,14 +20,14 @@ class DashboardApi {
     this.timeout = const Duration(seconds: 20),
   });
 
-  static const transactionsReportPath = '/api/report/v1/transactions';
-  static const collectionsReportPath = '/api/report/v1/collector-collections';
-  static const loanPortfolioPath = '/api/report/v1/loan-portfolio';
-  static const submissionsPath = '/api/transaction/v1/collector-submissions';
-  static const kycReviewsPath = '/api/admin/v1/kyc-reviews';
-  static const memberUpdatesPath = '/api/admin/v1/member-update-requests';
-  static const loanApplicationsPath = '/api/loan/v1/applications';
-  static const membersPath = '/api/member/v1/members';
+  static const transactionsReportPath = '/api/v1/reports/transactions';
+  static const collectionsReportPath = '/api/v1/reports/collector-collections';
+  static const loanPortfolioPath = '/api/v1/reports/loan-portfolio';
+  static const submissionsPath = '/api/v1/collector-submissions';
+  static const kycReviewsPath = '/api/v1/kyc-reviews';
+  static const memberUpdatesPath = '/api/v1/member-update-requests';
+  static const loanApplicationsPath = '/api/v1/loan-applications';
+  static const membersPath = '/api/v1/members';
 
   final String _baseUrl;
   final http.Client _client;
@@ -51,7 +51,7 @@ class DashboardApi {
         'branchId': ?branchId,
       };
 
-  /// `GET /api/report/v1/transactions`.
+  /// `GET /api/v1/reports/transactions`.
   Future<TransactionSummary> transactions(
     DateTime from,
     DateTime to, {
@@ -62,7 +62,7 @@ class DashboardApi {
       ) ??
       (throw unexpectedOk());
 
-  /// `GET /api/report/v1/collector-collections`.
+  /// `GET /api/v1/reports/collector-collections`.
   Future<CollectionsSummary> collections(
     DateTime from,
     DateTime to, {
@@ -73,7 +73,7 @@ class DashboardApi {
       ) ??
       (throw unexpectedOk());
 
-  /// `GET /api/report/v1/loan-portfolio`.
+  /// `GET /api/v1/reports/loan-portfolio`.
   Future<LoanPortfolioSummary> loanPortfolio({String? branchId}) async =>
       LoanPortfolioSummary.fromJson(
         await _get(loanPortfolioPath, {'branchId': ?branchId}),

@@ -101,7 +101,8 @@ void main() {
 
       await tapKey(tester, 'kyc.approve');
 
-      expect(backend.actionPaths, ['POST /api/admin/v1/manual-kyc-approval/m-1']);
+      expect(backend.actionPaths, ['PATCH /api/v1/members/m-1/kyc/status']);
+      expect(backend.lastBody('/kyc/status'), {'status': 'VERIFIED'});
       expect(key('kyc.item.m-1'), findsNothing);
       expect(key('kyc.done'), findsOneWidget);
       expect(find.textContaining("Ama Owusu's ID approved"), findsOneWidget);
@@ -126,9 +127,9 @@ void main() {
           key('reject.reason'), 'The picture is blurry. Retake it in daylight.');
       await tapKey(tester, 'reject.confirm');
 
-      expect(backend.actionPaths,
-          ['POST /api/admin/v1/manual-kyc-rejection/m-1']);
-      expect(backend.lastBody('manual-kyc-rejection'), {
+      expect(backend.actionPaths, ['PATCH /api/v1/members/m-1/kyc/status']);
+      expect(backend.lastBody('/kyc/status'), {
+        'status': 'REJECTED',
         'reason': 'The picture is blurry. Retake it in daylight.',
       });
       expect(find.textContaining("Ama Owusu's ID rejected"), findsOneWidget);
@@ -220,7 +221,8 @@ void main() {
       await tapKey(tester, 'upd.approve');
 
       expect(backend.actionPaths,
-          ['POST /api/admin/v1/member-update-requests/req-1/approve']);
+          ['PATCH /api/v1/member-update-requests/req-1/status']);
+      expect(backend.lastBody('/req-1/status'), {'status': 'APPROVED'});
       expect(find.textContaining('new details saved'), findsOneWidget);
       expect(key('upd.empty'), findsOneWidget);
       expect(find.text('Member updates'), findsOneWidget);
@@ -233,7 +235,8 @@ void main() {
       await tapKey(tester, 'reject.preset.1');
       await tapKey(tester, 'reject.confirm');
 
-      expect(backend.lastBody('/reject'), {
+      expect(backend.lastBody('/req-1/status'), {
+        'status': 'REJECTED',
         'reason': "The new phone number couldn't be confirmed with the member.",
       });
       expect(key('upd.item.req-1'), findsNothing);

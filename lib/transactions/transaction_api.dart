@@ -21,8 +21,15 @@ class TransactionApi {
     this.timeout = const Duration(seconds: 20),
   });
 
-  static const accountPath = '/api/transaction/v1/account';
-  static const historyPath = '/api/transaction/v1/history';
+  static const accountsPath = '/api/v1/accounts';
+
+  /// `/api/v1/accounts/{accountNumber}`.
+  static String accountPath(String accountNumber) =>
+      '$accountsPath/${Uri.encodeComponent(accountNumber.trim())}';
+
+  /// `/api/v1/accounts/{accountNumber}/transactions`.
+  static String historyPath(String accountNumber) =>
+      '${accountPath(accountNumber)}/transactions';
 
   /// Proposed in CASH_CLIENT_DESKTOP.md section 21; not on the backend yet.
   static const settingsPath = '/api/transaction/v1/settings';
@@ -42,22 +49,22 @@ class TransactionApi {
         timeout: timeout,
       );
 
-  /// `GET /api/transaction/v1/account/{accountNumber}`: the account's
+  /// `GET /api/v1/accounts/{accountNumber}`: the account's
   /// member, type, status and balances. 404 for an unknown account.
   Future<AccountDetails> fetchAccount(String accountNumber) async {
     final response =
-        await _get('$accountPath/${Uri.encodeComponent(accountNumber.trim())}');
+        await _get(accountPath(accountNumber));
     return AccountDetails.fromJson(decodeJson(response.body)) ??
         (throw unexpectedOk());
   }
 
-  /// `GET /api/transaction/v1/history/{accountNumber}`, newest first.
+  /// `GET /api/v1/accounts/{accountNumber}/transactions`, newest first.
   Future<PagedResult<TransactionRecord>> fetchHistory(
     String accountNumber, {
     int page = 0,
   }) async {
     final response = await _get(
-      '$historyPath/${Uri.encodeComponent(accountNumber.trim())}',
+      historyPath(accountNumber),
       {'page': '$page', 'size': '$historyPageSize'},
     );
     return PagedResult.fromJson(

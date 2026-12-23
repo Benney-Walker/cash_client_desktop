@@ -12,7 +12,7 @@ import 'submission_models.dart';
 export '../api/paged.dart';
 
 /// Collectors' daily submissions, office side
-/// (`/api/transaction/v1/collector-submissions`). Agents see and approve
+/// (`/api/v1/collector-submissions`). Agents see and approve
 /// their own branch's collectors; Managers every branch.
 class SubmissionApi {
   SubmissionApi({
@@ -21,7 +21,8 @@ class SubmissionApi {
     this.timeout = const Duration(seconds: 20),
   });
 
-  static const path = '/api/transaction/v1/collector-submissions';
+  static const path = '/api/v1/collector-submissions';
+  static const _approvedStatus = 'APPROVED';
   static const pageSize = 20;
 
   final String _baseUrl;
@@ -64,7 +65,8 @@ class SubmissionApi {
         (throw unexpectedOk());
   }
 
-  /// Approves with the cash [counted]. Final: moves the cash to Cash on
+  /// `PATCH /api/v1/collector-submissions/{id}/status` with `APPROVED` and
+  /// the cash [counted]. Final: moves the cash to Cash on
   /// Hand, records any surplus, and signs the collector out until tomorrow.
   ///
   /// Safe to retry: approving again with the same amount returns the same
@@ -75,13 +77,16 @@ class SubmissionApi {
     Money counted,
   ) async {
     final response = await sendChecked(
-      () => _client.post(
-        apiUri(_baseUrl, '$path/${Uri.encodeComponent(submissionId)}/approve'),
+      () => _client.patch(
+        apiUri(_baseUrl, '$path/${Uri.encodeComponent(submissionId)}/status'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: jsonEncode({'countedAmount': counted.toJson()}),
+        body: jsonEncode({
+          'status': _approvedStatus,
+          'countedAmount': counted.toJson(),
+        }),
       ),
       timeout: timeout,
     );

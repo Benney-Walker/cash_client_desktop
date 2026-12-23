@@ -25,7 +25,7 @@ void main() {
 
       final request = requests.single;
       expect(request.method, 'POST');
-      expect(request.url.toString(), '$testBaseUrl/api/auth/v1/staff-login');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/auth/staff/login');
       expect(request.headers['Content-Type'], startsWith('application/json'));
       expect(jsonDecode(request.body), {
         'staffId': 'STF001',
@@ -50,9 +50,9 @@ void main() {
         () async {
       for (final (base, expected) in [
         ('https://api.example.test/',
-            'https://api.example.test/api/auth/v1/staff-login'),
+            'https://api.example.test/api/v1/auth/staff/login'),
         ('https://example.test/bank',
-            'https://example.test/bank/api/auth/v1/staff-login'),
+            'https://example.test/bank/api/v1/auth/staff/login'),
       ]) {
         Uri? called;
         final api = AuthApi(
@@ -154,7 +154,7 @@ void main() {
       expect(tokens.accessToken, jwt);
       expect(tokens.refreshToken, 'next-refresh');
       expect(requests.single.url.toString(),
-          '$testBaseUrl/api/auth/v1/refresh-staff-token');
+          '$testBaseUrl/api/v1/auth/staff/refresh');
       expect(jsonDecode(requests.single.body),
           {'refreshToken': 'refresh-token'});
     });
@@ -208,7 +208,7 @@ void main() {
       await api.logout('refresh-token');
 
       expect(requests.single.url.toString(),
-          '$testBaseUrl/api/auth/v1/logout');
+          '$testBaseUrl/api/v1/auth/logout');
       expect(jsonDecode(requests.single.body),
           {'refreshToken': 'refresh-token'});
     });

@@ -92,7 +92,7 @@ enum AppSection {
   final AppSectionGroup group;
 
   /// Hidden from Agents: the backend keeps the section's endpoints to
-  /// Managers (`/api/admin/**`). Owner decision 24 November 2026.
+  /// Managers. Owner decision 24 November 2026.
   final bool managersOnly;
 
   /// The sections [role] sees, in sidebar order. Presentation only: the

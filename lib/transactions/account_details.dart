@@ -4,7 +4,7 @@ import '../common/money.dart';
 import '../members/member_profile.dart';
 
 /// An account as the counter sees it (`AccountBalanceResponse` from
-/// `GET /api/transaction/v1/account/{accountNumber}`).
+/// `GET /api/v1/accounts/{accountNumber}`).
 @immutable
 class AccountDetails {
   const AccountDetails({

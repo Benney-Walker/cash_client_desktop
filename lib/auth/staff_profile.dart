@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// The signed-in staff member's own profile, from `GET /api/staff/v1/me`
+/// The signed-in staff member's own profile, from `GET /api/v1/staff/me`
 /// (`StaffResponse`): what the login response doesn't give, chiefly the
 /// branch, plus the roles as they stand in the database now.
 @immutable
