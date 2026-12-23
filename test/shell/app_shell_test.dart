@@ -44,6 +44,7 @@ void main() {
           theme: ThemeController(MemoryThemeModeStore()),
           sidebar: sidebar,
           appInfo: testAppInfo,
+          creditUnionName: 'Tarkwa Credit Union',
         ),
       ),
     );

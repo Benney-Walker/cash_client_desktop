@@ -12,16 +12,27 @@ import 'review_queue.dart';
 /// The state of [ApprovalsPage]: the tab and the waiting counts.
 class ApprovalsPageState extends State<ApprovalsPage>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(
-    length: 2,
-    vsync: this,
-    initialIndex: widget.initialTab.clamp(0, 1),
-  )
-    ..addListener(() {
-      if (mounted) setState(() {});
-    });
+  late final TabController _tabs;
   int? _kycWaiting;
   int? _updatesWaiting;
+
+  // Made here, not lazily: the agent view never shows the tabs, and a
+  // controller first made in dispose() looks up a widget already removed.
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 1),
+    )..addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   void dispose() {

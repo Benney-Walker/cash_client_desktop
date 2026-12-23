@@ -163,7 +163,7 @@ void main() {
 
     await tapKey(tester, 'next');
 
-    expect(loans.lastBody('/applications'), {
+    expect(loans.lastBody('/loan-applications'), {
       'memberId': 'm-1',
       'productId': 1,
       'amount': 2000.0,

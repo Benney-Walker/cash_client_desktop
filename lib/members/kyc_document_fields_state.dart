@@ -61,6 +61,7 @@ class KycDocumentFieldsState extends State<KycDocumentFields> {
                   child: DropdownButtonFormField<KycDocumentType>(
                     key: Key('$_k.documentType'),
                     initialValue: type,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Document'),
                     items: [
                       for (final option in KycDocumentType.values)

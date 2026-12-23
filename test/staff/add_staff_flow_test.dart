@@ -257,9 +257,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(key('contact'), findsOneWidget);
+      // The field's hint is an example number too, so read its value.
       expect(
-        find.descendant(of: key('contact'), matching: find.text('0241234567')),
-        findsOneWidget,
+        tester.widget<TextFormField>(key('phone')).controller!.text,
+        '0241234567',
       );
     });
 

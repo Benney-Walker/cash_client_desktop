@@ -118,7 +118,9 @@ void main() {
     await goIdle(tester);
 
     expect(lockScreen, findsOneWidget);
-    expect(find.text('Kofi Mensah'), findsOneWidget);
+    // The app stays mounted under the lock screen, so look inside it.
+    expect(find.descendant(of: lockScreen, matching: find.text('Kofi Mensah')),
+        findsOneWidget);
     expect(find.text('Manager · Staff ID STF0012'), findsOneWidget);
     expect(find.text(
         'Locked after 20 minutes without activity. Enter your password to '
