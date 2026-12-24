@@ -36,7 +36,7 @@ class PortfolioRow {
     if (amount == null) return null;
     return PortfolioRow(
       memberName: jsonText(json['memberName']) ?? '—',
-      branchName: jsonText(json['branchName']),
+      branchName: jsonName(json['branchName']),
       productName: jsonText(json['productName']) ?? '—',
       disbursementDate: DateTime.tryParse(jsonText(json['disbursementDate']) ?? ''),
       amount: amount,

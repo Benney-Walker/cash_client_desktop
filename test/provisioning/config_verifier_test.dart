@@ -47,6 +47,20 @@ void main() {
     expect(config.isDeveloperOverride, isFalse);
   });
 
+  test('a name sent in capitals is shown in title case', () async {
+    final signed = await signer.sign(
+        overrides: {'creditUnionName': 'TARKWA CREDIT UNION'});
+
+    final config = await verifier.verify(
+      signed,
+      appId: ConfigSigner.appId,
+      deviceId: ConfigSigner.deviceId,
+    );
+
+    expect(config.creditUnionName, 'Tarkwa Credit Union');
+    expect(config.signedConfig, signed);
+  });
+
   test('a trailing slash on the backend address is dropped', () async {
     final signed = await signer.sign(
       overrides: {'backendBaseUrl': 'https://api.tarkwacu.com/'},

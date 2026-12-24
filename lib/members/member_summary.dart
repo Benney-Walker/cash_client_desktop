@@ -38,7 +38,7 @@ class MemberSummary {
       fullName: name,
       phoneNumber: jsonTextAsSent(json['phoneNumber']),
       branchId: jsonTextAsSent(json['branchId']),
-      branchName: jsonTextAsSent(json['branchName']),
+      branchName: jsonName(json['branchName']),
       status: MembershipStatus.parse(json['membershipStatus']),
       accounts: accounts is List
           ? accounts

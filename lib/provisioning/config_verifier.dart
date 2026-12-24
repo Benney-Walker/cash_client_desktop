@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
+import '../common/names.dart';
 import 'credit_union_config.dart';
 import 'device_platform.dart';
 import 'provisioning_exception.dart';
@@ -86,7 +87,9 @@ class ConfigVerifier {
     return CreditUnionConfig(
       signedConfig: signedConfig,
       creditUnionId: claims['creditUnionId'] as String,
-      creditUnionName: claims['creditUnionName'] as String,
+      // Sent in capitals; shown in title case (owner decision, 24 December
+      // 2026). The signed config itself is kept as it came.
+      creditUnionName: displayName(claims['creditUnionName'] as String),
       backendBaseUrl: _backendUrl(claims['backendBaseUrl']),
     );
   }

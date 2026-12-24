@@ -1,6 +1,8 @@
 import 'package:cash_client_desktop/staff/staff_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
+
 void main() {
   const admin = StaffRoleOption.manager;
   const agent = StaffRoleOption.agent;
@@ -88,5 +90,16 @@ void main() {
       expect(staff(middleName: 'Esi').fullName, 'Ama Esi Owusu');
       expect(staff().fullName, 'Ama Owusu');
     });
+  });
+
+  test('a name saved in capitals is shown in title case, kept for editing',
+      () {
+    final member = StaffMember.fromJson(
+        staffJson('STF0090', 'AMA', 'MENSAH', branchName: 'TARKWA'))!;
+
+    expect(member.fullName, 'Ama Mensah');
+    expect(member.branchName, 'Tarkwa');
+    expect(member.firstName, 'AMA');
+    expect(member.lastName, 'MENSAH');
   });
 }

@@ -1,4 +1,4 @@
-import '../api/enum_by_backend_name.dart';
+import '../api/json_values.dart';
 
 // What the Members page reads: search results and member details, as the
 // backend sends them (CASH_CLIENT_DESKTOP.md section 20). Fields the backend

@@ -34,7 +34,7 @@ class TransactionRow {
     if (date == null || type == null || amount == null) return null;
     return TransactionRow(
       date: date,
-      branchName: jsonText(json['branchName']),
+      branchName: jsonName(json['branchName']),
       type: type,
       count: jsonIntOrZero(json['count']),
       amount: amount,

@@ -1,4 +1,4 @@
-import '../api/enum_by_backend_name.dart';
+import '../api/json_values.dart';
 
 /// Where a member's ID document stands (`kyc.status`, section 18).
 enum KycState {

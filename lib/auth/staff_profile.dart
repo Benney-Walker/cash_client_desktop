@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/json_values.dart';
+
 /// The signed-in staff member's own profile, from `GET /api/v1/staff/me`
 /// (`StaffResponse`): what the login response doesn't give, chiefly the
 /// branch, plus the roles as they stand in the database now.
@@ -36,7 +38,7 @@ class StaffProfile {
       roles: {for (final r in roles) if (r is String) r},
       fullName: name.isEmpty ? null : name,
       branchId: _text(json['branchId']),
-      branchName: _text(json['branchName']),
+      branchName: jsonName(json['branchName']),
     );
   }
 }

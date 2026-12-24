@@ -82,7 +82,7 @@ class MemberProfile {
       residentialAddress: jsonTextAsSent(json['residentialAddress']),
       occupation: jsonTextAsSent(json['occupation']),
       status: MembershipStatus.parse(json['membershipStatus']),
-      branchName: jsonTextAsSent(json['branchName']),
+      branchName: jsonName(json['branchName']),
       registeredBy: jsonTextAsSent(json['registeredByStaffId']),
       // createdAt is a LocalDateTime such as 2026-11-16T10:15:30.123.
       registeredOn: DateTime.tryParse(jsonTextAsSent(json['createdAt']) ?? ''),

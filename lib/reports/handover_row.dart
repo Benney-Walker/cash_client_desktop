@@ -35,7 +35,7 @@ class HandoverRow {
     if (expected == null) return null;
     return HandoverRow(
       submittedAt: DateTime.tryParse(jsonText(json['submittedAt']) ?? ''),
-      collectorName: jsonText(json['collectorName']) ?? jsonText(json['collectorStaffId']) ?? '—',
+      collectorName: jsonName(json['collectorName']) ?? jsonText(json['collectorStaffId']) ?? '—',
       expected: expected,
       counted: Money.fromJson(json['counted']),
       surplus: Money.fromJson(json['surplus']),

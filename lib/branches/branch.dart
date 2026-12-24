@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../common/names.dart';
+
 /// A branch of the credit union, as offered in branch pickers.
 ///
 /// The backend's branch list sends each branch's id and name (owner
@@ -26,7 +28,7 @@ class Branch {
     }
     return Branch(
       id: id,
-      name: name,
+      name: displayName(name),
       location: location is String && location.isNotEmpty ? location : null,
     );
   }
