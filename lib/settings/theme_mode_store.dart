@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+export 'prefs_theme_mode_store.dart';
 
 /// Remembers the light/dark choice on this computer.
 ///
@@ -10,22 +11,6 @@ abstract interface class ThemeModeStore {
   /// The saved choice, or null if none has been made.
   Future<ThemeMode?> read();
   Future<void> save(ThemeMode mode);
-}
-
-class PrefsThemeModeStore implements ThemeModeStore {
-  PrefsThemeModeStore([SharedPreferencesAsync? prefs])
-      : _prefs = prefs ?? SharedPreferencesAsync();
-
-  static const _key = 'theme_mode';
-
-  final SharedPreferencesAsync _prefs;
-
-  @override
-  Future<ThemeMode?> read() async =>
-      themeModeFromName(await _prefs.getString(_key));
-
-  @override
-  Future<void> save(ThemeMode mode) => _prefs.setString(_key, mode.name);
 }
 
 /// Stored as the enum's name (`system`, `light`, `dark`). Anything else,
