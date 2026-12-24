@@ -7,6 +7,10 @@ import 'package:http/testing.dart';
 
 import 'fakes.dart';
 
+/// A member backend. Each call to add-member or the ID upload takes the
+/// next answer from [addAnswers] or [uploadAnswers]; when those run out it
+/// answers 201 with the record, as the backend does. An answer of null
+/// means the connection drops.
 class FakeMemberBackend {
   FakeMemberBackend({this.branchesStatus = 200});
 
@@ -98,10 +102,28 @@ class FakeMemberBackend {
       };
 
   static const newMemberId = '7b0c3c3e-1a4f-4c5e-9d0e-2f6a1b8c9d10';
-  static String addOk([String id = newMemberId]) =>
-      jsonEncode({'status': 'success', 'Id': id});
-  static const uploadOk =
-      '{"status":"success","message":"reviewing Kyc information"}';
+
+  /// What add-member answers (201): the new member's profile
+  /// (`MemberProfileResponse`), before the queue has opened the accounts.
+  static String addOk([String id = newMemberId]) => jsonEncode({
+        'memberId': id,
+        'firstName': 'Ama',
+        'middleName': null,
+        'lastName': 'Mensah',
+        'dateOfBirth': '1990-07-04',
+        'phoneNumber': '0241234567',
+        'residentialAddress': 'Hse 3, Tarkwa',
+        'occupation': 'Trader',
+        'membershipStatus': 'PENDING',
+        'registeredByStaffId': 'STF0012',
+        'createdAt': '2026-11-16T10:15:30.123',
+        'updatedAt': '2026-11-16T10:15:30.123',
+        'accounts': [],
+      });
+
+  /// What the ID upload answers (201): the member's ID record.
+  static final uploadOk = jsonEncode(
+      kycRecordJson(newMemberId, 'Ama', status: 'PENDING', reason: null));
 
   late final http.Client _client = MockClient.streaming((request, body) async {
     final path = request.url.path;
@@ -122,7 +144,7 @@ class FakeMemberBackend {
     if (path == MemberApi.membersPath && request.method == 'POST') {
       final text = await body.bytesToString();
       addBodies.add(jsonDecode(text) as Map<String, dynamic>);
-      final answer = addAnswers.isEmpty ? (200, addOk()) : addAnswers.removeAt(0);
+      final answer = addAnswers.isEmpty ? (201, addOk()) : addAnswers.removeAt(0);
       if (answer == null) throw http.ClientException('connection dropped');
       return _stream(answer.$1, answer.$2);
     }
@@ -163,7 +185,7 @@ class FakeMemberBackend {
         return _stream(200, jsonEncode(profile));
       }
       return _stream(
-        200,
+        201,
         jsonEncode(updateRequestJson(
           memberId: id,
           current: profile,
@@ -181,7 +203,7 @@ class FakeMemberBackend {
         request.method == 'POST') {
       uploads.add(await _readMultipart(request, body, memberId: route[1]));
       final answer =
-          uploadAnswers.isEmpty ? (200, uploadOk) : uploadAnswers.removeAt(0);
+          uploadAnswers.isEmpty ? (201, uploadOk) : uploadAnswers.removeAt(0);
       if (answer == null) throw http.ClientException('connection dropped');
       return _stream(answer.$1, answer.$2);
     }

@@ -40,9 +40,10 @@ void main() {
       expect(backend.addBodies.single['idempotencyKey'], 'k1');
     });
 
-    test('a 200 without an id is an unexpected response', () async {
+    test('an answer without a memberId is unexpected, the old Id too',
+        () async {
       final backend = FakeMemberBackend()
-        ..addAnswers.add((200, '{"status":"success"}'));
+        ..addAnswers.add((200, '{"status":"success","Id":"m-1"}'));
 
       await expectLater(
         backend.api.registerMember(member, idempotencyKey: 'k1'),

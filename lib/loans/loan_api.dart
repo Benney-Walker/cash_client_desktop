@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -85,20 +84,20 @@ class LoanApi {
           ));
 
   Future<LoanProduct> _product(Future<http.Response> Function() call) async {
-    final response = await _send(call, okStatuses: const {200, 201});
+    final response = await sendChecked(call, timeout: timeout);
     return LoanProduct.fromJson(decodeJson(response.body)) ??
         (throw unexpectedOk());
   }
 
   /// `POST /api/v1/loan-applications` (answers 201).
   Future<LoanApplicationRecord> apply(NewLoanApplication application) async {
-    final response = await _send(
+    final response = await sendChecked(
       () => _client.post(
         apiUri(_baseUrl, applicationsPath),
         headers: _json,
         body: jsonEncode(application.toJson()),
       ),
-      okStatuses: const {200, 201},
+      timeout: timeout,
     );
     return LoanApplicationRecord.fromJson(decodeJson(response.body)) ??
         (throw unexpectedOk());
@@ -192,26 +191,6 @@ class LoanApi {
     );
     return LoanApplicationRecord.fromJson(decodeJson(response.body)) ??
         (throw unexpectedOk());
-  }
-
-  /// Like [sendChecked], but accepting any of [okStatuses] (creating
-  /// answers 201 Created). Sends once.
-  Future<http.Response> _send(
-    Future<http.Response> Function() call, {
-    required Set<int> okStatuses,
-  }) async {
-    final http.Response response;
-    try {
-      response = await call().timeout(timeout);
-    } on TimeoutException {
-      throw const ApiException(ApiFailure.network);
-    } on http.ClientException {
-      throw const ApiException(ApiFailure.network);
-    }
-    if (!okStatuses.contains(response.statusCode)) {
-      throw ApiException.fromResponse(response.statusCode, response.body);
-    }
-    return response;
   }
 }
 

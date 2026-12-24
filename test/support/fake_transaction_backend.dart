@@ -10,7 +10,7 @@ import 'fakes.dart';
 /// A counter backend: accounts by number, their history, the (proposed)
 /// settings, and the four transaction endpoints. Each transaction call
 /// takes the next answer from [sendAnswers]; when those run out it records
-/// the transaction (200). An answer of null means the connection drops.
+/// the transaction (201). An answer of null means the connection drops.
 class FakeTransactionBackend {
   FakeTransactionBackend({this.settings});
 
@@ -111,7 +111,7 @@ class FakeTransactionBackend {
         sent.add((path, body));
         final answer = sendAnswers.isEmpty
             ? (
-                200,
+                201,
                 jsonEncode(recordJson(
                   type: switch (kind) {
                     TransactionKind.withdrawal => 'WITHDRAWAL',

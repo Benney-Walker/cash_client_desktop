@@ -86,8 +86,9 @@ class TransactionApi {
     }
   }
 
-  /// Sends [draft] with the confirm step's [idempotencyKey]. A retry with
-  /// the same key gets the original result instead of a second transaction.
+  /// Sends [draft] with the confirm step's [idempotencyKey]. A new
+  /// transaction answers 201; a retry with the same key answers 200 with the
+  /// original result instead of making a second transaction.
   ///
   /// Throws [ApiException]: `validation` (400) or `conflict` (409) with the
   /// backend's reason, and `network` when the outcome is unknown.

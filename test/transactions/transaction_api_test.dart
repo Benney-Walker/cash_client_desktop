@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cash_client_desktop/api/api_exception.dart';
 import 'package:cash_client_desktop/transactions/transaction_api.dart';
 import 'package:cash_client_desktop/transactions/transaction_models.dart';
@@ -61,6 +63,30 @@ void main() {
       'accountNumber': '2004567',
       'amount': 200.0,
     });
+    expect(record.typeLabel, 'Deposit');
+  });
+
+  test('a resend with the same key answers 200 with the first result',
+      () async {
+    final account = await backend.api.fetchAccount('2004567');
+    backend.sendAnswers.add((
+      200,
+      jsonEncode(FakeTransactionBackend.recordJson(
+        id: 'tx-first',
+        type: 'DEPOSIT',
+        amount: 200,
+      )),
+    ));
+
+    final record = await backend.api.send(
+      TransactionDraft(
+        kind: TransactionKind.deposit,
+        account: account,
+        amount: const Money.pesewas(20000),
+      ),
+      idempotencyKey: 'key-1',
+    );
+
     expect(record.typeLabel, 'Deposit');
   });
 

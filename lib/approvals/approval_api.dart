@@ -100,6 +100,8 @@ class ApprovalApi {
   Future<void> rejectKyc(String memberId, String reason) =>
       _reviewKyc(memberId, {'status': _rejectedStatus, 'reason': reason});
 
+  /// Answers 200 with the ID record; the pane moves to the next document
+  /// rather than showing it.
   Future<void> _reviewKyc(String memberId, Map<String, String> body) async {
     await sendChecked(
       () => _client.patch(

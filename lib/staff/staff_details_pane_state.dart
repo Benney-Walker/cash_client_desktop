@@ -151,7 +151,7 @@ class StaffDetailsPaneState extends State<StaffDetailsPane> {
   Future<void> _deactivate() async {
     final ok = await _confirm(
       title: 'Deactivate ${_member.fullName}?',
-      body: "They will be signed out everywhere and can't sign in until an "
+      body: "They will be signed out everywhere and can't sign in until a "
           'manager reactivates them.',
       action: 'Deactivate',
     );
@@ -170,17 +170,10 @@ class StaffDetailsPaneState extends State<StaffDetailsPane> {
       action: 'Release phone',
     );
     if (!ok) return;
-    await _run(() async {
-      await widget.api.releaseDevice(_member.staffId);
-      // The release answers with no body; read the record back so the page
-      // shows no registered phone. If that read fails, the release still
-      // happened, so show the record without the phone.
-      try {
-        return await widget.api.fetchStaff(_member.staffId);
-      } catch (_) {
-        return _member.withoutRegisteredPhone();
-      }
-    }, 'Phone released. Their next sign-in registers a phone.');
+    await _run(
+      () => widget.api.releaseDevice(_member.staffId),
+      'Phone released. Their next sign-in registers a phone.',
+    );
   }
 
   Future<bool> _confirm({

@@ -1,10 +1,8 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../api/api_call.dart';
-import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import 'branch.dart';
 
@@ -47,31 +45,18 @@ class BranchApi {
     required String name,
     required String location,
   }) async {
-    final http.Response response;
-    try {
-      response = await _client
-          .post(
-            apiUri(_baseUrl, branchesPath),
-            headers: const {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: jsonEncode({'name': name, 'location': location}),
-          )
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const ApiException(ApiFailure.network);
-    } on http.ClientException {
-      throw const ApiException(ApiFailure.network);
-    }
-    if (response.statusCode != createdStatus &&
-        response.statusCode != okStatus) {
-      throw ApiException.fromResponse(response.statusCode, response.body);
-    }
+    final response = await sendChecked(
+      () => _client.post(
+        apiUri(_baseUrl, branchesPath),
+        headers: const {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'name': name, 'location': location}),
+      ),
+      timeout: timeout,
+    );
     return Branch.fromJson(decodeJson(response.body)) ??
         (throw unexpectedOk());
   }
-
-  static const int createdStatus = 201;
-  static const int okStatus = 200;
 }

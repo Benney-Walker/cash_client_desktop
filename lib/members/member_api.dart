@@ -56,9 +56,10 @@ class MemberApi {
   /// Longer than [timeout]: an ID image can be up to 5 MB.
   final Duration uploadTimeout;
 
-  /// `POST /api/v1/members`. The member starts as PENDING, with a
-  /// shares account and the chosen account, all inactive until their ID is
-  /// verified. Returns the new member's id, which the ID upload needs.
+  /// `POST /api/v1/members`. The member starts as PENDING; the backend
+  /// opens a shares account and the chosen account soon after, all inactive
+  /// until their ID is verified. It answers 201 with the member's profile;
+  /// this returns its `memberId`, which the ID upload needs.
   ///
   /// Throws [ApiException]: `validation` (400) for a field the backend
   /// rejects, `conflict` (409) for a phone number another member has or an
@@ -79,8 +80,7 @@ class MemberApi {
       timeout: timeout,
     );
     final json = decodeJson(response.body);
-    // The backend answers {"status": "success", "Id": "<uuid>"}.
-    final id = json is Map<String, dynamic> ? (json['Id'] ?? json['id']) : null;
+    final id = json is Map<String, dynamic> ? json['memberId'] : null;
     if (id is! String || id.isEmpty) throw unexpectedOk();
     return id;
   }
@@ -149,7 +149,7 @@ class MemberApi {
 
   /// `POST /api/v1/members/{memberId}/update-requests`: asks a
   /// Manager to approve new contact details for a member of any
-  /// branch.
+  /// branch. Answers 201 with the request.
   ///
   /// Throws [ApiException]: `conflict` (409) when the member already has a
   /// change waiting or another member has the phone number, `validation`
@@ -198,7 +198,7 @@ class MemberApi {
 
   /// `POST /api/v1/members/{memberId}/kyc-document` (multipart). Sends the ID
   /// document for review; the member's accounts are activated once it's
-  /// verified.
+  /// verified. Answers 201 with the ID record, a new upload too.
   ///
   /// Throws [ApiException]: `validation` (400) for an ID number in the wrong
   /// format or a file that isn't a JPEG or PNG, `conflict` (409) for an ID
@@ -234,7 +234,7 @@ class MemberApi {
       await sendChecked(send, timeout: uploadTimeout);
       return;
     }
-    if (response.statusCode != 200) {
+    if (!isSuccessStatus(response.statusCode)) {
       throw ApiException.fromResponse(response.statusCode, response.body);
     }
   }

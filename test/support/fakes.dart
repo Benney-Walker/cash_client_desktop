@@ -134,8 +134,6 @@ String defaultBranchesJson() => jsonEncode([
       {'id': 'b-accra', 'name': 'Accra'},
     ]);
 
-/// A staff backend: lists [branches] and answers add-staff with
-/// [addStatus] and [addBody]. [requests] collects what the app sent.
 /// A staff record as the backend sends it (`StaffResponse`).
 Map<String, Object?> staffJson(
   String staffId,
@@ -164,9 +162,6 @@ Map<String, Object?> staffJson(
       'roles': roles,
     };
 
-/// A member backend. Each call to add-member or the ID upload takes the
-/// next answer from [addAnswers] or [uploadAnswers]; when those run out it
-/// answers 200. An answer of null means the connection drops.
 /// A member update request as the backend sends it
 /// (`MemberUpdateProposalResponse`).
 Map<String, dynamic> updateRequestJson({

@@ -75,24 +75,6 @@ class StaffMember {
     return phone;
   }
 
-  /// This record with no registered phone, for after a release when the
-  /// record couldn't be read back.
-  StaffMember withoutRegisteredPhone() => StaffMember(
-        staffId: staffId,
-        firstName: firstName,
-        middleName: middleName,
-        lastName: lastName,
-        dateOfBirth: dateOfBirth,
-        phoneNumber: phoneNumber,
-        email: email,
-        residentialAddress: residentialAddress,
-        branchId: branchId,
-        branchName: branchName,
-        status: status,
-        roles: roles,
-        lockedAt: lockedAt,
-      );
-
   static StaffMember? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final id = jsonText(json['staffId']);

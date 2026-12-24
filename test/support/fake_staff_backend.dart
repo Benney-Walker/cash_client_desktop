@@ -8,16 +8,18 @@ import 'package:http/testing.dart';
 import 'fakes.dart';
 
 /// A staff backend: add-staff, the branch list, and the staff list with
-/// its actions. The actions change [staff] the way the backend does. Set
-/// [actionStatus] to make every action fail with that status and
-/// [actionMessage].
+/// its actions. Add-staff answers [addStatus] with [addBody] (201 with the
+/// new staff record by default). The actions change [staff] the way the
+/// backend does and answer with the changed record. Set [actionStatus] to
+/// make every action fail with that status and [actionMessage].
 class FakeStaffBackend {
   FakeStaffBackend({
     this.branchesStatus = 200,
-    this.addStatus = 200,
-    this.addBody = '',
+    this.addStatus = 201,
+    String? addBody,
     List<Map<String, Object?>>? staff,
-  }) : staff = staff ?? defaultStaff();
+  })  : addBody = addBody ?? jsonEncode(addedStaff()),
+        staff = staff ?? defaultStaff();
 
   int branchesStatus;
   int addStatus;
@@ -29,13 +31,14 @@ class FakeStaffBackend {
   /// The error body's `code` for a refused action.
   String? actionCode;
 
-  /// When false, reading a record back after a release fails.
-  bool detailsWork = true;
-
   final requests = <http.Request>[];
   final List<Map<String, Object?>> staff;
 
   String branches = defaultBranchesJson();
+
+  /// The record add-staff answers with by default.
+  static Map<String, Object?> addedStaff() =>
+      staffJson('STF0060', 'Abena', 'Owusu');
 
   static List<Map<String, Object?>> defaultStaff() => [
         staffJson('STF0012', 'Kofi', 'Mensah', roles: ['MANAGER']),
@@ -81,7 +84,7 @@ class FakeStaffBackend {
     }
     if (route.length == 2 && route.first == 'staff' && method == 'GET') {
       final s = _find(id);
-      if (s == null || !detailsWork) {
+      if (s == null) {
         return http.Response(errorBody(404, 'Not found'), 404);
       }
       return _record(s);
@@ -119,7 +122,7 @@ class FakeStaffBackend {
     if (route.first == 'collectors' && action == 'device' &&
         method == 'DELETE') {
       s['deviceRegisteredAt'] = null;
-      return http.Response('', 204);
+      return _record(s);
     }
     return http.Response(errorBody(404, 'Not found'), 404);
   });

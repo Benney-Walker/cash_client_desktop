@@ -307,26 +307,9 @@ void main() {
 
       expect(backend.actionPaths, [
         'DELETE /api/v1/collectors/STF0031/device',
-        'GET /api/v1/staff/STF0031',
       ]);
       expect(key('staff.done'), findsOneWidget);
       expect(key('staff.release'), findsNothing);
-      expect(find.textContaining('None yet'), findsOneWidget);
-    });
-
-    testWidgets('still shows the release when the read-back fails',
-        (tester) async {
-      await pumpStaff(
-        tester,
-        staffBackend: FakeStaffBackend()..detailsWork = false,
-      );
-      await select(tester, 'STF0031');
-
-      await tapKey(tester, 'staff.release');
-      await tapKey(tester, 'staff.confirm');
-
-      expect(key('staff.done'), findsOneWidget);
-      expect(key('staff.error'), findsNothing);
       expect(find.textContaining('None yet'), findsOneWidget);
     });
 

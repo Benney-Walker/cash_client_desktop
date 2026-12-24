@@ -116,7 +116,7 @@ class FakeApprovalBackend {
       if (sent['status'] == 'REJECTED') {
         record['reason'] = sent['reason'];
       }
-      return http.Response('{"status":"success"}', 200);
+      return http.Response(jsonEncode(record), 200);
     }
     if (path.startsWith('${ApprovalApi.updatesPath}/') &&
         segments.last == 'status') {

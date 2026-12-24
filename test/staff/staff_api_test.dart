@@ -50,6 +50,18 @@ void main() {
     });
   });
 
+  group('releaseDevice', () {
+    test('returns the collector record the release answers with', () async {
+      final backend = FakeStaffBackend();
+
+      final collector = await backend.api.releaseDevice('STF0031');
+
+      expect(collector.staffId, 'STF0031');
+      expect(collector.hasRegisteredPhone, isFalse);
+      expect(backend.actionPaths, ['DELETE /api/v1/collectors/STF0031/device']);
+    });
+  });
+
   group('addStaffErrorMessage', () {
     (String, AddStaffStep?) forConflict(String message, [String? code]) =>
         addStaffErrorMessage(

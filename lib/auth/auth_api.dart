@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import 'auth_session.dart';
 import 'refreshed_tokens.dart';
@@ -84,7 +85,6 @@ class AuthApi {
     await _post(
       '/api/v1/auth/logout',
       {'refreshToken': refreshToken},
-      okStatuses: const {200, 204},
       timeout: logoutTimeout,
     );
   }
@@ -143,13 +143,12 @@ class AuthApi {
     }
   }
 
-  /// Sends a JSON body and returns the response when its status is one of
-  /// [okStatuses] (200 by default). Any other status becomes
-  /// an [ApiException] built from the backend's standard error body.
+  /// Sends a JSON body and returns the response when its status is a 2xx.
+  /// Any other status becomes an [ApiException] built from the backend's
+  /// standard error body.
   Future<http.Response> _post(
     String path,
     Map<String, Object?> body, {
-    Set<int> okStatuses = const {200},
     Duration? timeout,
   }) async {
     final uri = _endpoint(path);
@@ -172,7 +171,7 @@ class AuthApi {
       throw const ApiException(ApiFailure.network);
     }
 
-    if (!okStatuses.contains(response.statusCode)) {
+    if (!isSuccessStatus(response.statusCode)) {
       throw ApiException.fromResponse(response.statusCode, response.body);
     }
     return response;

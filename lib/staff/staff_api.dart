@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -27,8 +26,8 @@ class StaffApi {
   final http.Client _client;
   final Duration timeout;
 
-  /// `POST /api/v1/staff` (Manager only). The backend
-  /// answers an empty 200 and texts the new staff member their staff ID.
+  /// `POST /api/v1/staff` (Manager only). The backend answers 201 with the
+  /// new staff record and texts the new staff member their staff ID.
   ///
   /// Throws [ApiException]: `validation` (400) for a field the backend
   /// rejects, `conflict` (409) for an existing staff member, phone number or
@@ -163,22 +162,11 @@ class StaffApi {
   /// `DELETE /api/v1/collectors/{staffId}/device`: frees a
   /// collector's registered phone and signs them out everywhere; their next
   /// sign-in registers the new phone. Agents for their own branch,
-  /// Managers for all. Answers 204.
-  Future<void> releaseDevice(String staffId) async {
-    final http.Response response;
-    try {
-      response = await _delete(
-        '$collectorsPath/${Uri.encodeComponent(staffId)}/device',
-      ).timeout(timeout);
-    } on TimeoutException {
-      throw const ApiException(ApiFailure.network);
-    } on http.ClientException {
-      throw const ApiException(ApiFailure.network);
-    }
-    if (response.statusCode != 204 && response.statusCode != 200) {
-      throw ApiException.fromResponse(response.statusCode, response.body);
-    }
-  }
+  /// Managers for all. Answers 200 with the collector's record, which no
+  /// longer has a registered phone.
+  Future<StaffMember> releaseDevice(String staffId) => _member(
+        () => _delete('$collectorsPath/${Uri.encodeComponent(staffId)}/device'),
+      );
 }
 
 /// A message for a failed staff action. The backend's 409 reasons are
