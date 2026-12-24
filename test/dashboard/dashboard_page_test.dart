@@ -187,13 +187,14 @@ void main() {
       expect(textOf(tester, 'scope'), 'Today · Tarkwa branch');
       expect(key('card.submissions'), findsOneWidget);
       expect(key('card.pendingMembers'), findsOneWidget);
-      expect(key('card.idDocuments'), findsNothing);
+      // Agents review their own branch's ID documents (banking PR #35).
+      expect(key('card.idDocuments'), findsOneWidget);
       expect(key('card.memberUpdates'), findsNothing);
       expect(key('card.loanApplications'), findsNothing);
       expect(key('branch'), findsNothing);
-      expect(textOf(tester, 'waiting'), '3 things waiting for you');
+      expect(textOf(tester, 'waiting'), '5 things waiting for you');
       // Nothing Manager-only is asked for.
-      expect(backend.callsTo(DashboardApi.kycReviewsPath), 0);
+      expect(backend.callsTo(DashboardApi.kycReviewsPath), 1);
       expect(backend.callsTo(DashboardApi.memberUpdatesPath), 0);
       expect(backend.callsTo(DashboardApi.loanApplicationsPath), 0);
     });

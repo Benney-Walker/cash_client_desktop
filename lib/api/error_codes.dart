@@ -16,6 +16,7 @@ abstract final class ErrorCodes {
 
   // Members.
   static const memberPhoneTaken = 'MEMBER_PHONE_TAKEN';
+  static const memberNotInYourBranch = 'MEMBER_NOT_IN_YOUR_BRANCH';
   static const invalidPhoneNumber = 'INVALID_PHONE_NUMBER';
   static const idNumberTaken = 'ID_NUMBER_TAKEN';
   static const nothingToChange = 'NOTHING_TO_CHANGE';

@@ -196,16 +196,16 @@ void main() {
           for (final section in sidebar(tester).sections) section.label,
         ];
 
-    testWidgets('agents don\'t see Approvals', (tester) async {
+    testWidgets('agents see Approvals but not Branches', (tester) async {
       await pumpShell(tester, session: agentSession);
 
-      expect(labels(tester), isNot(contains('Approvals')));
+      expect(labels(tester), contains('Approvals'));
       expect(
         labels(tester),
         [for (final s in AppSection.visibleTo(StaffRole.agent)) s.label],
       );
       expect(labels(tester), isNot(contains('Branches')));
-      expect(labels(tester), hasLength(AppSection.values.length - 2));
+      expect(labels(tester), hasLength(AppSection.values.length - 1));
 
       await tester.tap(find.text('Staff'));
       await tester.pumpAndSettle();

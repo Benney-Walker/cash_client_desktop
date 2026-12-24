@@ -1,3 +1,4 @@
+import 'package:cash_client_desktop/api/api_exception.dart';
 import 'package:cash_client_desktop/approvals/approval_api.dart';
 import 'package:cash_client_desktop/approvals/approvals_page.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
@@ -36,13 +37,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Agents see an explanation instead of the queues',
-      (tester) async {
+  testWidgets('Agents get the ID documents tab only', (tester) async {
     await pumpPage(tester, admin: false);
 
-    expect(key('approvals.agentsNote'), findsOneWidget);
-    expect(key('approvals.tab.kyc'), findsNothing);
-    expect(backend.requests, isEmpty);
+    expect(find.text('ID documents (2)'), findsOneWidget);
+    expect(key('approvals.tab.updates'), findsNothing);
+    expect(key('kyc.item.m-1'), findsOneWidget);
+    expect(key('kyc.pane'), findsOneWidget);
+  });
+
+  test("another branch's member is explained to an Agent", () {
+    const refused = ApiException(
+      ApiFailure.forbidden,
+      code: 'MEMBER_NOT_IN_YOUR_BRANCH',
+    );
+    expect(approvalErrorMessage(refused), contains('another branch'));
+    expect(
+      approvalErrorMessage(const ApiException(ApiFailure.forbidden)),
+      "You don't have permission to review this.",
+    );
   });
 
   group('ID documents', () {

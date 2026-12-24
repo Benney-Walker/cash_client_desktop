@@ -169,15 +169,16 @@ class ApprovalApi {
 }
 
 /// A message for a failed review action or list. `KYC_NOT_REVIEWABLE` and
-/// `UPDATE_REQUEST_ALREADY_REVIEWED` mean someone else got there first.
+/// `UPDATE_REQUEST_ALREADY_REVIEWED` mean someone else got there first;
+/// `MEMBER_NOT_IN_YOUR_BRANCH` is an Agent reaching another branch's member.
 String approvalErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
   switch (error.failure) {
     case ApiFailure.conflict:
       if (error.hasCode(ErrorCodes.kycNotReviewable) ||
           error.hasCode(ErrorCodes.updateRequestAlreadyReviewed)) {
-        return 'This was already reviewed, probably by another '
-            'manager. Refresh the list.';
+        return 'This was already reviewed, probably by someone else. '
+            'Refresh the list.';
       }
       if (error.hasCode(ErrorCodes.memberPhoneTaken)) {
         return 'Another member now uses this phone number, so the change '
@@ -186,7 +187,11 @@ String approvalErrorMessage(Object error) {
     case ApiFailure.notFound:
       return 'This record no longer exists. Refresh the list.';
     case ApiFailure.forbidden:
-      return 'Only managers review ID documents and member updates.';
+      if (error.hasCode(ErrorCodes.memberNotInYourBranch)) {
+        return "This member is from another branch. Only managers review "
+            "other branches' ID documents.";
+      }
+      return "You don't have permission to review this.";
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether this went "
           'through. Refresh the list before trying again.';

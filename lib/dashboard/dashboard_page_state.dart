@@ -37,12 +37,15 @@ class DashboardPageState extends State<DashboardPage> {
 
   bool get _admin => widget.isManager;
 
-  /// The cards this role sees. Loan applications are Managers' only:
-  /// the backend lists every branch's to everyone, and only Managers
-  /// approve them, so on an Agent's branch dashboard the count would mislead.
+  /// The cards this role sees. ID documents for both: since 24 December
+  /// 2026 Agents review their own branch's, and the backend counts only
+  /// those for them (banking backend PR #35). Loan applications are
+  /// Managers' only: the backend lists every branch's to everyone, and only
+  /// Managers approve them, so on an Agent's branch dashboard the count
+  /// would mislead.
   List<DashboardTarget> get _cards => [
         DashboardTarget.submissions,
-        if (_admin) DashboardTarget.idDocuments,
+        DashboardTarget.idDocuments,
         if (_admin) DashboardTarget.memberUpdates,
         if (_admin) DashboardTarget.loanApplications,
         DashboardTarget.pendingMembers,
@@ -87,8 +90,8 @@ class DashboardPageState extends State<DashboardPage> {
     _loadBranchParts();
     final api = widget.api;
     _fill(_counts[DashboardTarget.submissions]!, api.submissionsWaiting);
+    _fill(_counts[DashboardTarget.idDocuments]!, api.idDocumentsToReview);
     if (_admin) {
-      _fill(_counts[DashboardTarget.idDocuments]!, api.idDocumentsToReview);
       _fill(_counts[DashboardTarget.memberUpdates]!, api.memberUpdatesWaiting);
       _fill(
         _counts[DashboardTarget.loanApplications]!,

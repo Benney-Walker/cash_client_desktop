@@ -7,9 +7,9 @@ import 'approvals_page_state.dart';
 /// Member updates, each worked through one item at a time with Previous
 /// and Next.
 ///
-/// Reviewing is Manager-only on the backend, so an
-/// Agent sees an explanation instead. Agents follow their own update
-/// requests on each member's details.
+/// Agents get the ID documents tab only (owner decision, 24 December 2026):
+/// the backend lets them review their own branch's members' ID documents
+/// (banking backend PR #35), while member updates stay with Managers.
 class ApprovalsPage extends StatefulWidget {
   const ApprovalsPage({
     super.key,
@@ -22,7 +22,7 @@ class ApprovalsPage extends StatefulWidget {
   final bool isManager;
 
   /// 0 for ID documents, 1 for Member updates (the dashboard's cards open
-  /// one or the other).
+  /// one or the other). Agents always get ID documents.
   final int initialTab;
 
   @override

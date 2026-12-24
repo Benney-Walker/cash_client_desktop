@@ -93,7 +93,8 @@ class DashboardApi {
   Future<int> submissionsWaiting() =>
       _count(submissionsPath, {'status': 'SUBMITTED'});
 
-  /// ID documents needing manual review (Managers).
+  /// ID documents waiting for review (Managers: every branch; Agents: their
+  /// own branch's members).
   Future<int> idDocumentsToReview() =>
       _count(kycReviewsPath, {'status': 'MANUAL_REVIEW'});
 

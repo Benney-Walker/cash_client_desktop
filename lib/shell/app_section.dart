@@ -48,12 +48,13 @@ enum AppSection {
     Icons.request_quote,
     AppSectionGroup.lending,
   ),
+  // Agents see it too since 24 December 2026, with the ID documents tab
+  // only (banking backend PR #35; owner decision).
   approvals(
     'Approvals',
     Icons.verified_user_outlined,
     Icons.verified_user,
     AppSectionGroup.office,
-    managersOnly: true,
   ),
   reports(
     'Reports',
