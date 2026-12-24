@@ -211,10 +211,14 @@ void main() {
 
       await tester.tap(key('audit.action'));
       await tester.pumpAndSettle();
-      // The menu scrolls; bring the item into view first.
-      await tester.ensureVisible(find.text('Sign-in failed').last);
+      // The open menu builds only the rows in view (the button keeps a hidden
+      // copy of every label), so scroll the menu until the row is built.
+      final menu = find.byType(Scrollable).last;
+      final signInFailed =
+          find.descendant(of: menu, matching: find.text('Sign-in failed'));
+      await tester.scrollUntilVisible(signInFailed, 100, scrollable: menu);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign-in failed').last);
+      await tester.tap(signInFailed);
       await tester.pumpAndSettle();
       await tester.enterText(key('audit.actor'), 'STF0020');
       await tapKey(tester, 'audit.apply');

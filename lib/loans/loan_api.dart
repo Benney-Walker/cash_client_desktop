@@ -222,7 +222,6 @@ class LoanApi {
 String loanErrorMessage(Object error, {bool afterUnknownOutcome = false}) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
   final message = (error.message ?? '').trim();
-  final lower = message.toLowerCase();
   switch (error.failure) {
     case ApiFailure.conflict:
       if (afterUnknownOutcome &&

@@ -84,6 +84,8 @@ void main() {
     expect(approveEnabled(tester), isTrue);
 
     await tester.ensureVisible(key('approve'));
+    // The list moves at once, the layout on the next frame.
+    await tester.pumpAndSettle();
     await tester.tap(key('approve'));
     await tester.pumpAndSettle();
 
@@ -105,6 +107,8 @@ void main() {
     expect(find.textContaining('GH₵ 0.50 over, recorded as a surplus'),
         findsOneWidget);
     await tester.ensureVisible(key('approve'));
+    // The list moves at once, the layout on the next frame.
+    await tester.pumpAndSettle();
     await tester.tap(key('approve'));
     await tester.pumpAndSettle();
 
@@ -124,6 +128,8 @@ void main() {
     await count(tester, 'cedis10', 1);
 
     await tester.ensureVisible(key('approve'));
+    // The list moves at once, the layout on the next frame.
+    await tester.pumpAndSettle();
     await tester.tap(key('approve'));
     await tester.pumpAndSettle();
 
@@ -139,12 +145,16 @@ void main() {
     await count(tester, 'cedis10', 1);
 
     await tester.ensureVisible(key('approve'));
+    // The list moves at once, the layout on the next frame.
+    await tester.pumpAndSettle();
     await tester.tap(key('approve'));
     await tester.pumpAndSettle();
     expect(find.textContaining("isn't clear whether this was approved"),
         findsOneWidget);
 
     await tester.ensureVisible(key('approve'));
+    // The list moves at once, the layout on the next frame.
+    await tester.pumpAndSettle();
     await tester.tap(key('approve'));
     await tester.pumpAndSettle();
 
