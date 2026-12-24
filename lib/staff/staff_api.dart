@@ -27,25 +27,23 @@ class StaffApi {
   final Duration timeout;
 
   /// `POST /api/v1/staff` (Manager only). The backend answers 201 with the
-  /// new staff record and texts the new staff member their staff ID.
+  /// new staff record, returned here for its staff ID, and texts the new
+  /// staff member that ID.
   ///
   /// Throws [ApiException]: `validation` (400) for a field the backend
   /// rejects, `conflict` (409) for an existing staff member, phone number or
   /// email, a branch that already has an active agent, or an unknown branch,
   /// and `forbidden` (403) for anyone but a manager.
-  Future<void> addStaff(NewStaff staff) async {
-    await sendChecked(
-      () => _client.post(
-        apiUri(_baseUrl, staffPath),
-        headers: const {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode(staff.toJson()),
-      ),
-      timeout: timeout,
-    );
-  }
+  Future<StaffMember> addStaff(NewStaff staff) => _member(
+        () => _client.post(
+          apiUri(_baseUrl, staffPath),
+          headers: const {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(staff.toJson()),
+        ),
+      );
 
   static const staffPath = '/api/v1/staff';
   static const collectorsPath = '/api/v1/collectors';

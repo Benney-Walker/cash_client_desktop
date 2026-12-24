@@ -18,11 +18,12 @@ void main() {
   );
 
   group('addStaff', () {
-    test('posts the details as JSON', () async {
+    test('posts the details as JSON and returns the new record', () async {
       final backend = FakeStaffBackend();
 
-      await backend.api.addStaff(newStaff);
+      final created = await backend.api.addStaff(newStaff);
 
+      expect(created.staffId, 'STF0060');
       final request = backend.requests.single;
       expect(request.method, 'POST');
       expect(request.url.toString(), '$testBaseUrl/api/v1/staff');

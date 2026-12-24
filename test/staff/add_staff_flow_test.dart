@@ -264,7 +264,7 @@ void main() {
       );
     });
 
-    testWidgets('adding sends the details and shows the SMS message',
+    testWidgets('adding sends the details and shows the new staff ID',
         (tester) async {
       await pumpStaff(tester);
       await goToReview(tester);
@@ -278,6 +278,8 @@ void main() {
       expect(backend.lastAdd['branchId'], 'b-tarkwa');
       expect(backend.lastAdd.containsKey('password'), isFalse);
       expect(key('added'), findsOneWidget);
+      // The ID comes from the backend's 201 answer (FakeStaffBackend.addedStaff).
+      expect(find.text('Staff ID STF0060'), findsOneWidget);
       expect(find.textContaining('sent by SMS to 0241234567'), findsOneWidget);
     });
 

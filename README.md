@@ -428,6 +428,9 @@ test/                  mirrors lib/
     dashboard's "ID documents to review" card. Another branch's member is
     explained (`MEMBER_NOT_IN_YOUR_BRANCH`). The Agents' note on Approvals
     is gone.
+  - **Staff added shows the staff ID (Ben, 24 December):** add-staff now
+    answers with the new record, so the done screen shows "Staff ID …" as
+    well as saying it was sent by SMS.
 
 ## Known limitations
 
