@@ -92,16 +92,17 @@ Inno Setup asks commercial users to buy a licence (since 6.5.0).
 
 ## Status
 
-Built against the banking backend's `master` (`b921b19`, the `/api/v1`
-paths) and the company backend's approved API (Part D of its session log).
-The check (above) is green.
+Built against the banking backend's `/api/v1` paths (`master`, `b921b19`)
+with the create and change answers of its PR #33, and the company backend's
+approved API (its PR #1, `feature/approved-api`). The check (above) is
+green.
 
 | Area | State |
 |---|---|
 | Look | ✅ Flat yellow, black and white (the redesign, all 19 screens); light, dark and follow-the-system; Inter bundled |
 | Window | ✅ Opens maximised; minimum size 1280×720 |
 | Windows installer | ✅ Inno Setup script and build script in `installer/`: version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
-| First-run setup | ✅ Setup code, then which credit union this computer now belongs to (02 C); signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`. Registers as "<computer name> (Windows)". Calls `/api/v1/device-registrations`, `/device-activations` and `/device-status-checks` (the company backend's branch D, not on its `master` yet). Developer builds skip it with `API_BASE_URL` |
+| First-run setup | ✅ Setup code, then which credit union this computer now belongs to (02 C); signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`. Registers as "<computer name> (Windows)". Calls `/api/v1/device-registrations`, `/device-activations` and `/device-status-checks` and reads the company backend's error codes (its PR #1, not on its `master` yet). Developer builds skip it with `API_BASE_URL` |
 | Suspension | ✅ Status check `SUSPENDED` or any `403 SERVICE_SUSPENDED`: staff signed out, suspended screen with Try again (03 A); setup kept. Checks at start, when the window comes back, after sleep and every 30 minutes (+0–5 min) |
 | Sign-in and session | ✅ `POST /api/v1/auth/staff/login`; only Managers and Agents get in (both roles = Manager); tokens in memory only; refreshed with `/api/v1/auth/staff/refresh` (rotated refresh token kept); `/api/v1/auth/logout` on sign-out; a locked account (`ACCOUNT_LOCKED`) shows the backend's own message. "Forgot password?" opens the reset website |
 | Inactivity lock | ✅ After 20 idle minutes, the sign-in layout covers the app (04 B); unlocking signs in again with the same staff ID |
@@ -117,7 +118,7 @@ The check (above) is green.
 | Staff | ✅ Cards by role with the person's panel (16 C), Add staff (17 C); edits, roles, `PATCH …/status`, unlock (`DELETE …/lock`), release phone (`DELETE /api/v1/collectors/{id}/device`) |
 | Branches | ✅ Branch cards with an Add card (18 C), Managers only |
 | Settings | ✅ Account, Appearance (three theme tiles) and About (19 C) |
-| Errors | ✅ The app branches on the backend's error `code` (`lib/api/error_codes.dart`), never on its wording; validation failures show the backend's field messages |
+| Errors | ✅ The app branches on the backend's error `code` (`lib/api/error_codes.dart`), never on its wording; validation failures show the backend's field messages. Any 2xx answer is success (a create answers 201, a resend 200) |
 | Names | ✅ Staff, branch and credit union names, saved in capitals, are shown in title case; member names as stored |
 
 ### Sidebar sections
@@ -172,7 +173,12 @@ Branches, which the backend keeps to Managers.
   saved (owner decision).
 - **Errors (2026-12-23):** the app reads the error body's `code` and
   branches on it; the English `message` is only shown (API Contract
-  Changes, 2026-12-22).
+  Changes, 2026-12-22). Setup does the same with the company backend's
+  codes (2026-12-24, its Part D.5).
+- **Success (2026-12-24):** any 2xx answer is success. The banking backend
+  answers a create with 201 and the record (200 when a request with the
+  same key is resent) and a change with 200 and the changed record
+  ("Banking Backend — Create and Change Answers").
 - **Idle lock:** after 20 minutes without mouse or keyboard activity (changed
   from 10 on 2026-11-13), the sign-in layout covers the app (chosen 04 B),
   showing the staff member's name, role, branch and staff ID, a password
@@ -395,21 +401,29 @@ test/                  mirrors lib/
   - **Error codes:** the app branches on `code`; validation failures read
     the field messages from `message`.
   - **Setup:** the company backend's approved device paths, `deviceName`
-    ("<computer name> (Windows)"), the 10-minute registration token, and
-    each status's meaning per endpoint until specific codes come.
+    ("<computer name> (Windows)") and the 10-minute registration token.
   - **Names** in title case (staff, branch, credit union).
   - **One type per file** in `test/` too (the fake backends) and in the
     two settings stores.
+  - **24 December, backend changes:** the banking backend's PR #33 answers
+    creates with 201 and the record and changes with 200 and the changed
+    record, so any 2xx is now success, add-member reads `memberId`, and
+    releasing a phone uses the record it answers with (no read-back).
+    Setup reads the company backend's approved codes (its PR #1, Part
+    D.5): only `DATA_CONFLICT` is tried once more, and a tie to another
+    credit union is `DEVICE_ALREADY_TIED`.
 
 ## Known limitations
 
-- **Setup needs the company backend's branch D** (the approved device
-  paths). Its `master` still serves `/api/v1/device/*`, so setup fails
-  until branch D is merged; developer builds (`API_BASE_URL`) skip setup.
-- **The banking backend's `master` doesn't start yet** (an entity/schema
-  mismatch and a bean cycle, fixed on its stacked PRs #24 to #32), so the
-  app hasn't been tried against a running backend since the `/api/v1`
-  move.
+- **Setup needs the company backend's PR #1** (`feature/approved-api`:
+  the approved device paths and error codes). Its `master` still serves
+  `/api/v1/device/*`, so setup fails until PR #1 is merged; developer
+  builds (`API_BASE_URL`) skip setup.
+- **The app needs the banking backend's whole stack, PRs #24 to #33.**
+  Its `master` doesn't start (an entity/schema mismatch and a bean cycle,
+  fixed on #24 to #32), and the app now reads the create and change
+  answers of #33. It hasn't been tried against a running backend since
+  the `/api/v1` move.
 - The counter can't show the withdrawal fee or the first-deposit rules
   before sending until the backend offers its settings
   (CASH_CLIENT_DESKTOP.md §21); the result shows the fee charged.
