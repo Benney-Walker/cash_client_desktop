@@ -6,15 +6,16 @@ sits alongside the collector mobile app
 ([cash_client](https://github.com/Benney-Walker/cash_client)) and talks to the
 [bankingbackend](https://github.com/Benney-Walker/bankingbackend) API.
 
-Requirements live in the Penco project doc `CASH_CLIENT_DESKTOP.md`. The
-backend is the authority on who can do what; anything this app hides or
+Requirements, decisions and progress live in the project doc "claude/Desktop App — Session Log"
+(it replaced `CASH_CLIENT_DESKTOP.md` and the redesign docs on 24 December
+2026). The backend is the authority on who can do what; anything this app hides or
 disables is presentation only.
 
 ## Platforms
 
 Windows and macOS. Linux is not a target, and its runner has been removed.
 The first release is Windows only, packaged as an `.exe` installer with Inno Setup
-(CASH_CLIENT_DESKTOP.md §30).
+(session log, "Windows release").
 
 ## Running
 
@@ -43,9 +44,9 @@ address and public key instead:
 if not `bynex-config-1`). On first launch the computer asks for the credit
 union's setup code, and the company backend answers with a signed config
 holding the credit union's name and backend. The app checks the signature
-with the shipped key at every start. Details: CASH_CLIENT_DESKTOP.md §31,
-§33 and §35, and the project doc "Company Backend — Session Log" (Parts C.1
-and D.4).
+with the shipped key at every start. Details: the session log ("First-run
+setup") and the project doc "claude/Company Backend Session — Context"
+(section 5).
 
 **Developer builds** skip setup with `--dart-define=API_BASE_URL=…` (for a
 local backend, `http://localhost:8080`) and
@@ -92,10 +93,10 @@ Inno Setup asks commercial users to buy a licence (since 6.5.0).
 
 ## Status
 
-Built against the banking backend's `/api/v1` paths (`master`, `b921b19`)
-with the create and change answers of its PR #33, and the company backend's
-approved API (its PR #1, `feature/approved-api`). The check (above) is
-green.
+Built against the banking backend's `master` (`cc91298`: the `/api/v1`
+paths, the create and change answers, and since PRs #34–#35 ID documents
+reviewed by staff only) and the company backend's `master` (`1ac8c96`: the
+approved device paths and error codes). The check (above) is green.
 
 | Area | State |
 |---|---|
@@ -137,8 +138,7 @@ Branches, which the backend keeps to Managers.
   as the mobile app's redesign (`lib/theme/app_colors.dart`). Brand surfaces
   (sign-in panel, sidebar) are yellow in light mode and black with a yellow
   line in dark mode. No gradients, glass or glows. The chosen screens are in
-  the project docs "Desktop Redesign — Screen Choices" and "Desktop
-  Redesign — Build Plan"; all seven stages are built.
+  the session log ("Look"); all seven stages of the build plan are built.
   Every text pairing meets WCAG AA (4.5:1); `test/theme/app_theme_test.dart`
   and `test/theme/app_brand_colors_test.dart` check it. Input outlines use
   #8A8A8A (3:1 for controls) rather than the design's #E0E0E0 border.
@@ -412,26 +412,32 @@ test/                  mirrors lib/
     Setup reads the company backend's approved codes (its PR #1, Part
     D.5): only `DATA_CONFLICT` is tried once more, and a tie to another
     credit union is `DEVICE_ALREADY_TIED`.
+  - **24 December, evening:** Ben merged both backends (banking `cc91298`,
+    company `1ac8c96`) and cleared the project docs; the desktop's context
+    is now the project doc "claude/Desktop App — Session Log". Banking
+    PRs #34–#35 (ID documents reviewed by staff only; Agents review their
+    own branch's) change no path or body the app uses.
 
 ## Known limitations
 
-- **Setup needs the company backend's PR #1** (`feature/approved-api`:
-  the approved device paths and error codes). Its `master` still serves
-  `/api/v1/device/*`, so setup fails until PR #1 is merged; developer
-  builds (`API_BASE_URL`) skip setup.
-- **The app needs the banking backend's whole stack, PRs #24 to #33.**
-  Its `master` doesn't start (an entity/schema mismatch and a bean cycle,
-  fixed on #24 to #32), and the app now reads the create and change
-  answers of #33. It hasn't been tried against a running backend since
-  the `/api/v1` move.
+- **Not yet tried against running backends.** Both backends' `master`
+  branches now hold what the app calls (24 December).
+- **Agents can now review their own branch's ID documents** (banking
+  backend PR #35), but the app still shows Approvals to Managers only, and
+  still offers an "Automatic check" status the backend no longer uses
+  (PR #34). Waiting on Ben's choice of how Agents should see it.
+- **"Forgot password?" opens `<backend>/password-reset`,** a page the
+  backend removed on 28 November when the reset website replaced it, so the
+  link gives a 404. Waiting on Ben: where the app gets the reset website's
+  address.
 - The counter can't show the withdrawal fee or the first-deposit rules
   before sending until the backend offers its settings
-  (CASH_CLIENT_DESKTOP.md §21); the result shows the fee charged.
+  (session log, Open items); the result shows the fee charged.
 - Until the backend reads `idempotencyKey` on add-member, a retry after a
   lost answer gets `MEMBER_PHONE_TAKEN` (the app says the member was
   probably registered).
 - Member details have no branch, ID status or limited view yet
-  (CASH_CLIENT_DESKTOP.md §18), so Upload ID document isn't offered there.
+  (session log, Open items), so Upload ID document isn't offered there.
 - The backend still lets Agents call staff edit, roles and status
   (`/api/v1/**` allows both roles); the app only hides them.
 - The backend's locked-account message still says "Ask an administrator";
