@@ -27,12 +27,12 @@ class KycRecord {
   final KycDocumentType? documentType;
   final String? idNumber;
 
-  /// Why the automatic check sent it to manual review, or why a
-  /// Manager rejected it.
+  /// Why it was rejected. Records from before 24 December 2026 may hold
+  /// the removed automatic check's note on why it needed review.
   final String? reason;
 
-  /// True when the automatic check decided (`verificationMethod`
-  /// AUTOMATED).
+  /// True when the removed automatic check verified it, before 24
+  /// December 2026 (`verificationMethod` AUTOMATED).
   final bool automatic;
   final String? reviewedBy;
   final String? registeredBy;

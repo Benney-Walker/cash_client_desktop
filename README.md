@@ -417,15 +417,19 @@ test/                  mirrors lib/
     is now the project doc "claude/Desktop App — Session Log". Banking
     PRs #34–#35 (ID documents reviewed by staff only; Agents review their
     own branch's) change no path or body the app uses.
+  - **ID review wording (Ben, 24 December):** with no automatic check any
+    more, Approvals no longer offers an "Automatic check" status, and
+    member details say "ID under review". Older records the check verified
+    still show "Reviewed by: Automatic check".
 
 ## Known limitations
 
 - **Not yet tried against running backends.** Both backends' `master`
   branches now hold what the app calls (24 December).
 - **Agents can now review their own branch's ID documents** (banking
-  backend PR #35), but the app still shows Approvals to Managers only, and
-  still offers an "Automatic check" status the backend no longer uses
-  (PR #34). Waiting on Ben's choice of how Agents should see it.
+  backend PR #35), but the app still shows Approvals to Managers only. Ben
+  chose (24 December): Approvals with the ID documents tab only, and the
+  dashboard's ID documents card; being built.
 - **"Forgot password?" opens `<backend>/password-reset`,** a page the
   backend removed on 28 November when the reset website replaced it, so the
   link gives a 404. Waiting on Ben: where the app gets the reset website's

@@ -123,7 +123,7 @@ class FakeMemberBackend {
 
   /// What the ID upload answers (201): the member's ID record.
   static final uploadOk = jsonEncode(
-      kycRecordJson(newMemberId, 'Ama', status: 'PENDING', reason: null));
+      kycRecordJson(newMemberId, 'Ama', status: 'MANUAL_REVIEW', reason: null));
 
   late final http.Client _client = MockClient.streaming((request, body) async {
     final path = request.url.path;

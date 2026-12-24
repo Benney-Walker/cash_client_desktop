@@ -578,7 +578,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
       text = switch (kyc.state) {
         KycState.notSubmitted => 'No ID document yet. The member\'s '
             'accounts stay inactive until one is uploaded and verified.',
-        KycState.pending || KycState.manualReview =>
+        KycState.underReview =>
           'The ID document is being reviewed.',
         KycState.verified => 'The ID document has been verified.',
         KycState.rejected => 'The ID document was rejected.',

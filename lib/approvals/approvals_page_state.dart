@@ -109,9 +109,6 @@ class ApprovalsPageState extends State<ApprovalsPage>
                     emptyText: (s) => switch (s) {
                       KycReviewStatus.manualReview =>
                         'No ID documents need review.',
-                      KycReviewStatus.pending =>
-                        'No ID documents are waiting for the automatic '
-                            'check.',
                       KycReviewStatus.verified =>
                         'No verified ID documents yet.',
                       KycReviewStatus.rejected =>

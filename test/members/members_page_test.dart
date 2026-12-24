@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
 
     backend.profiles['m-ama'] = FakeMemberBackend.profileJson(
-        id: 'm-ama', kycStatus: 'PENDING', canUpload: false);
+        id: 'm-ama', kycStatus: 'MANUAL_REVIEW', canUpload: false);
     await tester.ensureVisible(key('memberDetails.sendUpload'));
     await tester.tap(key('memberDetails.sendUpload'));
     await tester.pumpAndSettle();
