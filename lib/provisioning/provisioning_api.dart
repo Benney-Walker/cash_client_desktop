@@ -30,17 +30,6 @@ class ProvisioningApi {
   /// company backend's documented 10 minutes, Part C.1.1).
   static const Duration defaultTicketLifetime = Duration(minutes: 10);
 
-  /// Until the company backend sends specific codes, each endpoint's
-  /// statuses mean one thing (Part C.1.3).
-  static const Map<int, ProvisioningFailure> _activateFailures = {
-    HttpStatus.badRequest: ProvisioningFailure.invalidSetupCode,
-    HttpStatus.unauthorized: ProvisioningFailure.invalidToken,
-    HttpStatus.forbidden: ProvisioningFailure.creditUnionInactive,
-  };
-  static const Map<int, ProvisioningFailure> _statusFailures = {
-    HttpStatus.unauthorized: ProvisioningFailure.invalidConfig,
-  };
-
   /// The spec suggests 10 s to connect and 15 s to read; the http package
   /// has one limit for the whole call.
   static const Duration requestTimeout = Duration(seconds: 15);
@@ -91,7 +80,6 @@ class ProvisioningApi {
     final body = await _post(
       activatePath,
       {'registrationToken': registrationToken, 'setupCode': setupCode},
-      statusFailures: _activateFailures,
     );
     final config = body['config'];
     if (config is! String || config.isEmpty) {
@@ -106,11 +94,7 @@ class ProvisioningApi {
   /// Is this computer still tied to its credit union, and is the credit
   /// union active? Run on the schedule in Part 3.6.
   Future<StatusCheck> status(String signedConfig) async {
-    final body = await _post(
-      statusPath,
-      {'config': signedConfig},
-      statusFailures: _statusFailures,
-    );
+    final body = await _post(statusPath, {'config': signedConfig});
     final status = switch (body['status']) {
       'ACTIVE' => DeviceStatus.active,
       'RELEASED' => DeviceStatus.released,
@@ -129,9 +113,8 @@ class ProvisioningApi {
 
   Future<Map<String, dynamic>> _post(
     String path,
-    Map<String, Object> payload, {
-    Map<int, ProvisioningFailure> statusFailures = const {},
-  }) async {
+    Map<String, Object> payload,
+  ) async {
     final Uri uri;
     try {
       uri = apiUri(baseUrl, path);
@@ -165,7 +148,7 @@ class ProvisioningApi {
     }
 
     if (response.statusCode != HttpStatus.ok) {
-      throw _failureFrom(response, statusFailures);
+      throw _failureFrom(response);
     }
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -181,14 +164,10 @@ class ProvisioningApi {
     );
   }
 
-  /// Branches on the error body's `code` when it is a specific one,
-  /// otherwise on what the endpoint's status means ([statusFailures]), and
-  /// last on the status alone. The company backend's codes are only the
-  /// status names (such as `BAD_REQUEST`) until its specific codes land.
-  ProvisioningException _failureFrom(
-    http.Response response,
-    Map<int, ProvisioningFailure> statusFailures,
-  ) {
+  /// Branches on the error body's `code` (the company backend's approved
+  /// codes, Part D.5). Errors without a code the app knows go by their
+  /// status: a validation 400 has no code, and a 5xx is the server's.
+  ProvisioningException _failureFrom(http.Response response) {
     final body = _errorBody(response);
     final code = body?['code'];
     final message = body?['message'];
@@ -196,10 +175,11 @@ class ProvisioningApi {
 
     final fromCode = switch (code) {
       'INVALID_SETUP_CODE' => ProvisioningFailure.invalidSetupCode,
-      'INVALID_TOKEN' => ProvisioningFailure.invalidToken,
+      'INVALID_REGISTRATION_TOKEN' => ProvisioningFailure.invalidToken,
       'CREDIT_UNION_INACTIVE' => ProvisioningFailure.creditUnionInactive,
       'DEVICE_ALREADY_TIED' => ProvisioningFailure.deviceAlreadyTied,
       'INVALID_CONFIG' => ProvisioningFailure.invalidConfig,
+      'DATA_CONFLICT' => ProvisioningFailure.conflict,
       _ => null,
     };
     if (fromCode != null) {
@@ -207,13 +187,8 @@ class ProvisioningApi {
     }
 
     final status = response.statusCode;
-    final forEndpoint = statusFailures[status];
-    if (forEndpoint != null) {
-      return ProvisioningException(forEndpoint, detail: detail);
-    }
     final fromStatus = switch (status) {
       HttpStatus.badRequest => ProvisioningFailure.validation,
-      HttpStatus.conflict => ProvisioningFailure.conflict,
       _ when status >= HttpStatus.internalServerError =>
         ProvisioningFailure.server,
       _ => ProvisioningFailure.unexpected,

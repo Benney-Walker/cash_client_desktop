@@ -259,9 +259,10 @@ class ProvisioningController extends ChangeNotifier {
     }
   }
 
-  /// A plain 409 can be two activations meeting at the same moment, so it
-  /// is tried once more. A second 409 means the computer is tied to another
-  /// credit union (Company Backend — Session Log, Part C.1.3).
+  /// Two activations meeting at the same moment get 409 `DATA_CONFLICT`
+  /// (Company Backend — Session Log, Part D.5), so that is tried once more.
+  /// A computer tied to another credit union gets its own code,
+  /// `DEVICE_ALREADY_TIED`, and isn't retried.
   Future<String> _activateOnceMore(String token, String setupCode) async {
     try {
       return await _api.activate(
@@ -273,20 +274,7 @@ class ProvisioningController extends ChangeNotifier {
         rethrow;
       }
     }
-    try {
-      return await _api.activate(
-        registrationToken: token,
-        setupCode: setupCode,
-      );
-    } on ProvisioningException catch (error) {
-      if (error.failure != ProvisioningFailure.conflict) {
-        rethrow;
-      }
-      throw ProvisioningException(
-        ProvisioningFailure.deviceAlreadyTied,
-        detail: error.detail,
-      );
-    }
+    return _api.activate(registrationToken: token, setupCode: setupCode);
   }
 
   Future<RegistrationTicket> _usableTicket(

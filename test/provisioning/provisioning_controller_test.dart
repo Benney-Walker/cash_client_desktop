@@ -165,7 +165,7 @@ void main() {
         () async {
       store.appId = ConfigSigner.appId;
       backend.activateAnswers = [
-        FakeCompanyBackend.error(401, 'INVALID_TOKEN'),
+        FakeCompanyBackend.error(401, 'INVALID_REGISTRATION_TOKEN'),
         FakeCompanyBackend.ok({'config': await signer.sign()}),
       ];
       final provisioning = controller();
@@ -195,10 +195,11 @@ void main() {
       expect(backend.registerCalls, 2);
     });
 
-    test('a plain 409 is retried once', () async {
+    test('two activations at once (DATA_CONFLICT) are tried once more',
+        () async {
       store.appId = ConfigSigner.appId;
       backend.activateAnswers = [
-        FakeCompanyBackend.error(409, null),
+        FakeCompanyBackend.error(409, 'DATA_CONFLICT'),
         FakeCompanyBackend.ok({'config': await signer.sign()}),
       ];
       final provisioning = controller();
@@ -209,16 +210,16 @@ void main() {
       expect(backend.activateCalls, 2);
     });
 
-    test('a 409 twice in a row means another credit union\'s computer',
-        () async {
+    test('a second DATA_CONFLICT is shown, not taken for a tie', () async {
       store.appId = ConfigSigner.appId;
-      // Today the company backend's code is only the status name.
-      backend.activateAnswers = [FakeCompanyBackend.error(409, 'CONFLICT')];
+      backend.activateAnswers = [
+        FakeCompanyBackend.error(409, 'DATA_CONFLICT'),
+      ];
       final provisioning = controller();
       await provisioning.start();
 
       await expectLater(provisioning.activate('K7MQ-3XWP-9HDA'),
-          fails(ProvisioningFailure.deviceAlreadyTied));
+          fails(ProvisioningFailure.conflict));
       expect(backend.activateCalls, 2);
       expect(store.config, isNull);
     });

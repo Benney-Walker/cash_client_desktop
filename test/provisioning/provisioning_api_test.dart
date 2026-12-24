@@ -109,40 +109,41 @@ void main() {
 
     await expectLater(activateWith(error(400, 'INVALID_SETUP_CODE')),
         fails(ProvisioningFailure.invalidSetupCode));
-    await expectLater(activateWith(error(401, 'INVALID_TOKEN')),
+    await expectLater(activateWith(error(401, 'INVALID_REGISTRATION_TOKEN')),
         fails(ProvisioningFailure.invalidToken));
     await expectLater(activateWith(error(403, 'CREDIT_UNION_INACTIVE')),
         fails(ProvisioningFailure.creditUnionInactive));
     await expectLater(activateWith(error(409, 'DEVICE_ALREADY_TIED')),
         fails(ProvisioningFailure.deviceAlreadyTied));
+    // The controller tries this once more (two activations at once).
+    await expectLater(activateWith(error(409, 'DATA_CONFLICT')),
+        fails(ProvisioningFailure.conflict));
   });
 
-  test('activate errors with only a status-name code mean what C.1.3 says',
-      () async {
+  test('a status alone means nothing specific', () async {
     Future<String> activateWith(http.Response response) =>
         api((_) async => response)
             .activate(registrationToken: 't', setupCode: 'c');
 
-    await expectLater(activateWith(error(400, 'BAD_REQUEST')),
-        fails(ProvisioningFailure.invalidSetupCode));
     await expectLater(activateWith(error(401, 'UNAUTHORIZED')),
-        fails(ProvisioningFailure.invalidToken));
-    await expectLater(activateWith(error(403, 'FORBIDDEN')),
-        fails(ProvisioningFailure.creditUnionInactive));
-    // The controller tries a 409 once more before calling it a tie.
+        fails(ProvisioningFailure.unexpected));
+    await expectLater(activateWith(error(403, null)),
+        fails(ProvisioningFailure.unexpected));
     await expectLater(activateWith(error(409, 'CONFLICT')),
-        fails(ProvisioningFailure.conflict));
+        fails(ProvisioningFailure.unexpected));
   });
 
-  test('errors without a code fall back to the status', () async {
+  test('errors without a known code fall back to the status', () async {
     Future<String> activateWith(http.Response response) =>
         api((_) async => response)
             .activate(registrationToken: 't', setupCode: 'c');
 
     await expectLater(activateWith(error(400, null)),
-        fails(ProvisioningFailure.invalidSetupCode));
-    await expectLater(activateWith(error(409, null)),
-        fails(ProvisioningFailure.conflict));
+        fails(ProvisioningFailure.validation));
+    await expectLater(activateWith(error(400, 'MALFORMED_BODY')),
+        fails(ProvisioningFailure.validation));
+    await expectLater(activateWith(error(500, 'INTERNAL_ERROR')),
+        fails(ProvisioningFailure.server));
     await expectLater(activateWith(error(503, null)),
         fails(ProvisioningFailure.server));
     await expectLater(activateWith(http.Response('<html>', 502)),
@@ -181,9 +182,10 @@ void main() {
       api((_) async => error(401, 'INVALID_CONFIG')).status('x'),
       fails(ProvisioningFailure.invalidConfig),
     );
+    // Only the code sends the computer back to setup.
     await expectLater(
       api((_) async => error(401, 'UNAUTHORIZED')).status('x'),
-      fails(ProvisioningFailure.invalidConfig),
+      fails(ProvisioningFailure.unexpected),
     );
   });
 
