@@ -13,6 +13,7 @@ void main() {
   });
 
   test("reads this computer's name", () {
-    expect(readWindowsDeviceName(), endsWith('Windows'));
+    expect(readWindowsDeviceName(),
+        anyOf(equals('Windows'), endsWith(' (Windows)')));
   });
 }
