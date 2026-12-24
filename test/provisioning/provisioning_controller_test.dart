@@ -40,6 +40,7 @@ void main() {
               )
             : null,
         readDeviceId: readDeviceId ?? () async => ConfigSigner.deviceId,
+        readDeviceName: () => 'FRONT-DESK-PC (Windows)',
         developerConfig: developerConfig,
         now: now,
       );
@@ -126,6 +127,7 @@ void main() {
       expect(backend.registerBodies.single, {
         'appId': ConfigSigner.appId,
         'deviceId': ConfigSigner.deviceId,
+        'deviceName': 'FRONT-DESK-PC (Windows)',
         'platform': 'WINDOWS',
       });
       expect(backend.activateBodies.single, {
@@ -205,6 +207,20 @@ void main() {
       await provisioning.activate('K7MQ-3XWP-9HDA');
 
       expect(backend.activateCalls, 2);
+    });
+
+    test('a 409 twice in a row means another credit union\'s computer',
+        () async {
+      store.appId = ConfigSigner.appId;
+      // Today the company backend's code is only the status name.
+      backend.activateAnswers = [FakeCompanyBackend.error(409, 'CONFLICT')];
+      final provisioning = controller();
+      await provisioning.start();
+
+      await expectLater(provisioning.activate('K7MQ-3XWP-9HDA'),
+          fails(ProvisioningFailure.deviceAlreadyTied));
+      expect(backend.activateCalls, 2);
+      expect(store.config, isNull);
     });
 
     test('another credit union\'s computer is refused', () async {

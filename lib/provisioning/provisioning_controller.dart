@@ -6,6 +6,7 @@ import '../common/uuid.dart';
 import 'config_verifier.dart';
 import 'credit_union_config.dart';
 import 'device_id_reader.dart';
+import 'device_name.dart';
 import 'device_platform.dart';
 import 'device_status.dart';
 import 'provisioning_api.dart';
@@ -27,6 +28,7 @@ class ProvisioningController extends ChangeNotifier {
     required this._store,
     required this._verifier,
     required this._readDeviceId,
+    this._readDeviceName = readWindowsDeviceName,
     this._developerConfig,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
@@ -47,6 +49,7 @@ class ProvisioningController extends ChangeNotifier {
   final ProvisioningStore _store;
   final ConfigVerifier? _verifier;
   final ReadDeviceId _readDeviceId;
+  final ReadDeviceName _readDeviceName;
   final CreditUnionConfig? _developerConfig;
   final DateTime Function() _now;
 
@@ -256,8 +259,9 @@ class ProvisioningController extends ChangeNotifier {
     }
   }
 
-  /// A plain 409 means two activations met at the same moment; Part 3.3
-  /// says to retry once.
+  /// A plain 409 can be two activations meeting at the same moment, so it
+  /// is tried once more. A second 409 means the computer is tied to another
+  /// credit union (Company Backend — Session Log, Part C.1.3).
   Future<String> _activateOnceMore(String token, String setupCode) async {
     try {
       return await _api.activate(
@@ -268,7 +272,20 @@ class ProvisioningController extends ChangeNotifier {
       if (error.failure != ProvisioningFailure.conflict) {
         rethrow;
       }
-      return _api.activate(registrationToken: token, setupCode: setupCode);
+    }
+    try {
+      return await _api.activate(
+        registrationToken: token,
+        setupCode: setupCode,
+      );
+    } on ProvisioningException catch (error) {
+      if (error.failure != ProvisioningFailure.conflict) {
+        rethrow;
+      }
+      throw ProvisioningException(
+        ProvisioningFailure.deviceAlreadyTied,
+        detail: error.detail,
+      );
     }
   }
 
@@ -283,6 +300,7 @@ class ProvisioningController extends ChangeNotifier {
     final ticket = await _api.register(
       appId: appId,
       deviceId: deviceId,
+      deviceName: _readDeviceName(),
       platform: devicePlatform,
     );
     _ticket = ticket;
