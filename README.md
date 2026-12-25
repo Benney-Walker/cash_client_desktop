@@ -105,7 +105,7 @@ approved device paths and error codes). The check (above) is green.
 | Windows installer | ✅ Inno Setup script and build script in `installer/`: version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
 | First-run setup | ✅ Setup code, then which credit union this computer now belongs to (02 C); signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`. Registers as "<computer name> (Windows)". Calls `/api/v1/device-registrations`, `/device-activations` and `/device-status-checks` and reads the company backend's error codes (its PR #1, not on its `master` yet). Developer builds skip it with `API_BASE_URL` |
 | Suspension | ✅ Status check `SUSPENDED` or any `403 SERVICE_SUSPENDED`: staff signed out, suspended screen with Try again (03 A); setup kept. Checks at start, when the window comes back, after sleep and every 30 minutes (+0–5 min) |
-| Sign-in and session | ✅ `POST /api/v1/auth/staff/login`; only Managers and Agents get in (both roles = Manager); tokens in memory only; refreshed with `/api/v1/auth/staff/refresh` (rotated refresh token kept); `/api/v1/auth/logout` on sign-out; a locked account (`ACCOUNT_LOCKED`) shows the backend's own message. "Forgot password?" opens the reset website |
+| Sign-in and session | ✅ `POST /api/v1/auth/staff/login`; only Managers and Agents get in (both roles = Manager); tokens in memory only; refreshed with `/api/v1/auth/staff/refresh` (rotated refresh token kept); `/api/v1/auth/logout` on sign-out; a locked account (`ACCOUNT_LOCKED`) shows the backend's own message. "Forgot password?" opens the credit union's reset website, from the signed config's `passwordResetUrl` |
 | Inactivity lock | ✅ After 20 idle minutes, the sign-in layout covers the app (04 B); unlocking signs in again with the same staff ID |
 | Roles | ✅ The backend's `MANAGER` (was `ADMINISTRATOR`) is shown as Manager; Agents don't see Branches, and get Approvals with the ID documents tab only (since 24 December); a changed role signs the staff member out with an explanation |
 | Dashboard | ✅ 06 C: deposits and withdrawals, the money table, "Waiting for you" and Loans now; today, this week or this month; Managers can narrow to one branch |
@@ -431,15 +431,21 @@ test/                  mirrors lib/
   - **Staff added shows the staff ID (Ben, 24 December):** add-staff now
     answers with the new record, so the done screen shows "Staff ID …" as
     well as saying it was sent by SMS.
+  - **Forgot password? (Ben, 24 December):** the company backend now puts
+    each credit union's reset website in the signed config
+    (`passwordResetUrl`, its PR #2). "Forgot password?" opens that address
+    with `?staffId=` instead of the backend's removed `/password-reset`
+    page. A config without a usable address (not `https://`) keeps working;
+    the link then says there's no reset website (Ben: treat it as missing).
+    Computers set up earlier get the address at their next status check.
 
 ## Known limitations
 
 - **Not yet tried against running backends.** Both backends' `master`
   branches now hold what the app calls (24 December).
-- **"Forgot password?" opens `<backend>/password-reset`,** a page the
-  backend removed on 28 November when the reset website replaced it, so the
-  link gives a 404. Waiting on Ben: where the app gets the reset website's
-  address.
+- **Developer builds** (`API_BASE_URL`) have no setup config, so no reset
+  website: "Forgot password?" says so there (Ben: the reset address only
+  comes in the signed config).
 - The counter can't show the withdrawal fee or the first-deposit rules
   before sending until the backend offers its settings
   (session log, Open items); the result shows the fee charged.

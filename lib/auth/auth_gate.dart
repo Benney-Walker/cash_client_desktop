@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../api/apis.dart';
-import '../config/app_config.dart';
 import '../settings/app_info.dart';
 import '../settings/theme_controller.dart';
 import '../shell/sidebar_controller.dart';
@@ -21,7 +20,7 @@ class AuthGate extends StatefulWidget {
     required this.theme,
     required this.sidebar,
     required this.appInfo,
-    this.baseUrl = AppConfig.apiBaseUrl,
+    this.passwordResetUrl,
     this.creditUnionName = '',
     this.openInBrowser = openUrlInBrowser,
   });
@@ -33,8 +32,9 @@ class AuthGate extends StatefulWidget {
   final SidebarController sidebar;
   final AppInfo appInfo;
 
-  /// The server whose password reset page "Forgot password?" opens.
-  final String baseUrl;
+  /// The credit union's password reset website that "Forgot password?"
+  /// opens, from the signed config; null when there's none.
+  final String? passwordResetUrl;
 
   /// Shown on the sign-in screen and printed on receipts; empty before
   /// this computer is set up (and in tests).

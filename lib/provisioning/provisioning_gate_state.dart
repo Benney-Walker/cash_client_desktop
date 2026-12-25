@@ -81,7 +81,7 @@ class ProvisioningGateState extends State<ProvisioningGate> {
           serverUrl: config.backendBaseUrl,
         ),
         creditUnionName: config.creditUnionName,
-        serverUrl: config.backendBaseUrl,
+        passwordResetUrl: config.passwordResetUrl,
       );
     }
     final Widget home = switch (provisioning.phase) {

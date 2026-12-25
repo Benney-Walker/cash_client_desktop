@@ -25,7 +25,7 @@ class CashClientApp extends StatelessWidget {
     required this.sidebar,
     required this.appInfo,
     this.creditUnionName = '',
-    this.serverUrl = AppConfig.apiBaseUrl,
+    this.passwordResetUrl,
   });
 
   final SessionManager sessions;
@@ -40,9 +40,9 @@ class CashClientApp extends StatelessWidget {
   /// receipts.
   final String creditUnionName;
 
-  /// The credit union's backend, whose password reset page "Forgot
-  /// password?" opens.
-  final String serverUrl;
+  /// The credit union's password reset website, from the signed config;
+  /// "Forgot password?" opens it.
+  final String? passwordResetUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +71,7 @@ class CashClientApp extends StatelessWidget {
           theme: theme,
           sidebar: sidebar,
           appInfo: appInfo,
-          baseUrl: serverUrl,
+          passwordResetUrl: passwordResetUrl,
           creditUnionName: creditUnionName,
         ),
       ),

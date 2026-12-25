@@ -49,13 +49,12 @@ class AuthGateState extends State<AuthGate> {
   }
 
   Future<String?> _forgotPassword(String staffId) async {
-    final Uri uri;
-    try {
-      uri = passwordResetUri(widget.baseUrl, staffId: staffId);
-    } catch (_) {
-      return "Password reset can't be opened: this computer has no "
-          "credit union server. Contact Bynex Labs.";
+    final resetSite = widget.passwordResetUrl;
+    if (resetSite == null) {
+      return "Password reset can't be opened: this credit union has no "
+          'password reset website set up. Contact Bynex Labs.';
     }
+    final uri = passwordResetUri(resetSite, staffId: staffId);
     final opened = await widget.openInBrowser(uri);
     return opened
         ? null

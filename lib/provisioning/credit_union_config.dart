@@ -6,6 +6,7 @@ class CreditUnionConfig {
     required this.creditUnionId,
     required this.creditUnionName,
     required this.backendBaseUrl,
+    this.passwordResetUrl,
     this.isDeveloperOverride = false,
   });
 
@@ -15,6 +16,7 @@ class CreditUnionConfig {
     required this.backendBaseUrl,
   })  : signedConfig = '',
         creditUnionId = '',
+        passwordResetUrl = null,
         isDeveloperOverride = true;
 
   /// The config exactly as the company backend sent it, kept so it can be
@@ -26,6 +28,11 @@ class CreditUnionConfig {
 
   /// The credit union's backend, without a trailing slash.
   final String backendBaseUrl;
+
+  /// The credit union's password reset website, which "Forgot password?"
+  /// opens; null when the config has none or one the app can't use, and in
+  /// developer builds (which have no config).
+  final String? passwordResetUrl;
 
   final bool isDeveloperOverride;
 }

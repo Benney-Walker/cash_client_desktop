@@ -47,6 +47,30 @@ void main() {
     expect(config.isDeveloperOverride, isFalse);
   });
 
+  test('the reset website address comes from the config', () async {
+    final config = await verifier.verify(
+      await signer.sign(),
+      appId: ConfigSigner.appId,
+      deviceId: ConfigSigner.deviceId,
+    );
+
+    expect(
+        config.passwordResetUrl, 'https://reset.tarkwacu.com/password-reset');
+  });
+
+  test('a missing or unusable reset address is left out, not refused',
+      () async {
+    for (final value in [null, 'http://reset.tarkwacu.com', 'not a url', 42]) {
+      final config = await verifier.verify(
+        await signer.sign(overrides: {'passwordResetUrl': value}),
+        appId: ConfigSigner.appId,
+        deviceId: ConfigSigner.deviceId,
+      );
+      expect(config.passwordResetUrl, isNull, reason: '$value');
+      expect(config.backendBaseUrl, 'https://api.tarkwacu.com');
+    }
+  });
+
   test('a name sent in capitals is shown in title case', () async {
     final signed = await signer.sign(
         overrides: {'creditUnionName': 'TARKWA CREDIT UNION'});
