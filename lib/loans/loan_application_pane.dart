@@ -6,7 +6,7 @@ import 'loan_api.dart';
 import 'loan_application_pane_state.dart';
 
 /// One application: what was asked for, what it costs, the guarantors and,
-/// for Administrators while it waits, Approve (with the payout confirmed)
+/// for Managers while it waits, Approve (with the payout confirmed)
 /// and Reject.
 class LoanApplicationPane extends StatefulWidget {
   const LoanApplicationPane({
@@ -15,7 +15,7 @@ class LoanApplicationPane extends StatefulWidget {
     required this.memberApi,
     required this.application,
     required this.product,
-    required this.isAdministrator,
+    required this.isManager,
     required this.onReviewed,
   });
 
@@ -23,7 +23,7 @@ class LoanApplicationPane extends StatefulWidget {
   final MemberApi memberApi;
   final LoanApplicationRecord application;
   final LoanProduct? product;
-  final bool isAdministrator;
+  final bool isManager;
   final OnReviewed onReviewed;
 
   @override

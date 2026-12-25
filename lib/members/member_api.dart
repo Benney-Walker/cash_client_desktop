@@ -7,6 +7,7 @@ import 'package:http_parser/http_parser.dart';
 import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
+import '../api/error_codes.dart';
 import 'member_models.dart';
 import 'member_profile.dart';
 import 'member_update.dart';
@@ -17,30 +18,32 @@ export 'member_update.dart';
 export 'register_member_step.dart';
 
 /// Calls the backend's member endpoints (`MemberController`, open to
-/// administrators and agents). [client] should be the app's
+/// managers and agents). [client] should be the app's
 /// `AuthenticatedClient`.
 class MemberApi {
   MemberApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
     this.uploadTimeout = const Duration(seconds: 60),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
-  static const addMemberPath = '/api/member/v1/add-member';
-  static const memberDetailsPath = '/api/member/v1/member-details';
+  /// `POST` registers a member; `/{memberId}` reads (`GET`) or, for
+  /// Managers, edits (`PUT`) one.
+  static const membersPath = '/api/v1/members';
+  static const searchPath = '/api/v1/members/search';
+  static const myRequestsPath = '/api/v1/staff/me/member-update-requests';
+  static const kycDocumentSegment = 'kyc-document';
+  static const updateRequestsSegment = 'update-requests';
 
-  /// Built on the backend 23 November 2026 (`66115b2`).
-  static const searchPath = '/api/member/v1/search-members';
+  /// `/api/v1/members/{memberId}`.
+  static String memberPath(String memberId) =>
+      '$membersPath/${Uri.encodeComponent(memberId)}';
 
   /// The backend only needs a non-blank query; the desktop waits for two
   /// characters so a single letter doesn't list half the members.
   static const minQueryLength = 2;
   static const pageSize = 20;
-  static const kycUploadPath = '/api/member/v1/kyc-document-upload';
-  static const updateRequestsPath = '/api/member/v1/update-requests';
-  static const adminUpdateMemberPath = '/api/admin/v1/update-member';
 
   /// How many of the signed-in staff member's own requests are read to find
   /// the latest one for a member (the backend's largest page).
@@ -53,9 +56,10 @@ class MemberApi {
   /// Longer than [timeout]: an ID image can be up to 5 MB.
   final Duration uploadTimeout;
 
-  /// `POST /api/member/v1/add-member`. The member starts as PENDING, with a
-  /// shares account and the chosen account, all inactive until their ID is
-  /// verified. Returns the new member's id, which the ID upload needs.
+  /// `POST /api/v1/members`. The member starts as PENDING; the backend
+  /// opens a shares account and the chosen account soon after, all inactive
+  /// until their ID is verified. It answers 201 with the member's profile;
+  /// this returns its `memberId`, which the ID upload needs.
   ///
   /// Throws [ApiException]: `validation` (400) for a field the backend
   /// rejects, `conflict` (409) for a phone number another member has or an
@@ -66,7 +70,7 @@ class MemberApi {
   }) async {
     final response = await sendChecked(
       () => _client.post(
-        apiUri(_baseUrl, addMemberPath),
+        apiUri(_baseUrl, membersPath),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -76,15 +80,14 @@ class MemberApi {
       timeout: timeout,
     );
     final json = decodeJson(response.body);
-    // The backend answers {"status": "success", "Id": "<uuid>"}.
-    final id = json is Map<String, dynamic> ? (json['Id'] ?? json['id']) : null;
+    final id = json is Map<String, dynamic> ? json['memberId'] : null;
     if (id is! String || id.isEmpty) throw unexpectedOk();
     return id;
   }
 
-  /// `GET /api/member/v1/search-members`: members of every branch matching
+  /// `GET /api/v1/members/search`: members of every branch matching
   /// part of a name, part of a phone number, or an exact account number,
-  /// sorted by last then first name. Administrators and Agents.
+  /// sorted by last then first name. Managers and Agents.
   ///
   /// Throws [ApiException]; `validation` (400) for a blank query.
   Future<MemberSearchPage> searchMembers(String query, {int page = 0}) async {
@@ -104,13 +107,13 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `GET /api/member/v1/member-details/{memberId}`.
+  /// `GET /api/v1/members/{memberId}`.
   ///
   /// Throws [ApiException]; `notFound` (404) for an unknown member.
   Future<MemberProfile> fetchMember(String memberId) async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$memberDetailsPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, memberPath(memberId)),
         headers: const {'Accept': 'application/json'},
       ),
       timeout: timeout,
@@ -119,7 +122,7 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `PUT /api/admin/v1/update-member/{memberId}` (Administrators): saves
+  /// `PUT /api/v1/members/{memberId}` (Managers): saves
   /// the new phone number, address and occupation at once and returns the
   /// member's details.
   ///
@@ -131,8 +134,7 @@ class MemberApi {
   ) async {
     final response = await sendChecked(
       () => _client.put(
-        apiUri(_baseUrl,
-            '$adminUpdateMemberPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, memberPath(memberId)),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -145,9 +147,9 @@ class MemberApi {
         (throw unexpectedOk());
   }
 
-  /// `POST /api/member/v1/update-requests/{memberId}`: asks an
-  /// Administrator to approve new contact details for a member of any
-  /// branch.
+  /// `POST /api/v1/members/{memberId}/update-requests`: asks a
+  /// Manager to approve new contact details for a member of any
+  /// branch. Answers 201 with the request.
   ///
   /// Throws [ApiException]: `conflict` (409) when the member already has a
   /// change waiting or another member has the phone number, `validation`
@@ -158,8 +160,7 @@ class MemberApi {
   ) async {
     final response = await sendChecked(
       () => _client.post(
-        apiUri(_baseUrl,
-            '$updateRequestsPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, '${memberPath(memberId)}/$updateRequestsSegment'),
         headers: const {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -173,12 +174,13 @@ class MemberApi {
   }
 
   /// The signed-in staff member's latest request for [memberId], from the
-  /// first page of `GET /api/member/v1/update-requests/mine` (newest first),
+  /// first page of `GET /api/v1/staff/me/member-update-requests` (newest
+  /// first),
   /// or null when there's none there.
   Future<MemberUpdateRequestRecord?> latestOwnRequest(String memberId) async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$updateRequestsPath/mine', {
+        apiUri(_baseUrl, myRequestsPath, {
           'page': '0',
           'size': '$myRequestsPageSize',
         }),
@@ -194,9 +196,9 @@ class MemberApi {
     return page.items.where((r) => r.memberId == memberId).firstOrNull;
   }
 
-  /// `POST /api/member/v1/kyc-document-upload` (multipart). Sends the ID
+  /// `POST /api/v1/members/{memberId}/kyc-document` (multipart). Sends the ID
   /// document for review; the member's accounts are activated once it's
-  /// verified.
+  /// verified. Answers 201 with the ID record, a new upload too.
   ///
   /// Throws [ApiException]: `validation` (400) for an ID number in the wrong
   /// format or a file that isn't a JPEG or PNG, `conflict` (409) for an ID
@@ -208,10 +210,9 @@ class MemberApi {
   }) async {
     http.MultipartRequest build() => http.MultipartRequest(
           'POST',
-          apiUri(_baseUrl, kycUploadPath),
+          apiUri(_baseUrl, '${memberPath(memberId)}/$kycDocumentSegment'),
         )
           ..headers['Accept'] = 'application/json'
-          ..fields['memberId'] = memberId
           ..fields['documentType'] = document.type.backendName
           ..fields['idNumber'] = document.idNumber
           ..files.add(
@@ -233,7 +234,7 @@ class MemberApi {
       await sendChecked(send, timeout: uploadTimeout);
       return;
     }
-    if (response.statusCode != 200) {
+    if (!isSuccessStatus(response.statusCode)) {
       throw ApiException.fromResponse(response.statusCode, response.body);
     }
   }
@@ -262,12 +263,26 @@ class MemberApi {
   if (error is! ApiException) {
     return ('Something went wrong. Try again.', null);
   }
-  final message = error.message ?? '';
-  final lower = message.toLowerCase();
-  switch (error.failure) {
-    case ApiFailure.conflict:
-      if (lower.contains('phone number')) {
-        return (
+  final known = _knownRegisterError(error, afterUnknownOutcome);
+  if (known != null) {
+    return known;
+  }
+  if (error.failure == ApiFailure.network) {
+    return (
+      "Couldn't reach the server, so it isn't clear whether the member "
+          'was registered. Try again.',
+      null,
+    );
+  }
+  return (commonFailureMessage(error, action: 'register members'), null);
+}
+
+(String, RegisterMemberStep)? _knownRegisterError(
+  ApiException error,
+  bool afterUnknownOutcome,
+) =>
+    switch (error.code) {
+      ErrorCodes.memberPhoneTaken => (
           afterUnknownOutcome
               ? 'A member with this phone number already exists. The '
                   'connection dropped on the last try, so this member was '
@@ -275,63 +290,38 @@ class MemberApi {
                   'again.'
               : 'Another member already uses this phone number.',
           RegisterMemberStep.contactAndWork,
-        );
-      }
-      if (lower.contains('branch')) {
-        return (
+        ),
+      ErrorCodes.branchNotFound => (
           "That branch couldn't be found. Choose another.",
           RegisterMemberStep.account,
-        );
-      }
-    case ApiFailure.validation:
-      if (lower.contains('phone number')) {
-        return (
+        ),
+      ErrorCodes.invalidPhoneNumber => (
           'The phone number must be 10 digits starting with 0.',
           RegisterMemberStep.contactAndWork,
-        );
-      }
-      if (lower.contains('date of birth')) {
-        return (
+        ),
+      ErrorCodes.invalidDateOfBirth => (
           'The date of birth must be a real date, as yyyy-mm-dd.',
           RegisterMemberStep.personal,
-        );
-      }
-      if (lower.contains('account type')) {
-        return (
+        ),
+      ErrorCodes.invalidAccountType => (
           'Choose Savings or Current.',
           RegisterMemberStep.account,
-        );
-      }
-    case ApiFailure.network:
-      return (
-        "Couldn't reach the server, so it isn't clear whether the member "
-            'was registered. Try again.',
-        null,
-      );
-    default:
-      break;
-  }
-  return (commonFailureMessage(error, action: 'register members'), null);
-}
+        ),
+      _ => null,
+    };
 
 /// A message for a failed ID document upload.
 String kycErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
-  final message = error.message ?? '';
-  final lower = message.toLowerCase();
   if (error.statusCode == 413) {
     return 'The ID image must be 5 MB or smaller. Choose a smaller one.';
   }
-  switch (error.failure) {
-    case ApiFailure.conflict:
-      if (lower.contains('another member')) {
-        return 'This ID number is already registered to another member.';
-      }
-    case ApiFailure.network:
-      return "Couldn't reach the server, so it isn't clear whether the ID "
-          'document was received. Try again.';
-    default:
-      break;
+  if (error.hasCode(ErrorCodes.idNumberTaken)) {
+    return 'This ID number is already registered to another member.';
+  }
+  if (error.failure == ApiFailure.network) {
+    return "Couldn't reach the server, so it isn't clear whether the ID "
+        'document was received. Try again.';
   }
   return commonFailureMessage(error, action: 'upload ID documents');
 }
@@ -339,23 +329,20 @@ String kycErrorMessage(Object error) {
 /// A message for a failed contact change, saved directly or requested.
 String memberUpdateErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
-  final lower = (error.message ?? '').toLowerCase();
+  if (error.hasCode(ErrorCodes.memberPhoneTaken)) {
+    return 'Another member already uses this phone number.';
+  }
+  if (error.hasCode(ErrorCodes.memberUpdatePending)) {
+    return 'This member already has a change waiting for approval. '
+        'Wait for a manager to review it.';
+  }
+  if (error.hasCode(ErrorCodes.nothingToChange)) {
+    return "These are the member's current details. Change at least "
+        'one before sending.';
+  }
   switch (error.failure) {
-    case ApiFailure.conflict:
-      if (lower.contains('phone number')) {
-        return 'Another member already uses this phone number.';
-      }
-      if (lower.contains('waiting')) {
-        return 'This member already has a change waiting for approval. '
-            'Wait for an administrator to review it.';
-      }
-    case ApiFailure.validation:
-      if (lower.contains('nothing to change')) {
-        return "These are the member's current details. Change at least "
-            'one before sending.';
-      }
     case ApiFailure.forbidden:
-      return 'Only administrators can change member details directly.';
+      return 'Only managers can change member details directly.';
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether the "
           'change was received. Refresh the member before trying again.';
@@ -365,12 +352,12 @@ String memberUpdateErrorMessage(Object error) {
   return commonFailureMessage(error, action: 'change member details');
 }
 
-/// Messages every request shares. [action] completes "Only administrators
+/// Messages every request shares. [action] completes "Only managers
 /// and agents can …".
 String commonFailureMessage(ApiException error, {required String action}) {
   final message = error.message ?? '';
   return switch (error.failure) {
-    ApiFailure.forbidden => 'Only administrators and agents can $action.',
+    ApiFailure.forbidden => 'Only managers and agents can $action.',
     ApiFailure.network =>
       "Couldn't reach the server. Check your connection and try again.",
     ApiFailure.server => 'The server had a problem. Try again in a few minutes.',

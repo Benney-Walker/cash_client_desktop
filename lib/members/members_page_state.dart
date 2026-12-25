@@ -84,7 +84,7 @@ class MembersPageState extends State<MembersPage> {
                       memberId: selected,
                       approvalApi: widget.approvalApi,
                       reportApi: widget.reportApi,
-                      isAdministrator: widget.isAdministrator,
+                      isManager: widget.isManager,
                       pickImage: widget.pickImage,
                       acceptDrops: widget.acceptDrops,
                       onClose: () => setState(() => _selectedId = null),

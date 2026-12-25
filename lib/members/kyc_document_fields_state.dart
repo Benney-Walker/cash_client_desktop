@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import 'choose_image_box.dart';
 import 'chosen_image.dart';
-import 'kyc_document_draft.dart';
 import 'kyc_document_fields.dart';
 import 'kyc_drop_target.dart';
 import 'kyc_image_picker.dart';
@@ -62,6 +61,7 @@ class KycDocumentFieldsState extends State<KycDocumentFields> {
                   child: DropdownButtonFormField<KycDocumentType>(
                     key: Key('$_k.documentType'),
                     initialValue: type,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Document'),
                     items: [
                       for (final option in KycDocumentType.values)
@@ -89,7 +89,7 @@ class KycDocumentFieldsState extends State<KycDocumentFields> {
                       hintText: type?.example,
                     ),
                     validator: (value) =>
-                        type == null ? null : type.problemWith(value ?? ''),
+                        type?.problemWith(value ?? ''),
                   ),
                 ),
               ],

@@ -193,6 +193,7 @@ class ReviewQueueState<S, T> extends State<ReviewQueue<S, T>> {
     return DropdownButtonFormField<S>(
       key: Key('$_k.status'),
       initialValue: _status,
+      isExpanded: true,
       decoration: const InputDecoration(labelText: 'Show', isDense: true),
       items: [
         for (final s in widget.statuses)

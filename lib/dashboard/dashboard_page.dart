@@ -21,7 +21,7 @@ class DashboardPage extends StatefulWidget {
     required this.api,
     required this.branchApi,
     required this.staffName,
-    required this.isAdministrator,
+    required this.isManager,
     required this.onOpen,
     this.scopeBranch,
     this.now = DateTime.now,
@@ -30,7 +30,7 @@ class DashboardPage extends StatefulWidget {
   final DashboardApi api;
   final BranchApi branchApi;
   final String staffName;
-  final bool isAdministrator;
+  final bool isManager;
   final ValueChanged<DashboardTarget> onOpen;
 
   /// An Agent's branch, for the "… branch only" chip (option B2).

@@ -1,3 +1,4 @@
+import 'package:cash_client_desktop/api/api_exception.dart';
 import 'package:cash_client_desktop/approvals/approval_api.dart';
 import 'package:cash_client_desktop/approvals/approvals_page.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
@@ -22,7 +23,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
-        body: ApprovalsPage(api: backend.api, isAdministrator: admin),
+        body: ApprovalsPage(api: backend.api, isManager: admin),
       ),
     ));
     await tester.pumpAndSettle();
@@ -36,13 +37,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Agents see an explanation instead of the queues',
-      (tester) async {
+  testWidgets('Agents get the ID documents tab only', (tester) async {
     await pumpPage(tester, admin: false);
 
-    expect(key('approvals.agentsNote'), findsOneWidget);
-    expect(key('approvals.tab.kyc'), findsNothing);
-    expect(backend.requests, isEmpty);
+    expect(find.text('ID documents (2)'), findsOneWidget);
+    expect(key('approvals.tab.updates'), findsNothing);
+    expect(key('kyc.item.m-1'), findsOneWidget);
+    expect(key('kyc.pane'), findsOneWidget);
+  });
+
+  test("another branch's member is explained to an Agent", () {
+    const refused = ApiException(
+      ApiFailure.forbidden,
+      code: 'MEMBER_NOT_IN_YOUR_BRANCH',
+    );
+    expect(approvalErrorMessage(refused), contains('another branch'));
+    expect(
+      approvalErrorMessage(const ApiException(ApiFailure.forbidden)),
+      "You don't have permission to review this.",
+    );
   });
 
   group('ID documents', () {
@@ -101,7 +114,8 @@ void main() {
 
       await tapKey(tester, 'kyc.approve');
 
-      expect(backend.actionPaths, ['POST /api/admin/v1/manual-kyc-approval/m-1']);
+      expect(backend.actionPaths, ['PATCH /api/v1/members/m-1/kyc/status']);
+      expect(backend.lastBody('/kyc/status'), {'status': 'VERIFIED'});
       expect(key('kyc.item.m-1'), findsNothing);
       expect(key('kyc.done'), findsOneWidget);
       expect(find.textContaining("Ama Owusu's ID approved"), findsOneWidget);
@@ -126,9 +140,9 @@ void main() {
           key('reject.reason'), 'The picture is blurry. Retake it in daylight.');
       await tapKey(tester, 'reject.confirm');
 
-      expect(backend.actionPaths,
-          ['POST /api/admin/v1/manual-kyc-rejection/m-1']);
-      expect(backend.lastBody('manual-kyc-rejection'), {
+      expect(backend.actionPaths, ['PATCH /api/v1/members/m-1/kyc/status']);
+      expect(backend.lastBody('/kyc/status'), {
+        'status': 'REJECTED',
         'reason': 'The picture is blurry. Retake it in daylight.',
       });
       expect(find.textContaining("Ama Owusu's ID rejected"), findsOneWidget);
@@ -164,7 +178,8 @@ void main() {
         (tester) async {
       final approvals = FakeApprovalBackend()
         ..actionStatus = 409
-        ..actionMessage = "This member's KYC is VERIFIED and can't be reviewed";
+        ..actionMessage = "This member's KYC is VERIFIED and can't be reviewed"
+        ..actionCode = 'KYC_NOT_REVIEWABLE';
       await pumpPage(tester, approvals: approvals);
       await tapKey(tester, 'kyc.approve');
 
@@ -220,7 +235,8 @@ void main() {
       await tapKey(tester, 'upd.approve');
 
       expect(backend.actionPaths,
-          ['POST /api/admin/v1/member-update-requests/req-1/approve']);
+          ['PATCH /api/v1/member-update-requests/req-1/status']);
+      expect(backend.lastBody('/req-1/status'), {'status': 'APPROVED'});
       expect(find.textContaining('new details saved'), findsOneWidget);
       expect(key('upd.empty'), findsOneWidget);
       expect(find.text('Member updates'), findsOneWidget);
@@ -233,7 +249,8 @@ void main() {
       await tapKey(tester, 'reject.preset.1');
       await tapKey(tester, 'reject.confirm');
 
-      expect(backend.lastBody('/reject'), {
+      expect(backend.lastBody('/req-1/status'), {
+        'status': 'REJECTED',
         'reason': "The new phone number couldn't be confirmed with the member.",
       });
       expect(key('upd.item.req-1'), findsNothing);

@@ -6,15 +6,16 @@ sits alongside the collector mobile app
 ([cash_client](https://github.com/Benney-Walker/cash_client)) and talks to the
 [bankingbackend](https://github.com/Benney-Walker/bankingbackend) API.
 
-Requirements live in the Penco project doc `CASH_CLIENT_DESKTOP.md`. The
-backend is the authority on who can do what; anything this app hides or
+Requirements, decisions and progress live in the project doc "claude/Desktop App — Session Log"
+(it replaced `CASH_CLIENT_DESKTOP.md` and the redesign docs on 24 December
+2026). The backend is the authority on who can do what; anything this app hides or
 disables is presentation only.
 
 ## Platforms
 
 Windows and macOS. Linux is not a target, and its runner has been removed.
 The first release is Windows only, packaged as an `.exe` installer with Inno Setup
-(CASH_CLIENT_DESKTOP.md §30).
+(session log, "Windows release").
 
 ## Running
 
@@ -26,6 +27,15 @@ flutter run -d windows   # or: -d macos
 flutter test
 ```
 
+**Build check.** Every push and pull request runs `flutter analyze` and
+`flutter test` on GitHub (`.github/workflows/check.yml`), with Flutter
+3.44.0, the version the app is built with. A change is ready to review when
+the check is green. Tests load the bundled Inter font
+(`test/flutter_test_config.dart`), so text is measured as in the app.
+
+The build-time settings can also come from a file:
+`flutter run -d windows --dart-define-from-file=dart_defines/local.json`.
+
 **First-run setup (one app for many credit unions).** Each credit union has
 its own backend. A release build carries the company (Bynex Labs) backend's
 address and public key instead:
@@ -34,8 +44,9 @@ address and public key instead:
 if not `bynex-config-1`). On first launch the computer asks for the credit
 union's setup code, and the company backend answers with a signed config
 holding the credit union's name and backend. The app checks the signature
-with the shipped key at every start. Details: CASH_CLIENT_DESKTOP.md §31 and
-§33 and the project's Company Backend doc (Part 3).
+with the shipped key at every start. Details: the session log ("First-run
+setup") and the project doc "claude/Company Backend Session — Context"
+(section 5).
 
 **Developer builds** skip setup with `--dart-define=API_BASE_URL=…` (for a
 local backend, `http://localhost:8080`) and
@@ -82,34 +93,34 @@ Inno Setup asks commercial users to buy a licence (since 6.5.0).
 
 ## Status
 
+Built against the banking backend's `master` (`cc91298`: the `/api/v1`
+paths, the create and change answers, and since PRs #34–#35 ID documents
+reviewed by staff only) and the company backend's `master` (`1ac8c96`: the
+approved device paths and error codes). The check (above) is green.
+
 | Area | State |
 |---|---|
-| Theme | ✅ Indigo Aurora, identical to the mobile app; light, dark and follow-the-system |
-| Font | ✅ Inter bundled (Regular, Medium, SemiBold, Bold) |
-| Window | ✅ Opens maximised on Windows and macOS; minimum size 1280×720 |
-| Windows installer | ✅ Inno Setup script and build script in `installer/` (same pattern as Eazy Manage): version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
-| Suspension | ✅ Option X1: when Bynex Labs suspends the credit union (status check `SUSPENDED` or any `403 SERVICE_SUSPENDED`), staff are signed out and a suspended screen with Try again is shown; the setup is kept. Status checks at start, when the window comes back, after sleep and every 30 minutes (+0–5 min) |
-| Branches | ✅ Option B1: Administrators only; every branch by name, Add branch (name and location, checked before sending; refusals shown as the backend words them). Needs the backend's `claude/first-admin-provisioning` (PR #17) |
-| First-run setup | ✅ Option U1: setup code, then which credit union this computer now belongs to; signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`; background status check at start (released → back to setup; updated config applied; offline keeps working). The sign-in panel, receipts and About show the credit union. Developer builds skip it with `API_BASE_URL` |
-| App icon | ✅ Option A: the "CC" monogram on the Indigo Aurora tile, as in the sidebar. Windows `.ico` with 16–256 px frames (a bolder variant for 16 and 24 px); artwork and rebuild steps in `assets/icon/`. Shown as "Cash Client" in Task Manager and file Properties |
-| Sidebar shell | ✅ Collapsible left sidebar on the light gradient panel (D3), glass highlight on the selected item, state remembered between launches (can be turned off); every section is a placeholder |
-| Settings | ✅ One column of frosted glass cards over soft gradient glows (S3), each with a gradient icon tile: Account (name, role, staff ID, Sign out), Appearance (light/dark, remember sidebar state) and About (version, server). No Password card (reset is on the sign-in screen) |
-| Sign-in screen | ✅ Light A1 design: curved gradient panel with shield, form with checks and states, version footer. "Forgot password?" (R1) under the password field opens the backend's reset page (`/password-reset`, staff ID filled in) in the browser; new staff set their first password there |
-| Sign-in and session | ✅ Signs in with `POST /api/auth/v1/staff-login` (collectors get 403 there); only Administrators and Agents get in (both roles = Administrator); tokens kept in memory only, so staff sign in each launch; expired access tokens are refreshed automatically (`POST /api/auth/v1/refresh-staff-token`, keeping the rotated refresh token) and the request retried; a refused refresh ends the session and the sign-in screen says so; Sign out in Settings ends the session on the backend (`POST /api/auth/v1/logout`); a locked account (5 wrong passwords) gets the backend's own message, and the lock screen signs it out with that message |
-| Inactivity lock | ✅ After 20 minutes without mouse or keyboard activity, a card over the dimmed app (L1) asks for the password; it covers dialogs too, unlocking signs in again with the same staff ID, and "Not you? Sign out" returns to sign-in |
-| Staff: Add staff | ✅ Four steps (F3): Personal, Contact, Role and branch, Review; Administrators only; posts to `/api/staff/v1/add-staff` without a password; success says the staff ID was sent by SMS. Waits on two backend changes (see Known limitations) |
-| Staff list and actions | ✅ St2: list (search by name or staff ID, Role and Status filters) beside the chosen staff member's details. Administrators: Unlock, Edit details, Change roles, Release phone, Deactivate (asks first, never yourself) and Reactivate. Agents: view their branch's staff and Release phone (asks first) |
-| Approvals | ✅ K2: sidebar item with ID documents and Member updates tabs (waiting counts), each a queue beside its review pane. ID picture with zoom and rotate; Approve, and Reject with a common reason or your own; member updates compared side by side. Administrators only (Agents see a note) |
-| Member contact details | ✅ Administrators edit phone, address and occupation directly from member details; Agents send a change for approval and see their latest request's outcome on the member |
-| Roles and branch | ✅ Agents don't see Approvals. The staff member's branch (from `GET /api/staff/v1/me`, read once per sign-in) shows on the Account and lock cards, and Agents see "… branch only" on Staff and Daily submissions. A changed role signs the staff member out with an explanation (found at unlock or after a 403) |
-| Dashboard | ✅ D3 layout, content D-C: headline with the period's deposits and withdrawals and what's waiting; waiting cards that open their page (Approvals on the right tab); totals by type and loans now. Today, this week or this month; Administrators can narrow to one branch. All figures from existing report and list endpoints |
-| Collectors | ✅ C1: collectors with their payments for the day beside that collector's day: route on an OpenStreetMap map with payments pinned, and a timeline (payments, first and last positions, or every 5-minute position). Any day in the last 90 days. Release phone stays on Staff |
-| Loans | ✅ L1: Applications (Administrators approve with the payout confirmed, or reject with a reason), Active loans with installments, Products (Administrators edit). Apply for a loan in steps from Loans or a member's details; the cost worked out with the backend's arithmetic. Member details show the member's loans |
-| Reports | ✅ R1: Transactions, Collector collections, Loan portfolio and Statement tabs (Agents: their branch), plus Audit log and Trial balance for Administrators. Filters, figures on screen, and the backend's PDFs to save or print. Statement also beside each account on member details |
-| Members: Register member | ✅ Five steps (M1): Personal, Contact and work, Account (Savings or Current, branch), ID document (Ghana Card or Voter's ID, ID number, JPEG/PNG picture up to 5 MB, chosen or dragged in, with preview; can be skipped), Review. Administrators and Agents. Posts to `/api/member/v1/add-member` with an idempotency key, then uploads the ID to `/api/member/v1/kyc-document-upload`; if only the upload fails, just the ID is retried; View member opens the new member |
-| Members: find and view (P2) | ✅ Search on the left (name, phone or account number; proposed `GET /api/member/v1/search`), details on the right: status, ID status, details, accounts, ID document with Upload ID document when the backend allows; limited view for another branch's member. The backend's search is now built at `/api/member/v1/search-members` with a different shape, so the desktop's search must be switched over; details still lack the ID status (CASH_CLIENT_DESKTOP.md §20) |
-| Transactions (T3) | ✅ Find the account by number, name or phone; account card (member, status, available and current balance) and recent history on the left; withdrawal, deposit, share purchase and transfer on the right with a review step (fee shown once the backend offers its settings), one idempotency key per review, same-key retries, "outcome unknown" handling; result with "Print receipt" (A4, no balance) |
-| Daily submissions (S3) | ✅ Waiting and Approved lists; a day's totals and payments; cash-count helper (cedi notes and 50p/20p coins) with a running total that turns green at the expected cash; Approve off while short, surplus approved directly; lost answers retried with the same count |
+| Look | ✅ Flat yellow, black and white (the redesign, all 19 screens); light, dark and follow-the-system; Inter bundled |
+| Window | ✅ Opens maximised; minimum size 1280×720 |
+| Windows installer | ✅ Inno Setup script and build script in `installer/`: version from `pubspec.yaml` (1.0.0), company backend address and public key in the build (one installer for every credit union), VC++ runtime bundled, `CashClientSetup-<version>.exe`; publisher Bynex Labs |
+| First-run setup | ✅ Setup code, then which credit union this computer now belongs to (02 C); signed config (Ed25519) checked at every start; kept once per computer in `%ProgramData%`. Registers as "<computer name> (Windows)". Calls `/api/v1/device-registrations`, `/device-activations` and `/device-status-checks` and reads the company backend's error codes (its PR #1, not on its `master` yet). Developer builds skip it with `API_BASE_URL` |
+| Suspension | ✅ Status check `SUSPENDED` or any `403 SERVICE_SUSPENDED`: staff signed out, suspended screen with Try again (03 A); setup kept. Checks at start, when the window comes back, after sleep and every 30 minutes (+0–5 min) |
+| Sign-in and session | ✅ `POST /api/v1/auth/staff/login`; only Managers and Agents get in (both roles = Manager); tokens in memory only; refreshed with `/api/v1/auth/staff/refresh` (rotated refresh token kept); `/api/v1/auth/logout` on sign-out; a locked account (`ACCOUNT_LOCKED`) shows the backend's own message. "Forgot password?" opens the credit union's reset website, from the signed config's `passwordResetUrl` |
+| Inactivity lock | ✅ After 20 idle minutes, the sign-in layout covers the app (04 B); unlocking signs in again with the same staff ID |
+| Roles | ✅ The backend's `MANAGER` (was `ADMINISTRATOR`) is shown as Manager; Agents don't see Branches, and get Approvals with the ID documents tab only (since 24 December); a changed role signs the staff member out with an explanation |
+| Dashboard | ✅ 06 C: deposits and withdrawals, the money table, "Waiting for you" and Loans now; today, this week or this month; Managers can narrow to one branch |
+| Members | ✅ Search (name, phone or account number) beside the member (07 B); Register member in steps with the ID document uploaded to `/api/v1/members/{id}/kyc-document`; contact changes (Managers save, Agents request) |
+| Transactions | ✅ Withdrawal, deposit, share purchase and transfer (09 A), one idempotency key per review, receipts |
+| Approvals | ✅ ID documents and member updates one at a time (15 C), reviewed with `PATCH …/status`. Agents review their own branch's ID documents (banking backend PR #35); member updates stay with Managers |
+| Collectors | ✅ A collector's day on the map with panels (11 B) |
+| Daily submissions | ✅ Waiting and Approved, cash-count helper, approved with `PATCH /api/v1/collector-submissions/{id}/status` (10 B) |
+| Loans | ✅ Applications, active loans and products (12 A); applying in steps (13 B); reviews with `PATCH …/status` |
+| Reports | ✅ Report cards (14 C), the backend's PDFs to save or print, statements, audit log and trial balance for Managers |
+| Staff | ✅ Cards by role with the person's panel (16 C), Add staff (17 C); edits, roles, `PATCH …/status`, unlock (`DELETE …/lock`), release phone (`DELETE /api/v1/collectors/{id}/device`) |
+| Branches | ✅ Branch cards with an Add card (18 C), Managers only |
+| Settings | ✅ Account, Appearance (three theme tiles) and About (19 C) |
+| Errors | ✅ The app branches on the backend's error `code` (`lib/api/error_codes.dart`), never on its wording; validation failures show the backend's field messages. Any 2xx answer is success (a create answers 201, a resend 200) |
+| Names | ✅ Staff, branch and credit union names, saved in capitals, are shown in title case; member names as stored |
 
 ### Sidebar sections
 
@@ -118,8 +129,9 @@ submissions, Loans, Reports, Staff, Settings. The grouping and order are a first
 Transactions (renamed from Withdrawals on 2026-11-24) holds the counter's
 withdrawals, deposits, share purchases and transfers; collector
 withdrawal requests were removed from the system on 2026-11-15. Settings,
-Every section has its screen. Agents see every section except Approvals, which the
-backend keeps to Administrators.
+Every section has its screen. Agents see every section except Branches, which
+the backend keeps to Managers; in Approvals they get the ID documents tab only
+(their own branch's members), as member updates stay with Managers.
 
 ## Design decisions
 
@@ -127,8 +139,7 @@ backend keeps to Administrators.
   as the mobile app's redesign (`lib/theme/app_colors.dart`). Brand surfaces
   (sign-in panel, sidebar) are yellow in light mode and black with a yellow
   line in dark mode. No gradients, glass or glows. The chosen screens are in
-  the project docs "Desktop Redesign — Screen Choices" and "Desktop
-  Redesign — Build Plan"; all seven stages are built.
+  the session log ("Look"); all seven stages of the build plan are built.
   Every text pairing meets WCAG AA (4.5:1); `test/theme/app_theme_test.dart`
   and `test/theme/app_brand_colors_test.dart` check it. Input outlines use
   #8A8A8A (3:1 for controls) rather than the design's #E0E0E0 border.
@@ -146,17 +157,34 @@ backend keeps to Administrators.
   with a yellow edge and pill in dark mode), 248 px or 72 px wide.
 - **Window:** opens maximised, and can't be made smaller than 1280×720.
   Restoring it on Windows gives 1280×720.
-- **Backend address:** fixed at build time with `--dart-define`, never
-  editable in the app.
+- **Backend address:** each computer gets its credit union's backend at
+  first-run setup, from a config signed by the company backend; developer
+  builds fix one with `--dart-define=API_BASE_URL=…`. Never editable in the
+  app.
 - **Sessions:** staff sign in each time the app opens; tokens live in
-  memory only and are never written to disk. Staff who are neither
-  Administrator nor Agent are refused; someone with both is treated as an
-  Administrator. These checks only shape the app; the backend enforces
-  permissions on every request.
+  memory only and are never written to disk. Staff who are neither Manager
+  nor Agent are refused; someone with both is treated as a Manager. These
+  checks only shape the app; the backend enforces permissions on every
+  request.
+- **Roles (2026-12-23):** the backend renamed `ADMINISTRATOR` to `MANAGER`;
+  the app shows it as "Manager" everywhere (owner decision).
+- **Names (2026-12-23/24):** staff, branch and credit union names come in
+  capitals and are shown in title case; a word that already has small
+  letters is left as typed. Display only: edit forms send back what was
+  saved (owner decision).
+- **Errors (2026-12-23):** the app reads the error body's `code` and
+  branches on it; the English `message` is only shown (API Contract
+  Changes, 2026-12-22). Setup does the same with the company backend's
+  codes (2026-12-24, its Part D.5).
+- **Success (2026-12-24):** any 2xx answer is success. The banking backend
+  answers a create with 201 and the record (200 when a request with the
+  same key is resent) and a change with 200 and the changed record
+  ("Banking Backend — Create and Change Answers").
 - **Idle lock:** after 20 minutes without mouse or keyboard activity (changed
-  from 10 on 2026-11-13), option L1: the app stays visible but dimmed and
-  out of reach behind a lock card showing the staff member's name, role and
-  staff ID, a password field, Unlock and "Not you? Sign out".
+  from 10 on 2026-11-13), the sign-in layout covers the app (chosen 04 B),
+  showing the staff member's name, role, branch and staff ID, a password
+  field, Unlock and "Not you? Sign out". The app stays mounted underneath,
+  so nothing typed is lost.
 - **Settings (chosen 19 C):** one column in the order Account, Password,
   Appearance, About (Password is left out for now), each part under a small
   capital heading. The theme is picked from three tiles with a picture of
@@ -357,36 +385,80 @@ test/                  mirrors lib/
   shared in `lib/api/json_values.dart`, and the loan arithmetic helpers in
   `lib/loans/loan_math.dart`.
 
+- **2026-12-21 – 24** Connecting the system (desktop PR #3):
+  - The app runs on Windows (Ben, 21 Dec) after three imports the file
+    split had dropped (`dart:async`, a private helper, `kyc_image_picker`).
+  - **Build check:** `flutter analyze` and `flutter test` on every push,
+    Flutter 3.44.0. Its first runs found 62 analyzer findings and 47
+    failing tests, all fixed: most failures came from the test font (every
+    letter a 1 em square), so the tests now load Inter; the rest were real
+    (list tiles in decorated boxes, a tab controller made in `dispose()`)
+    or outdated tests.
+  - **Banking backend `/api/v1`:** every endpoint moved to the new paths,
+    with `PATCH …/status` bodies for reviews, staff status and collector
+    days, the ID upload's member in the path, `DELETE` for unlock and
+    phone release.
+  - **Role `MANAGER`**, shown as Manager.
+  - **Error codes:** the app branches on `code`; validation failures read
+    the field messages from `message`.
+  - **Setup:** the company backend's approved device paths, `deviceName`
+    ("<computer name> (Windows)") and the 10-minute registration token.
+  - **Names** in title case (staff, branch, credit union).
+  - **One type per file** in `test/` too (the fake backends) and in the
+    two settings stores.
+  - **24 December, backend changes:** the banking backend's PR #33 answers
+    creates with 201 and the record and changes with 200 and the changed
+    record, so any 2xx is now success, add-member reads `memberId`, and
+    releasing a phone uses the record it answers with (no read-back).
+    Setup reads the company backend's approved codes (its PR #1, Part
+    D.5): only `DATA_CONFLICT` is tried once more, and a tie to another
+    credit union is `DEVICE_ALREADY_TIED`.
+  - **24 December, evening:** Ben merged both backends (banking `cc91298`,
+    company `1ac8c96`) and cleared the project docs; the desktop's context
+    is now the project doc "claude/Desktop App — Session Log". Banking
+    PRs #34–#35 (ID documents reviewed by staff only; Agents review their
+    own branch's) change no path or body the app uses.
+  - **ID review wording (Ben, 24 December):** with no automatic check any
+    more, Approvals no longer offers an "Automatic check" status, and
+    member details say "ID under review". Older records the check verified
+    still show "Reviewed by: Automatic check".
+  - **Agents review ID documents (Ben, 24 December):** the backend lets
+    Agents review their own branch's members' ID documents (PR #35), so
+    Agents now get Approvals with the ID documents tab only, and the
+    dashboard's "ID documents to review" card. Another branch's member is
+    explained (`MEMBER_NOT_IN_YOUR_BRANCH`). The Agents' note on Approvals
+    is gone.
+  - **Staff added shows the staff ID (Ben, 24 December):** add-staff now
+    answers with the new record, so the done screen shows "Staff ID …" as
+    well as saying it was sent by SMS.
+  - **Forgot password? (Ben, 24 December):** the company backend now puts
+    each credit union's reset website in the signed config
+    (`passwordResetUrl`, its PR #2). "Forgot password?" opens that address
+    with `?staffId=` instead of the backend's removed `/password-reset`
+    page. A config without a usable address (not `https://`) keeps working;
+    the link then says there's no reset website (Ben: treat it as missing).
+    Computers set up earlier get the address at their next status check.
+
 ## Known limitations
 
+- **Not yet tried against running backends.** Both backends' `master`
+  branches now hold what the app calls (24 December).
+- **Developer builds** (`API_BASE_URL`) have no setup config, so no reset
+  website: "Forgot password?" says so there (Ben: the reset address only
+  comes in the signed config).
 - The counter can't show the withdrawal fee or the first-deposit rules
   before sending until the backend offers its settings
-  (CASH_CLIENT_DESKTOP.md §21); the result shows the fee charged.
-
-- The tests and `flutter analyze` haven't been run yet. The environment this
-  was written in couldn't download the Flutter SDK or packages. Run
-  `flutter pub get`, `flutter analyze` and `flutter test` locally;
-  `pubspec.lock` will update to add `shared_preferences`,
-  `package_info_plus`, `http`, `http_parser`, `file_selector`,
-  `desktop_drop`, `url_launcher`, `pdf`, `printing`, `flutter_map`,
-  `latlong2` and `cryptography`.
-- Register member and Add staff need the backend's `claude/backend-progress`
-  branch (branch list, add-staff without a password). Until
-  the backend reads `idempotencyKey` on add-member, a retry after a lost
-  answer gets 409 for the phone number (the app says the member was
+  (session log, Open items); the result shows the fee charged.
+- Until the backend reads `idempotencyKey` on add-member, a retry after a
+  lost answer gets `MEMBER_PHONE_TAKEN` (the app says the member was
   probably registered).
-- Member search and the details' branch, ID status and limited view are
-  proposed in CASH_CLIENT_DESKTOP.md §18 and not on the backend yet. Until
-  then search says it isn't offered, and the details page shows what the
-  backend sends without Upload ID document.
-- The backend still lets Agents call staff update, roles, deactivate and
-  reactivate (CASH_CLIENT_DESKTOP.md §14); the app only hides them. Staff
-  with both Administrator and Agent roles get just their own branch's
-  staff list from the backend (§23).
-- Agents can't open ID records of members they registered: the backend's
-  security rule keeps `/api/admin/**` to Administrators although its KYC
-  code allows it (CASH_CLIENT_DESKTOP.md §24).
-- Windows and macOS builds haven't been run.
+- Member details have no branch, ID status or limited view yet
+  (session log, Open items), so Upload ID document isn't offered there.
+- The backend still lets Agents call staff edit, roles and status
+  (`/api/v1/**` allows both roles); the app only hides them.
+- The backend's locked-account message still says "Ask an administrator";
+  the app shows it as sent.
+- macOS builds haven't been run; the first release is Windows only.
 - The macOS menu bar still shows the project name `cash_client_desktop`.
   Changing the product name affects the bundle identifier and is left for
   packaging.

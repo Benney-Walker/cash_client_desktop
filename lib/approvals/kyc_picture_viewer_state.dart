@@ -100,7 +100,7 @@ class KycPictureViewerState extends State<KycPictureViewer> {
                 fit: BoxFit.contain,
                 gaplessPlayback: true,
                 semanticLabel: 'ID document picture',
-                errorBuilder: (context, _, __) => Text(
+                errorBuilder: (context, _, _) => Text(
                   "The picture couldn't be shown.",
                   key: const Key('$_k.bad'),
                   style: TextStyle(color: scheme.error),

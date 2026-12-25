@@ -8,9 +8,9 @@ import 'staff_page_state.dart';
 /// The Staff section (chosen design 16 C): search and filters across the
 /// top, the staff as cards grouped by role, the chosen staff member's
 /// details and actions in a 400 px panel on the right, and "Add staff" at
-/// the top for Administrators.
+/// the top for Managers.
 ///
-/// Administrators can edit, change roles, deactivate, reactivate, unlock
+/// Managers can edit, change roles, deactivate, reactivate, unlock
 /// and release a collector's phone. Agents see their own branch's staff
 /// (the backend's list) and can only release their collectors' phones.
 /// This is presentation: the backend should refuse the rest for Agents too

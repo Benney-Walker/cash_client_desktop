@@ -44,6 +44,7 @@ void main() {
           theme: ThemeController(MemoryThemeModeStore()),
           sidebar: sidebar,
           appInfo: testAppInfo,
+          creditUnionName: 'Tarkwa Credit Union',
         ),
       ),
     );
@@ -195,23 +196,23 @@ void main() {
           for (final section in sidebar(tester).sections) section.label,
         ];
 
-    testWidgets('agents don\'t see Approvals', (tester) async {
+    testWidgets('agents see Approvals but not Branches', (tester) async {
       await pumpShell(tester, session: agentSession);
 
-      expect(labels(tester), isNot(contains('Approvals')));
+      expect(labels(tester), contains('Approvals'));
       expect(
         labels(tester),
         [for (final s in AppSection.visibleTo(StaffRole.agent)) s.label],
       );
       expect(labels(tester), isNot(contains('Branches')));
-      expect(labels(tester), hasLength(AppSection.values.length - 2));
+      expect(labels(tester), hasLength(AppSection.values.length - 1));
 
       await tester.tap(find.text('Staff'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page.staff')), findsOneWidget);
     });
 
-    testWidgets('administrators see Approvals', (tester) async {
+    testWidgets('managers see Approvals', (tester) async {
       await pumpShell(tester);
 
       expect(labels(tester), contains('Approvals'));
@@ -220,7 +221,7 @@ void main() {
       expect(find.byKey(const Key('page.approvals')), findsOneWidget);
     });
 
-    testWidgets('administrators see Branches', (tester) async {
+    testWidgets('managers see Branches', (tester) async {
       await pumpShell(tester);
 
       expect(labels(tester), contains('Branches'));
@@ -268,9 +269,9 @@ void main() {
       expect(find.text('Tarkwa branch'), findsOneWidget);
     });
 
-    testWidgets('administrators get no branch chip but see their branch',
+    testWidgets('managers get no branch chip but see their branch',
         (tester) async {
-      final profile = await signedIn(['ADMINISTRATOR']);
+      final profile = await signedIn(['MANAGER']);
       await pumpShell(tester, profile: profile);
       await tester.pumpAndSettle();
 

@@ -15,7 +15,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     ThemeMode? saved,
-    List<String> roles = const ['ADMINISTRATOR'],
+    List<String> roles = const ['MANAGER'],
     int loginStatus = 200,
   }) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -91,7 +91,7 @@ void main() {
     await signIn(tester);
 
     expect(
-      find.textContaining('This app is for administrators and agents'),
+      find.textContaining('This app is for managers and agents'),
       findsOneWidget,
     );
   });
@@ -103,7 +103,7 @@ void main() {
     await signIn(tester);
 
     expect(
-      find.textContaining('This app is for administrators and agents'),
+      find.textContaining('This app is for managers and agents'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('shell.sidebar')), findsNothing);

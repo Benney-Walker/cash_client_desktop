@@ -163,7 +163,7 @@ void main() {
 
     await tapKey(tester, 'next');
 
-    expect(loans.lastBody('/applications'), {
+    expect(loans.lastBody('/loan-applications'), {
       'memberId': 'm-1',
       'productId': 1,
       'amount': 2000.0,
@@ -193,7 +193,8 @@ void main() {
 
     backend
       ..actionStatus = 409
-      ..actionMessage = 'This member already has a loan application waiting for review';
+      ..actionMessage = 'This member already has a loan application waiting for review'
+      ..actionCode = 'LOAN_APPLICATION_PENDING';
     await tapKey(tester, 'next');
     expect(find.textContaining('was probably sent then'), findsOneWidget);
   });

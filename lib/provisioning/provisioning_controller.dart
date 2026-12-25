@@ -6,6 +6,7 @@ import '../common/uuid.dart';
 import 'config_verifier.dart';
 import 'credit_union_config.dart';
 import 'device_id_reader.dart';
+import 'device_name.dart';
 import 'device_platform.dart';
 import 'device_status.dart';
 import 'provisioning_api.dart';
@@ -23,18 +24,14 @@ import 'status_check_trigger.dart';
 /// (Company Backend doc, Part 3.9).
 class ProvisioningController extends ChangeNotifier {
   ProvisioningController({
-    required ProvisioningApi api,
-    required ProvisioningStore store,
-    required ConfigVerifier? verifier,
-    required ReadDeviceId readDeviceId,
-    CreditUnionConfig? developerConfig,
+    required this._api,
+    required this._store,
+    required this._verifier,
+    required this._readDeviceId,
+    this._readDeviceName = readWindowsDeviceName,
+    this._developerConfig,
     DateTime Function()? now,
-  })  : _api = api,
-        _store = store,
-        _verifier = verifier,
-        _readDeviceId = readDeviceId,
-        _developerConfig = developerConfig,
-        _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
   static const String releasedNotice =
       'Bynex Labs released this computer from its credit union. Enter a '
@@ -52,6 +49,7 @@ class ProvisioningController extends ChangeNotifier {
   final ProvisioningStore _store;
   final ConfigVerifier? _verifier;
   final ReadDeviceId _readDeviceId;
+  final ReadDeviceName _readDeviceName;
   final CreditUnionConfig? _developerConfig;
   final DateTime Function() _now;
 
@@ -261,8 +259,10 @@ class ProvisioningController extends ChangeNotifier {
     }
   }
 
-  /// A plain 409 means two activations met at the same moment; Part 3.3
-  /// says to retry once.
+  /// Two activations meeting at the same moment get 409 `DATA_CONFLICT`
+  /// (Company Backend — Session Log, Part D.5), so that is tried once more.
+  /// A computer tied to another credit union gets its own code,
+  /// `DEVICE_ALREADY_TIED`, and isn't retried.
   Future<String> _activateOnceMore(String token, String setupCode) async {
     try {
       return await _api.activate(
@@ -273,8 +273,8 @@ class ProvisioningController extends ChangeNotifier {
       if (error.failure != ProvisioningFailure.conflict) {
         rethrow;
       }
-      return _api.activate(registrationToken: token, setupCode: setupCode);
     }
+    return _api.activate(registrationToken: token, setupCode: setupCode);
   }
 
   Future<RegistrationTicket> _usableTicket(
@@ -288,6 +288,7 @@ class ProvisioningController extends ChangeNotifier {
     final ticket = await _api.register(
       appId: appId,
       deviceId: deviceId,
+      deviceName: _readDeviceName(),
       platform: devicePlatform,
     );
     _ticket = ticket;

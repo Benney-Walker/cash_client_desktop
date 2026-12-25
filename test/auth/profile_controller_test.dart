@@ -29,10 +29,10 @@ void main() {
   late ProfileController profile;
 
   setUp(() {
-    auth = FakeRefreshApi(FakeRefreshApi.rotates('access-2', 'refresh-2'));
+    auth = FakeRefreshApi(FakeRefreshApi.rotates('new.access.token', 'refresh-2'));
     sessions = SessionManager(api: auth.api);
     fetches = 0;
-    answer = () => profileWith({'ADMINISTRATOR'});
+    answer = () => profileWith({'MANAGER'});
     profile = ProfileController(
       sessions: sessions,
       fetch: () async {
@@ -66,7 +66,7 @@ void main() {
     await settle();
     expect(fetches, 1);
 
-    answer = () => profileWith({'ADMINISTRATOR'}, branch: 'Bogoso');
+    answer = () => profileWith({'MANAGER'}, branch: 'Bogoso');
     await sessions.signIn(staffId: 'STF001', password: 'x');
     await settle();
     expect(fetches, 2);
@@ -123,7 +123,7 @@ void main() {
       expect(sessions.session, isNotNull);
     });
 
-    test('signs out when an administrator changed the roles', () async {
+    test('signs out when a manager changed the roles', () async {
       await sessions.signIn(staffId: 'STF001', password: 'x');
       await settle();
 

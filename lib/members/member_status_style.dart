@@ -24,7 +24,7 @@ StatusPill kycPill(KycState state, {Key? key}) => StatusPill(
         KycState.verified => StatusTone.success,
         KycState.rejected => StatusTone.danger,
         KycState.notSubmitted => StatusTone.warning,
-        KycState.pending || KycState.manualReview => StatusTone.warning,
+        KycState.underReview => StatusTone.warning,
       },
       icon: state == KycState.notSubmitted ? Icons.badge_outlined : null,
     );

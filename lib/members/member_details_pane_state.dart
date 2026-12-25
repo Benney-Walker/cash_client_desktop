@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
+import '../api/error_codes.dart';
 import '../common/main_button.dart';
 import '../common/panel_section.dart';
 import '../common/step_flow.dart';
@@ -40,7 +41,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
   final _address = TextEditingController();
   final _occupation = TextEditingController();
 
-  /// An Agent's latest request for this member, or, for an Administrator,
+  /// An Agent's latest request for this member, or, for a Manager,
   /// a request waiting in Approvals.
   MemberUpdateRequestRecord? _request;
 
@@ -65,7 +66,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
   Future<void> _loadRequest() async {
     try {
       final MemberUpdateRequestRecord? request;
-      if (widget.isAdministrator) {
+      if (widget.isManager) {
         final approvals = widget.approvalApi;
         if (approvals == null) return;
         final page = await approvals.listUpdates(
@@ -111,7 +112,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
       _contactError = null;
     });
     try {
-      if (widget.isAdministrator) {
+      if (widget.isManager) {
         final member = await widget.api.updateContact(widget.memberId, update);
         if (!mounted) return;
         setState(() {
@@ -123,7 +124,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
         if (!mounted) return;
         setState(() {
           _request = request;
-          _contactDone = 'Change sent to an administrator for approval.';
+          _contactDone = 'Change sent to a manager for approval.';
         });
       }
       setState(() => _editingContact = false);
@@ -204,9 +205,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
   }
 
   static bool _alreadySubmitted(Object error) =>
-      error is ApiException &&
-      error.failure == ApiFailure.conflict &&
-      (error.message ?? '').toLowerCase().contains('already been submitted');
+      error is ApiException && error.hasCode(ErrorCodes.kycAlreadySubmitted);
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +339,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
 
   List<Widget> _contactActions(BuildContext context, MemberProfile member) {
     final done = _contactDone;
-    final waiting = !widget.isAdministrator &&
+    final waiting = !widget.isManager &&
         _request?.status == MemberUpdateStatus.pending;
     // Another branch's member is shown without address and occupation, and
     // a change replaces all three, so it isn't offered from that view.
@@ -356,7 +355,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
       ],
       if (offer) ...[
         const SizedBox(height: 12),
-        widget.isAdministrator
+        widget.isManager
             ? OutlinedButton.icon(
                 key: const Key('$_k.editContact'),
                 onPressed: () => _startContact(member),
@@ -378,7 +377,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
 
   Widget _contactCard() {
     final error = _contactError;
-    final admin = widget.isAdministrator;
+    final admin = widget.isManager;
     return Form(
       key: _contactForm,
       child: PanelSection(
@@ -430,7 +429,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
               text: admin
                   ? 'Saved at once. The member\'s name, date of birth and '
                       'branch can\'t be changed here.'
-                  : 'An administrator reviews the change before it\'s saved. '
+                  : 'A manager reviews the change before it\'s saved. '
                       'You\'ll see the outcome on this member.',
             ),
             if (error != null) ...[
@@ -472,7 +471,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
     final textTheme = Theme.of(context).textTheme;
     final when = r.requestedAt == null ? null : dateAndTime(r.requestedAt!);
 
-    if (widget.isAdministrator) {
+    if (widget.isManager) {
       return InfoNote(
         key: const Key('$_k.pendingForAdmin'),
         text: '${r.requestedBy ?? 'A staff member'} asked to change this '
@@ -579,7 +578,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
       text = switch (kyc.state) {
         KycState.notSubmitted => 'No ID document yet. The member\'s '
             'accounts stay inactive until one is uploaded and verified.',
-        KycState.pending || KycState.manualReview =>
+        KycState.underReview =>
           'The ID document is being reviewed.',
         KycState.verified => 'The ID document has been verified.',
         KycState.rejected => 'The ID document was rejected.',

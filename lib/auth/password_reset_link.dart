@@ -1,20 +1,18 @@
 import 'package:url_launcher/url_launcher.dart';
 
-import '../api/endpoint.dart';
-
-/// The backend's password reset page (owner decision, backend roadmap
-/// 24 November 2026): a public web page at `/password-reset` on the same
-/// server as the API. It runs the three reset steps (staff ID, SMS code,
-/// new password); new staff use it to set their first password.
-///
-/// [staffId], when typed, is filled in on the page. Throws an
-/// `ApiException` (`notConfigured`) when the build has no server address.
-Uri passwordResetUri(String baseUrl, {String staffId = ''}) {
+/// The credit union's password reset website, from the signed config's
+/// `passwordResetUrl` (company backend, 24 December 2026). The banking
+/// backend removed its own reset page on 28 November, when this separate
+/// website replaced it. [staffId], when typed, is added as `staffId`, the
+/// way the banking backend's welcome SMS links to the same site.
+Uri passwordResetUri(String resetSiteUrl, {String staffId = ''}) {
+  final site = Uri.parse(resetSiteUrl);
   final id = staffId.trim();
-  return apiUri(
-    baseUrl,
-    '/password-reset',
-    id.isEmpty ? null : {'staffId': id},
+  if (id.isEmpty) {
+    return site;
+  }
+  return site.replace(
+    queryParameters: {...site.queryParameters, 'staffId': id},
   );
 }
 

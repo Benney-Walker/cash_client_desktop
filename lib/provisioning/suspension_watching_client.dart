@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../api/error_codes.dart';
+
 /// Watches every answer from the credit union's backend for
 /// `403 SERVICE_SUSPENDED` (Company Backend doc, Part 3.7) and calls
 /// [onSuspended], so a suspension takes effect at the first call, even
@@ -12,7 +14,6 @@ class SuspensionWatchingClient extends http.BaseClient {
   SuspensionWatchingClient(this._inner, {required this.onSuspended});
 
   static const int forbiddenStatus = 403;
-  static const String suspendedCode = 'SERVICE_SUSPENDED';
 
   final http.Client _inner;
   final VoidCallback onSuspended;
@@ -49,7 +50,7 @@ class SuspensionWatchingClient extends http.BaseClient {
     try {
       final decoded = jsonDecode(utf8.decode(bytes));
       return decoded is Map<String, dynamic> &&
-          decoded['code'] == suspendedCode;
+          decoded['code'] == ErrorCodes.serviceSuspended;
     } on FormatException {
       return false;
     }

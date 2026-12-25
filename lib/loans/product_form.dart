@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'loan_api.dart';
 import 'product_form_state.dart';
 
-/// Adds or edits a product (Administrators). The checks match the
+/// Adds or edits a product (Managers). The checks match the
 /// backend's `LoanProductRequest`.
 class ProductForm extends StatefulWidget {
   const ProductForm({

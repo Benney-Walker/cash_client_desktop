@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
+import '../common/names.dart';
 import 'credit_union_config.dart';
 import 'device_platform.dart';
 import 'provisioning_exception.dart';
@@ -86,8 +87,11 @@ class ConfigVerifier {
     return CreditUnionConfig(
       signedConfig: signedConfig,
       creditUnionId: claims['creditUnionId'] as String,
-      creditUnionName: claims['creditUnionName'] as String,
+      // Sent in capitals; shown in title case (owner decision, 24 December
+      // 2026). The signed config itself is kept as it came.
+      creditUnionName: displayName(claims['creditUnionName'] as String),
       backendBaseUrl: _backendUrl(claims['backendBaseUrl']),
+      passwordResetUrl: _passwordResetUrl(claims['passwordResetUrl']),
     );
   }
 
@@ -152,6 +156,25 @@ class ConfigVerifier {
     }
     final text = value.trim();
     return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
+  }
+
+  /// The optional `passwordResetUrl` claim (company backend, 24 December
+  /// 2026). An address the app can't use is treated as missing rather than
+  /// refusing the config (owner decision): the computer keeps working, and
+  /// only "Forgot password?" is affected. The same scheme rule as the
+  /// server address applies.
+  String? _passwordResetUrl(Object? value) {
+    if (value is! String) {
+      return null;
+    }
+    final text = value.trim();
+    final uri = Uri.tryParse(text);
+    final schemeAllowed = uri != null &&
+        (uri.scheme == 'https' || (allowPlainHttp && uri.scheme == 'http'));
+    if (!schemeAllowed || uri.host.isEmpty) {
+      return null;
+    }
+    return text;
   }
 
   Map<String, dynamic> _decodeJson(String part, String name) {

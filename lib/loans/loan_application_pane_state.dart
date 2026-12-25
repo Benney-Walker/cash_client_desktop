@@ -92,7 +92,6 @@ class LoanApplicationPaneState extends State<LoanApplicationPane> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final product = widget.product;
     final pending = _a.status == LoanApplicationStatus.pending;
     final quoteAmount = _a.approvedAmount ?? _a.requestedAmount;
@@ -183,7 +182,7 @@ class LoanApplicationPaneState extends State<LoanApplicationPane> {
             ),
           ),
         ],
-        if (pending && widget.isAdministrator) ...[
+        if (pending && widget.isManager) ...[
           const SizedBox(height: 16),
           const InfoNote(
             text: 'Approving pays the loan into the member\'s savings or '
@@ -220,11 +219,11 @@ class LoanApplicationPaneState extends State<LoanApplicationPane> {
             ],
           ),
         ],
-        if (pending && !widget.isAdministrator) ...[
+        if (pending && !widget.isManager) ...[
           const SizedBox(height: 16),
           const InfoNote(
             key: Key('loanApp.agentNote'),
-            text: 'An administrator approves or rejects this application.',
+            text: 'A manager approves or rejects this application.',
           ),
         ],
       ],

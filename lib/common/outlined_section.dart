@@ -30,36 +30,41 @@ class OutlinedSection extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final trailing = this.trailing;
 
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: scheme.surface,
+    // A Material, not a decorated box, so list tiles inside can paint their
+    // selected colour and ink.
+    return Material(
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontSize: _titleSize,
-                      fontWeight: FontWeight.w700,
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontSize: _titleSize,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (trailing != null) trailing,
-            ],
-          ),
-          const SizedBox(height: _gapAfterTitle),
-          child,
-        ],
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: _gapAfterTitle),
+            child,
+          ],
+        ),
       ),
     );
   }

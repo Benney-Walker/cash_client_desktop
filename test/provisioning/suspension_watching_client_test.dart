@@ -21,15 +21,15 @@ void main() {
           'error': 'Forbidden',
           'message': "This credit union's service is suspended. Contact "
               'Bynex Labs.',
-          'path': '/api/staff/v1/me',
-          if (code != null) 'code': code,
+          'path': '/api/v1/staff/me',
+          'code': ?code,
         }),
         403,
       );
 
   test('403 SERVICE_SUSPENDED is reported and passed on unchanged', () async {
     final response = await watching(forbidden('SERVICE_SUSPENDED'))
-        .get(Uri.parse('https://api.test/api/staff/v1/me'));
+        .get(Uri.parse('https://api.test/api/v1/staff/me'));
 
     expect(suspendedCalls, 1);
     expect(response.statusCode, 403);

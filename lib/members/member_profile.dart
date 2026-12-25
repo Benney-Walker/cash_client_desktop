@@ -19,7 +19,7 @@ export 'membership_status.dart';
 /// One page of member search results.
 typedef MemberSearchPage = PagedResult<MemberSummary>;
 
-/// A member's details (`GET /api/member/v1/member-details/{id}`).
+/// A member's details (`GET /api/v1/members/{id}`).
 @immutable
 class MemberProfile {
   const MemberProfile({
@@ -82,7 +82,7 @@ class MemberProfile {
       residentialAddress: jsonTextAsSent(json['residentialAddress']),
       occupation: jsonTextAsSent(json['occupation']),
       status: MembershipStatus.parse(json['membershipStatus']),
-      branchName: jsonTextAsSent(json['branchName']),
+      branchName: jsonName(json['branchName']),
       registeredBy: jsonTextAsSent(json['registeredByStaffId']),
       // createdAt is a LocalDateTime such as 2026-11-16T10:15:30.123.
       registeredOn: DateTime.tryParse(jsonTextAsSent(json['createdAt']) ?? ''),

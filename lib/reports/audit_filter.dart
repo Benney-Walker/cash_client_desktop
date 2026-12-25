@@ -30,8 +30,8 @@ class AuditFilter {
           'to': '${_day(to!.add(const Duration(days: 1)))}T00:00:00Z',
         if (actorStaffId != null && actorStaffId!.isNotEmpty)
           'actorStaffId': actorStaffId!,
-        if (action != null) 'action': action!,
-        if (targetType != null) 'targetType': targetType!,
+        'action': ?action,
+        'targetType': ?targetType,
         if (targetId != null && targetId!.isNotEmpty) 'targetId': targetId!,
       };
 

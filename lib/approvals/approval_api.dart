@@ -6,29 +6,41 @@ import 'package:http/http.dart' as http;
 import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
+import '../api/error_codes.dart';
 import '../api/paged.dart';
-import '../members/member_api.dart' show commonFailureMessage;
+import '../members/member_api.dart' show MemberApi, commonFailureMessage;
 import 'approval_models.dart';
 
 export '../api/paged.dart';
 export 'approval_models.dart';
 
-/// The Administrators' review queues: ID documents (`/api/admin/v1/kyc-*`)
-/// and member update requests (`/api/admin/v1/member-update-requests`).
-/// Everything under `/api/admin` is Administrator-only on the backend.
+/// The Managers' review queues: ID documents (`/api/v1/kyc-reviews`) and
+/// member update requests (`/api/v1/member-update-requests`). Reviewing
+/// either is Manager-only on the backend.
 class ApprovalApi {
   ApprovalApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
-  static const kycReviewsPath = '/api/admin/v1/kyc-reviews';
-  static const kycDocumentPath = '/api/member/v1/kyc-document';
-  static const kycApprovePath = '/api/admin/v1/manual-kyc-approval';
-  static const kycRejectPath = '/api/admin/v1/manual-kyc-rejection';
-  static const updatesPath = '/api/admin/v1/member-update-requests';
+  static const kycReviewsPath = '/api/v1/kyc-reviews';
+  static const updatesPath = '/api/v1/member-update-requests';
+  static const _verifiedStatus = 'VERIFIED';
+  static const _approvedStatus = 'APPROVED';
+  static const _rejectedStatus = 'REJECTED';
+
+  /// `/api/v1/members/{memberId}/kyc-document`: the ID picture.
+  static String kycDocumentPath(String memberId) =>
+      '${MemberApi.memberPath(memberId)}/${MemberApi.kycDocumentSegment}';
+
+  /// `/api/v1/members/{memberId}/kyc/status`: the manual review.
+  static String kycStatusPath(String memberId) =>
+      '${MemberApi.memberPath(memberId)}/kyc/status';
+
+  /// `/api/v1/member-update-requests/{requestId}/status`.
+  static String updateStatusPath(String requestId) =>
+      '$updatesPath/${Uri.encodeComponent(requestId)}/status';
   static const pageSize = 20;
 
   final String _baseUrl;
@@ -41,7 +53,7 @@ class ApprovalApi {
     'Accept': 'application/json',
   };
 
-  /// `GET /api/admin/v1/kyc-reviews`: ID documents in [status], oldest
+  /// `GET /api/v1/kyc-reviews`: ID documents in [status], oldest
   /// first so the list works as a queue.
   Future<PagedResult<KycRecord>> listKyc(
     KycReviewStatus status, {
@@ -62,13 +74,13 @@ class ApprovalApi {
         (throw unexpectedOk());
   }
 
-  /// `GET /api/member/v1/kyc-document/{memberId}`: the ID picture's bytes
+  /// `GET /api/v1/members/{memberId}/kyc-document`: the ID picture's bytes
   /// (JPEG or PNG). The backend records every view in the audit log, so the
   /// app fetches it once per opened record and never stores it.
   Future<Uint8List> fetchKycPicture(String memberId) async {
     final response = await sendChecked(
       () => _client.get(
-        apiUri(_baseUrl, '$kycDocumentPath/${Uri.encodeComponent(memberId)}'),
+        apiUri(_baseUrl, kycDocumentPath(memberId)),
         headers: const {'Accept': 'image/png, image/jpeg'},
       ),
       timeout: timeout,
@@ -77,33 +89,31 @@ class ApprovalApi {
     return response.bodyBytes;
   }
 
-  /// `POST /api/admin/v1/manual-kyc-approval/{memberId}`: verifies the
-  /// document and activates the member and their accounts.
-  Future<void> approveKyc(String memberId) async {
-    await sendChecked(
-      () => _client.post(
-        apiUri(_baseUrl, '$kycApprovePath/${Uri.encodeComponent(memberId)}'),
-        headers: _accept,
-      ),
-      timeout: timeout,
-    );
-  }
+  /// `PATCH /api/v1/members/{memberId}/kyc/status` with `VERIFIED`:
+  /// verifies the document and activates the member and their accounts.
+  Future<void> approveKyc(String memberId) =>
+      _reviewKyc(memberId, {'status': _verifiedStatus});
 
-  /// `POST /api/admin/v1/manual-kyc-rejection/{memberId}` with `{reason}`:
-  /// the member stays pending and the staff member who registered them can
-  /// upload a clearer document.
-  Future<void> rejectKyc(String memberId, String reason) async {
+  /// `PATCH /api/v1/members/{memberId}/kyc/status` with `REJECTED` and a
+  /// reason: the member stays pending and the staff member who registered
+  /// them can upload a clearer document.
+  Future<void> rejectKyc(String memberId, String reason) =>
+      _reviewKyc(memberId, {'status': _rejectedStatus, 'reason': reason});
+
+  /// Answers 200 with the ID record; the pane moves to the next document
+  /// rather than showing it.
+  Future<void> _reviewKyc(String memberId, Map<String, String> body) async {
     await sendChecked(
-      () => _client.post(
-        apiUri(_baseUrl, '$kycRejectPath/${Uri.encodeComponent(memberId)}'),
+      () => _client.patch(
+        apiUri(_baseUrl, kycStatusPath(memberId)),
         headers: _json,
-        body: jsonEncode({'reason': reason}),
+        body: jsonEncode(body),
       ),
       timeout: timeout,
     );
   }
 
-  /// `GET /api/admin/v1/member-update-requests`: requests in [status],
+  /// `GET /api/v1/member-update-requests`: requests in [status],
   /// newest first.
   Future<PagedResult<MemberUpdateRequestRecord>> listUpdates(
     MemberUpdateStatus status, {
@@ -128,63 +138,60 @@ class ApprovalApi {
         (throw unexpectedOk());
   }
 
-  /// `POST .../{requestId}/approve`: applies the change and texts the
-  /// member.
+  /// `PATCH .../{requestId}/status` with `APPROVED`: applies the change
+  /// and texts the member.
   Future<MemberUpdateRequestRecord> approveUpdate(String requestId) =>
-      _review(
-        () => _client.post(
-          apiUri(
-              _baseUrl, '$updatesPath/${Uri.encodeComponent(requestId)}/approve'),
-          headers: _accept,
-        ),
-      );
+      _reviewUpdate(requestId, {'status': _approvedStatus});
 
-  /// `POST .../{requestId}/reject` with `{reason}`, which the staff member
-  /// who asked sees.
+  /// `PATCH .../{requestId}/status` with `REJECTED` and a reason, which the
+  /// staff member who asked sees.
   Future<MemberUpdateRequestRecord> rejectUpdate(
     String requestId,
     String reason,
   ) =>
-      _review(
-        () => _client.post(
-          apiUri(
-              _baseUrl, '$updatesPath/${Uri.encodeComponent(requestId)}/reject'),
-          headers: _json,
-          body: jsonEncode({'reason': reason}),
-        ),
-      );
+      _reviewUpdate(requestId, {'status': _rejectedStatus, 'reason': reason});
 
-  Future<MemberUpdateRequestRecord> _review(
-    Future<http.Response> Function() request,
+  Future<MemberUpdateRequestRecord> _reviewUpdate(
+    String requestId,
+    Map<String, String> body,
   ) async {
-    final response = await sendChecked(request, timeout: timeout);
+    final response = await sendChecked(
+      () => _client.patch(
+        apiUri(_baseUrl, updateStatusPath(requestId)),
+        headers: _json,
+        body: jsonEncode(body),
+      ),
+      timeout: timeout,
+    );
     return MemberUpdateRequestRecord.fromJson(decodeJson(response.body)) ??
         (throw unexpectedOk());
   }
 }
 
-/// A message for a failed review action or list. The backend's 409 reasons
-/// ("This member's KYC is VERIFIED and can't be reviewed", "This request
-/// was already approved") mean someone else got there first.
+/// A message for a failed review action or list. `KYC_NOT_REVIEWABLE` and
+/// `UPDATE_REQUEST_ALREADY_REVIEWED` mean someone else got there first;
+/// `MEMBER_NOT_IN_YOUR_BRANCH` is an Agent reaching another branch's member.
 String approvalErrorMessage(Object error) {
   if (error is! ApiException) return 'Something went wrong. Try again.';
-  final lower = (error.message ?? '').toLowerCase();
   switch (error.failure) {
     case ApiFailure.conflict:
-      if (lower.contains("can't be reviewed") ||
-          lower.contains('already approved') ||
-          lower.contains('already rejected')) {
-        return 'This was already reviewed, probably by another '
-            'administrator. Refresh the list.';
+      if (error.hasCode(ErrorCodes.kycNotReviewable) ||
+          error.hasCode(ErrorCodes.updateRequestAlreadyReviewed)) {
+        return 'This was already reviewed, probably by someone else. '
+            'Refresh the list.';
       }
-      if (lower.contains('phone number')) {
+      if (error.hasCode(ErrorCodes.memberPhoneTaken)) {
         return 'Another member now uses this phone number, so the change '
             "can't be applied. Reject it with that reason.";
       }
     case ApiFailure.notFound:
       return 'This record no longer exists. Refresh the list.';
     case ApiFailure.forbidden:
-      return 'Only administrators review ID documents and member updates.';
+      if (error.hasCode(ErrorCodes.memberNotInYourBranch)) {
+        return "This member is from another branch. Only managers review "
+            "other branches' ID documents.";
+      }
+      return "You don't have permission to review this.";
     case ApiFailure.network:
       return "Couldn't reach the server, so it isn't clear whether this went "
           'through. Refresh the list before trying again.';

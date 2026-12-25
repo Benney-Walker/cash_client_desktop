@@ -4,7 +4,7 @@ import '../auth/auth_session.dart';
 import '../common/initials_avatar.dart';
 import '../common/names.dart';
 
-/// Who is signed in, their branch (from `GET /api/staff/v1/me`, Phase 6),
+/// Who is signed in, their branch (from `GET /api/v1/staff/me`, Phase 6),
 /// and Sign out at the right (chosen design 19 C).
 class AccountSection extends StatelessWidget {
   const AccountSection({

@@ -7,7 +7,7 @@ import 'app_section_group.dart';
 /// design 05 C, owner decision 14 December 2026): Daily work, Lending,
 /// Office, then Settings on its own at the bottom.
 ///
-/// Both roles see every section except those marked [administratorsOnly]
+/// Both roles see every section except those marked [managersOnly]
 /// (Phase 6, owner decisions 24 November 2026). The sidebar only affects
 /// presentation; the backend decides what a staff member can actually see
 /// and do.
@@ -48,12 +48,13 @@ enum AppSection {
     Icons.request_quote,
     AppSectionGroup.lending,
   ),
+  // Agents see it too since 24 December 2026, with the ID documents tab
+  // only (banking backend PR #35; owner decision).
   approvals(
     'Approvals',
     Icons.verified_user_outlined,
     Icons.verified_user,
     AppSectionGroup.office,
-    administratorsOnly: true,
   ),
   reports(
     'Reports',
@@ -67,7 +68,7 @@ enum AppSection {
     Icons.store_outlined,
     Icons.store,
     AppSectionGroup.office,
-    administratorsOnly: true,
+    managersOnly: true,
   ),
   settings(
     'Settings',
@@ -81,7 +82,7 @@ enum AppSection {
     this.icon,
     this.selectedIcon,
     this.group, {
-    this.administratorsOnly = false,
+    this.managersOnly = false,
   });
 
   final String label;
@@ -92,13 +93,13 @@ enum AppSection {
   final AppSectionGroup group;
 
   /// Hidden from Agents: the backend keeps the section's endpoints to
-  /// Administrators (`/api/admin/**`). Owner decision 24 November 2026.
-  final bool administratorsOnly;
+  /// Managers. Owner decision 24 November 2026.
+  final bool managersOnly;
 
   /// The sections [role] sees, in sidebar order. Presentation only: the
   /// backend checks the real roles on every request.
   static List<AppSection> visibleTo(StaffRole? role) => [
         for (final s in values)
-          if (!s.administratorsOnly || role == StaffRole.administrator) s,
+          if (!s.managersOnly || role == StaffRole.manager) s,
       ];
 }

@@ -33,13 +33,14 @@ class FakeBranchBackend {
 
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
-    if (request.url.path == BranchApi.branchesPath) {
+    final onBranches = request.url.path == BranchApi.branchesPath;
+    if (onBranches && request.method == 'GET') {
       if (listStatus != 200) {
         return _error(listStatus, 'Server error');
       }
       return http.Response(jsonEncode(branches), 200);
     }
-    if (request.url.path == BranchApi.addBranchPath) {
+    if (onBranches && request.method == 'POST') {
       if (dropAddConnection) {
         throw http.ClientException('connection reset');
       }

@@ -13,19 +13,22 @@ import 'registration_ticket.dart';
 import 'status_check.dart';
 
 /// Calls to the company (Bynex Labs) backend that set this computer up
-/// (Company Backend doc, Part 3).
+/// ("Company Backend — Session Log", Part C.1, at the paths of Part D.4).
 /// They're made before anyone signs in, so no token is sent.
 class ProvisioningApi {
   ProvisioningApi({
     required this.baseUrl,
-    required http.Client client,
+    required this._client,
     DateTime Function()? now,
-  })  : _client = client,
-        _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
-  static const String registerPath = '/api/v1/provisioning/devices/register';
-  static const String activatePath = '/api/v1/provisioning/devices/activate';
-  static const String statusPath = '/api/v1/provisioning/devices/status';
+  static const String registerPath = '/api/v1/device-registrations';
+  static const String activatePath = '/api/v1/device-activations';
+  static const String statusPath = '/api/v1/device-status-checks';
+
+  /// How long a registration token lasts when the answer doesn't say (the
+  /// company backend's documented 10 minutes, Part C.1.1).
+  static const Duration defaultTicketLifetime = Duration(minutes: 10);
 
   /// The spec suggests 10 s to connect and 15 s to read; the http package
   /// has one limit for the whole call.
@@ -41,28 +44,31 @@ class ProvisioningApi {
   final DateTime Function() _now;
 
   /// Step 1: says which computer this is and gets the token for step 2.
+  /// [deviceName] is what the staff website lists it as.
   Future<RegistrationTicket> register({
     required String appId,
     required String deviceId,
+    required String deviceName,
     required String platform,
   }) async {
     final body = await _post(registerPath, {
       'appId': appId,
       'deviceId': deviceId,
+      'deviceName': deviceName,
       'platform': platform,
     });
     final token = body['registrationToken'];
-    final seconds = body['expiresInSeconds'];
-    if (token is! String || token.isEmpty || seconds is! num) {
+    if (token is! String || token.isEmpty) {
       throw const ProvisioningException(
         ProvisioningFailure.unexpected,
         detail: 'register answered without a token',
       );
     }
-    return RegistrationTicket(
-      token: token,
-      expiresAt: _now().add(Duration(seconds: seconds.toInt())),
-    );
+    final seconds = body['expiresInSeconds'];
+    final lifetime = seconds is num
+        ? Duration(seconds: seconds.toInt())
+        : defaultTicketLifetime;
+    return RegistrationTicket(token: token, expiresAt: _now().add(lifetime));
   }
 
   /// Step 2: sends the setup code. Returns the signed config, not yet
@@ -71,10 +77,10 @@ class ProvisioningApi {
     required String registrationToken,
     required String setupCode,
   }) async {
-    final body = await _post(activatePath, {
-      'registrationToken': registrationToken,
-      'setupCode': setupCode,
-    });
+    final body = await _post(
+      activatePath,
+      {'registrationToken': registrationToken, 'setupCode': setupCode},
+    );
     final config = body['config'];
     if (config is! String || config.isEmpty) {
       throw const ProvisioningException(
@@ -158,8 +164,9 @@ class ProvisioningApi {
     );
   }
 
-  /// Branches on the error body's `code` when there is one, otherwise on
-  /// the status (spec section 7).
+  /// Branches on the error body's `code` (the company backend's approved
+  /// codes, Part D.5). Errors without a code the app knows go by their
+  /// status: a validation 400 has no code, and a 5xx is the server's.
   ProvisioningException _failureFrom(http.Response response) {
     final body = _errorBody(response);
     final code = body?['code'];
@@ -168,10 +175,11 @@ class ProvisioningApi {
 
     final fromCode = switch (code) {
       'INVALID_SETUP_CODE' => ProvisioningFailure.invalidSetupCode,
-      'INVALID_TOKEN' => ProvisioningFailure.invalidToken,
+      'INVALID_REGISTRATION_TOKEN' => ProvisioningFailure.invalidToken,
       'CREDIT_UNION_INACTIVE' => ProvisioningFailure.creditUnionInactive,
       'DEVICE_ALREADY_TIED' => ProvisioningFailure.deviceAlreadyTied,
       'INVALID_CONFIG' => ProvisioningFailure.invalidConfig,
+      'DATA_CONFLICT' => ProvisioningFailure.conflict,
       _ => null,
     };
     if (fromCode != null) {
@@ -181,7 +189,6 @@ class ProvisioningApi {
     final status = response.statusCode;
     final fromStatus = switch (status) {
       HttpStatus.badRequest => ProvisioningFailure.validation,
-      HttpStatus.conflict => ProvisioningFailure.conflict,
       _ when status >= HttpStatus.internalServerError =>
         ProvisioningFailure.server,
       _ => ProvisioningFailure.unexpected,

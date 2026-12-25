@@ -30,7 +30,7 @@ class FakeCompanyBackend {
         jsonEncode({
           'status': status,
           'message': 'English text',
-          if (code != null) 'code': code,
+          'code': ?code,
         }),
         status,
         headers: {'content-type': 'application/json'},
@@ -48,10 +48,8 @@ class FakeCompanyBackend {
       case ProvisioningApi.registerPath:
         registerCalls++;
         registerBodies.add(body);
-        return ok({
-          'registrationToken': 'token-$registerCalls',
-          'expiresInSeconds': 600,
-        });
+        // As the company backend answers: the token only, valid 10 minutes.
+        return ok({'registrationToken': 'token-$registerCalls'});
       case ProvisioningApi.activatePath:
         activateCalls++;
         activateBodies.add(body);

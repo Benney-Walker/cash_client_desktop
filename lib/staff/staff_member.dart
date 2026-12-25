@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/json_values.dart';
 import '../common/dates.dart';
+import '../common/names.dart';
 import 'staff_account_status.dart';
 import 'staff_role_option.dart';
 
@@ -46,10 +47,11 @@ class StaffMember {
   /// When a collector's phone was registered; null when none is.
   final DateTime? deviceRegisteredAt;
 
-  String get fullName => [firstName, middleName, lastName]
+  /// For display, in title case. The parts stay as stored, for editing.
+  String get fullName => displayName([firstName, middleName, lastName]
       .whereType<String>()
       .where((part) => part.isNotEmpty)
-      .join(' ');
+      .join(' '));
 
   bool get isLocked => lockedAt != null;
   bool get isActive => status == StaffAccountStatus.active;
@@ -73,24 +75,6 @@ class StaffMember {
     return phone;
   }
 
-  /// This record with no registered phone, for after a release when the
-  /// record couldn't be read back.
-  StaffMember withoutRegisteredPhone() => StaffMember(
-        staffId: staffId,
-        firstName: firstName,
-        middleName: middleName,
-        lastName: lastName,
-        dateOfBirth: dateOfBirth,
-        phoneNumber: phoneNumber,
-        email: email,
-        residentialAddress: residentialAddress,
-        branchId: branchId,
-        branchName: branchName,
-        status: status,
-        roles: roles,
-        lockedAt: lockedAt,
-      );
-
   static StaffMember? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final id = jsonText(json['staffId']);
@@ -108,7 +92,7 @@ class StaffMember {
       email: jsonText(json['email']),
       residentialAddress: jsonText(json['residentialAddress']),
       branchId: jsonText(json['branchId']),
-      branchName: jsonText(json['branchName']),
+      branchName: jsonName(json['branchName']),
       status: StaffAccountStatus.parse(json['status']),
       roles: {
         if (roles is List)

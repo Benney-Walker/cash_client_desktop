@@ -106,13 +106,14 @@ void main() {
     await tester.pumpAndSettle();
 
     backend.profiles['m-ama'] = FakeMemberBackend.profileJson(
-        id: 'm-ama', kycStatus: 'PENDING', canUpload: false);
+        id: 'm-ama', kycStatus: 'MANUAL_REVIEW', canUpload: false);
     await tester.ensureVisible(key('memberDetails.sendUpload'));
     await tester.tap(key('memberDetails.sendUpload'));
     await tester.pumpAndSettle();
 
     final upload = backend.uploads.single;
-    expect(upload.fields['memberId'], 'm-ama');
+    expect(upload.memberId, 'm-ama');
+    expect(upload.fields.containsKey('memberId'), isFalse);
     expect(upload.fields['idNumber'], 'GHA-123456789-0');
     expect(key('memberDetails.uploaded'), findsOneWidget);
     expect(find.text('ID under review'), findsOneWidget);
@@ -126,7 +127,7 @@ void main() {
       ..uploadAnswers.add((
         409,
         errorBody(409, 'This ID number is already registered to another '
-            'member'),
+            'member', code: 'ID_NUMBER_TAKEN'),
       ));
     await pumpPage(tester, members);
     await search(tester, 'Ama');

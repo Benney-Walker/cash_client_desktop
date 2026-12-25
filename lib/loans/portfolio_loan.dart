@@ -38,7 +38,7 @@ class PortfolioLoan {
     return PortfolioLoan(
       loanId: id,
       memberName: jsonText(json['memberName']) ?? 'Member',
-      branchName: jsonText(json['branchName']),
+      branchName: jsonName(json['branchName']),
       productName: jsonText(json['productName']) ?? 'Loan',
       amount: amount,
       outstanding: Money.fromJson(json['outstanding']) ?? Money.zero,

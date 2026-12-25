@@ -14,23 +14,26 @@ export '../api/paged.dart';
 export 'report_models.dart';
 
 /// Reports, statements, the audit log and the trial balance. Reports are
-/// for Administrators (every branch or one) and Agents (their branch);
-/// statements for Administrators (any member) and Agents (their branch's
-/// members); the audit log and trial balance for Administrators.
+/// for Managers (every branch or one) and Agents (their branch);
+/// statements for Managers (any member) and Agents (their branch's
+/// members); the audit log and trial balance for Managers.
 class ReportApi {
   ReportApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 30),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
-  static const transactionsPath = '/api/report/v1/transactions';
-  static const collectionsPath = '/api/report/v1/collector-collections';
-  static const portfolioPath = '/api/report/v1/loan-portfolio';
-  static const statementPath = '/api/transaction/v1/statement';
-  static const auditLogPath = '/api/admin/v1/audit-log';
-  static const trialBalancePath = '/api/admin/ledger/v1/trial-balance';
+  static const transactionsPath = '/api/v1/reports/transactions';
+  static const collectionsPath = '/api/v1/reports/collector-collections';
+  static const portfolioPath = '/api/v1/reports/loan-portfolio';
+  static const accountsPath = '/api/v1/accounts';
+
+  /// `/api/v1/accounts/{accountNumber}/statement`.
+  static String statementPath(String accountNumber) =>
+      '$accountsPath/${Uri.encodeComponent(accountNumber.trim())}/statement';
+  static const auditLogPath = '/api/v1/audit-log-entries';
+  static const trialBalancePath = '/api/v1/ledger/trial-balance';
   static const auditPageSize = 50;
 
   final String _baseUrl;
@@ -62,7 +65,7 @@ class ReportApi {
   static Map<String, String> _range(DateTime from, DateTime to, String? branchId) => {
         'from': isoDate(from),
         'to': isoDate(to),
-        if (branchId != null) 'branchId': branchId,
+        'branchId': ?branchId,
       };
 
   Future<TransactionReportData> transactions(DateTime from, DateTime to, {String? branchId}) async =>
@@ -81,22 +84,22 @@ class ReportApi {
 
   Future<PortfolioReportData> portfolio({String? branchId}) async =>
       PortfolioReportData.fromJson(
-        await _json(portfolioPath, {if (branchId != null) 'branchId': branchId}),
+        await _json(portfolioPath, {'branchId': ?branchId}),
       ) ??
       (throw unexpectedOk());
 
   Future<Uint8List> portfolioPdf({String? branchId}) =>
-      _pdf('$portfolioPath/pdf', {if (branchId != null) 'branchId': branchId});
+      _pdf('$portfolioPath/pdf', {'branchId': ?branchId});
 
-  /// `GET /api/transaction/v1/statement/{accountNumber}?from=&to=`: the
+  /// `GET /api/v1/accounts/{accountNumber}/statement?from=&to=`: the
   /// account's statement as a PDF. The backend records it in the audit log.
   Future<Uint8List> statementPdf(String accountNumber, DateTime from, DateTime to) =>
       _pdf(
-        '$statementPath/${Uri.encodeComponent(accountNumber.trim())}',
+        statementPath(accountNumber),
         {'from': isoDate(from), 'to': isoDate(to)},
       );
 
-  /// `GET /api/admin/v1/audit-log`, newest first.
+  /// `GET /api/v1/audit-log-entries`, newest first.
   Future<PagedResult<AuditEntry>> auditLog(AuditFilter filter, {int page = 0}) async =>
       PagedResult.fromJson(
         await _json(auditLogPath, {
@@ -108,7 +111,7 @@ class ReportApi {
       ) ??
       (throw unexpectedOk());
 
-  /// `GET /api/admin/ledger/v1/trial-balance`.
+  /// `GET /api/v1/ledger/trial-balance`.
   Future<TrialBalance> trialBalance() async =>
       TrialBalance.fromJson(await _json(trialBalancePath)) ?? (throw unexpectedOk());
 }

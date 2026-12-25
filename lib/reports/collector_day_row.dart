@@ -30,8 +30,8 @@ class CollectorDayRow {
     if (date == null || amount == null) return null;
     return CollectorDayRow(
       date: date,
-      collectorName: jsonText(json['collectorName']) ?? jsonText(json['collectorStaffId']) ?? '—',
-      branchName: jsonText(json['branchName']),
+      collectorName: jsonName(json['collectorName']) ?? jsonText(json['collectorStaffId']) ?? '—',
+      branchName: jsonName(json['branchName']),
       payments: jsonIntOrZero(json['payments']),
       amount: amount,
       failedPayments: jsonIntOrZero(json['failedPayments']),

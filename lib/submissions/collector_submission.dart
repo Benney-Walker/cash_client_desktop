@@ -61,8 +61,8 @@ class CollectorSubmission {
     return CollectorSubmission(
       submissionId: id,
       collectorStaffId: jsonTextAsSent(json['collectorStaffId']) ?? '',
-      collectorName: jsonTextAsSent(json['collectorName']) ?? 'Collector',
-      branchName: jsonTextAsSent(json['branchName']),
+      collectorName: jsonName(json['collectorName']) ?? 'Collector',
+      branchName: jsonName(json['branchName']),
       status: status,
       submittedAt: jsonTime(json['submittedAt']),
       paymentCount: count is int ? count : 0,

@@ -15,13 +15,13 @@ Future<void> settle() async {
 
 void main() {
   group('signIn', () {
-    test('an administrator is signed in', () async {
+    test('a manager is signed in', () async {
       final sessions = SessionManager(api: fakeAuthApi(200, loginBody()));
 
       await sessions.signIn(staffId: 'STF001', password: 'x');
 
       expect(sessions.session?.staffId, 'STF001');
-      expect(sessions.session?.role, StaffRole.administrator);
+      expect(sessions.session?.role, StaffRole.manager);
       expect(sessions.sessionEndedByServer, isFalse);
     });
 
@@ -35,14 +35,14 @@ void main() {
       expect(sessions.session?.role, StaffRole.agent);
     });
 
-    test('someone with both roles is treated as an administrator', () async {
+    test('someone with both roles is treated as a manager', () async {
       final sessions = SessionManager(
-        api: fakeAuthApi(200, loginBody(roles: ['AGENT', 'ADMINISTRATOR'])),
+        api: fakeAuthApi(200, loginBody(roles: ['AGENT', 'MANAGER'])),
       );
 
       await sessions.signIn(staffId: 'STF003', password: 'x');
 
-      expect(sessions.session?.role, StaffRole.administrator);
+      expect(sessions.session?.role, StaffRole.manager);
     });
 
     test('a collector who also has an office role is allowed', () async {
@@ -322,7 +322,7 @@ void main() {
     test('explains who the app is for', () {
       expect(
         signInErrorMessage(const NotOfficeStaffException()),
-        contains('administrators and agents'),
+        contains('managers and agents'),
       );
     });
 
@@ -338,7 +338,7 @@ void main() {
       expect(
         signInErrorMessage(const ApiException(ApiFailure.forbidden,
             message: 'Collectors sign in through the collector app')),
-        contains('administrators and agents'),
+        contains('managers and agents'),
       );
     });
 
@@ -349,6 +349,7 @@ void main() {
         message: 'This account is locked after 5 wrong passwords. Ask an '
             'administrator to unlock it',
         statusCode: 403,
+        code: 'ACCOUNT_LOCKED',
       );
 
       expect(isAccountLocked(locked), isTrue);
@@ -359,7 +360,14 @@ void main() {
       );
       expect(
         isAccountLocked(const ApiException(ApiFailure.forbidden,
-            message: 'Collectors sign in through the collector app')),
+            message: 'Collectors sign in through the collector app',
+            code: 'COLLECTOR_MUST_USE_APP')),
+        isFalse,
+      );
+      // Only the code counts, not the wording.
+      expect(
+        isAccountLocked(const ApiException(ApiFailure.forbidden,
+            message: 'This account is locked')),
         isFalse,
       );
       expect(isAccountLocked(const ApiException(ApiFailure.unauthorized)),

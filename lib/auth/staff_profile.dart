@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-/// The signed-in staff member's own profile, from `GET /api/staff/v1/me`
+import '../api/json_values.dart';
+
+/// The signed-in staff member's own profile, from `GET /api/v1/staff/me`
 /// (`StaffResponse`): what the login response doesn't give, chiefly the
 /// branch, plus the roles as they stand in the database now.
 @immutable
@@ -15,7 +17,7 @@ class StaffProfile {
 
   final String staffId;
 
-  /// The backend's role names (`ADMINISTRATOR`, `AGENT`, `COLLECTOR`).
+  /// The backend's role names (`MANAGER`, `AGENT`, `COLLECTOR`).
   final Set<String> roles;
   final String? fullName;
   final String? branchId;
@@ -36,7 +38,7 @@ class StaffProfile {
       roles: {for (final r in roles) if (r is String) r},
       fullName: name.isEmpty ? null : name,
       branchId: _text(json['branchId']),
-      branchName: _text(json['branchName']),
+      branchName: jsonName(json['branchName']),
     );
   }
 }

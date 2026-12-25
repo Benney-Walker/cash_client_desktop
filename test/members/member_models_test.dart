@@ -130,8 +130,10 @@ void main() {
   });
 
   group('checkDroppedImage', () {
-    XFile file(Uint8List bytes, String name) =>
-        XFile.fromData(bytes, name: name, length: bytes.length);
+    // A dropped file has a path; on Linux and Windows the name comes from
+    // it, so a name alone would read as ''.
+    XFile file(Uint8List bytes, String name) => XFile.fromData(bytes,
+        name: name, path: '/dropped/$name', length: bytes.length);
 
     test('uses a single dropped JPEG or PNG', () async {
       final (image, problem) =

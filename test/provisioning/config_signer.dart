@@ -35,6 +35,7 @@ class ConfigSigner {
         'creditUnionId': '5e8a2b1c-7f3d-4a6e-9b0c-1d2e3f4a5b6c',
         'creditUnionName': 'Tarkwa Credit Union',
         'backendBaseUrl': 'https://api.tarkwacu.com',
+        'passwordResetUrl': 'https://reset.tarkwacu.com/password-reset',
         'configVersion': 1,
         'iat': 1764838440,
         ...overrides,

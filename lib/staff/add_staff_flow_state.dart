@@ -57,6 +57,9 @@ class AddStaffFlowState extends State<AddStaffFlow> {
   AddStaffStep? _submitErrorStep;
   NewStaff? _added;
 
+  /// The new staff member's ID, from the backend's answer.
+  String? _addedStaffId;
+
   @override
   void initState() {
     super.initState();
@@ -179,9 +182,12 @@ class AddStaffFlowState extends State<AddStaffFlow> {
       _submitErrorStep = null;
     });
     try {
-      await widget.api.addStaff(staff);
+      final created = await widget.api.addStaff(staff);
       if (!mounted) return;
-      setState(() => _added = staff);
+      setState(() {
+        _added = staff;
+        _addedStaffId = created.staffId;
+      });
     } catch (error) {
       if (!mounted) return;
       final (message, step) = addStaffErrorMessage(error);
@@ -211,6 +217,7 @@ class AddStaffFlowState extends State<AddStaffFlow> {
       _roles = {};
       _branch = null;
       _added = null;
+      _addedStaffId = null;
       _submitError = null;
       _submitErrorStep = null;
     });
@@ -258,6 +265,7 @@ class AddStaffFlowState extends State<AddStaffFlow> {
               constraints: const BoxConstraints(maxWidth: _formMaxWidth),
               child: AddedStaffView(
                 staff: added,
+                staffId: _addedStaffId ?? '',
                 onAddAnother: _addAnother,
                 onDone: widget.onClose,
               ),
@@ -614,7 +622,7 @@ class AddStaffFlowState extends State<AddStaffFlow> {
             const SizedBox(height: 16),
             const InfoNote(
               key: Key('addStaff.rules'),
-              text: "A collector can't have any other role. Administrator "
+              text: "A collector can't have any other role. Manager "
                   'and Agent can be combined. Each branch can have only one '
                   'active agent.',
             ),

@@ -197,7 +197,8 @@ void main() {
     expect(body['idempotencyKey'], isA<String>());
 
     final upload = backend.uploads.single;
-    expect(upload.fields['memberId'], FakeMemberBackend.newMemberId);
+    expect(upload.memberId, FakeMemberBackend.newMemberId);
+    expect(upload.fields.containsKey('memberId'), isFalse);
     expect(upload.fields['documentType'], 'ECOWAS_CARD');
     expect(upload.fields['idNumber'], 'GHA-123456789-0');
 
@@ -226,7 +227,7 @@ void main() {
       ..uploadAnswers.add((
         409,
         errorBody(409, 'This ID number is already registered to another '
-            'member'),
+            'member', code: 'ID_NUMBER_TAKEN'),
       ));
     await pumpFlow(tester, memberBackend: members);
     await toReviewWithId(tester);
@@ -266,7 +267,8 @@ void main() {
         (
           409,
           errorBody(
-              409, 'A KYC document has already been submitted for this member'),
+              409, 'A KYC document has already been submitted for this member',
+              code: 'KYC_ALREADY_SUBMITTED'),
         ),
       ]);
     await pumpFlow(tester, memberBackend: members);
@@ -284,7 +286,8 @@ void main() {
     final members = FakeMemberBackend()
       ..addAnswers.add((
         409,
-        errorBody(409, 'A member with this phone number already exists.'),
+        errorBody(409, 'A member with this phone number already exists.',
+            code: 'MEMBER_PHONE_TAKEN'),
       ));
     await pumpFlow(tester, memberBackend: members);
     await toReviewWithId(tester);
@@ -322,7 +325,8 @@ void main() {
     final members = FakeMemberBackend()
       ..addAnswers.add((
         409,
-        errorBody(409, 'A member with this phone number already exists.'),
+        errorBody(409, 'A member with this phone number already exists.',
+            code: 'MEMBER_PHONE_TAKEN'),
       ));
     await pumpFlow(tester, memberBackend: members);
     await toIdStep(tester);

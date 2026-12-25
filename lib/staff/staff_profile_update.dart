@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../common/dates.dart';
 
-/// The editable profile, sent to `PUT /api/staff/v1/update-staff/{id}`
+/// The editable profile, sent to `PUT /api/v1/staff/{id}`
 /// (`StaffUpdateRequest`). The branch and roles aren't part of it.
 @immutable
 class StaffProfileUpdate {

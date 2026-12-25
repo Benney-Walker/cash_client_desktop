@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/json_values.dart';
 import '../common/money.dart';
-import '../dashboard/dashboard_models.dart' show transactionTypeLabel, TypeTotal;
+import '../dashboard/dashboard_models.dart' show transactionTypeLabel;
 
 /// One row of the transactions report: a day, a branch, a type
 /// (`TransactionReport.Row`).
@@ -34,7 +34,7 @@ class TransactionRow {
     if (date == null || type == null || amount == null) return null;
     return TransactionRow(
       date: date,
-      branchName: jsonText(json['branchName']),
+      branchName: jsonName(json['branchName']),
       type: type,
       count: jsonIntOrZero(json['count']),
       amount: amount,

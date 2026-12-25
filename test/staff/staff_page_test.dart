@@ -55,8 +55,8 @@ void main() {
         (tester) async {
       await pumpStaff(tester);
 
-      // Chosen design 16 C: Administrators, Agents, Collectors.
-      expect(find.text('ADMINISTRATORS'), findsOneWidget);
+      // Chosen design 16 C: Managers, Agents, Collectors.
+      expect(find.text('MANAGERS'), findsOneWidget);
       expect(find.text('AGENTS'), findsOneWidget);
       expect(find.text('COLLECTORS'), findsOneWidget);
       final cards = tester
@@ -66,7 +66,7 @@ void main() {
           .map((w) => (w.key! as ValueKey<String>).value)
           .toList();
       expect(cards, [
-        'staff.item.STF0012', // Kofi Mensah, administrator
+        'staff.item.STF0012', // Kofi Mensah, manager
         'staff.item.STF0020', // Efua Asante, agent
         'staff.item.STF0050', // Kwame Owusu, agent
         'staff.item.STF0044', // Akosua Darko, collector
@@ -137,7 +137,7 @@ void main() {
     });
   });
 
-  group('administrator actions', () {
+  group('manager actions', () {
     testWidgets('an agent shows Edit, Change roles and Deactivate',
         (tester) async {
       await pumpStaff(tester);
@@ -169,7 +169,7 @@ void main() {
       await tapKey(tester, 'staff.unlock');
 
       expect(backend.actionPaths,
-          ['POST /api/admin/v1/staff/STF0044/unlock']);
+          ['DELETE /api/v1/staff/STF0044/lock']);
       expect(key('staff.done'), findsOneWidget);
       expect(key('staff.unlock'), findsNothing);
       expect(key('staff.field.Locked'), findsNothing);
@@ -194,7 +194,7 @@ void main() {
 
       await tapKey(tester, 'staff.deactivate');
       await tapKey(tester, 'staff.confirm');
-      expect(backend.actionPaths, ['POST /api/staff/v1/deactivate/STF0020']);
+      expect(backend.actionPaths, ['PATCH /api/v1/staff/STF0020/status']);
       expect(key('staff.reactivate'), findsOneWidget);
       expect(key('staff.deactivate'), findsNothing);
     });
@@ -204,7 +204,7 @@ void main() {
       await select(tester, 'STF0050');
 
       await tapKey(tester, 'staff.reactivate');
-      expect(backend.actionPaths, ['POST /api/staff/v1/reactivate/STF0050']);
+      expect(backend.actionPaths, ['PATCH /api/v1/staff/STF0050/status']);
       expect(key('staff.deactivate'), findsOneWidget);
     });
 
@@ -224,7 +224,7 @@ void main() {
       await tester.enterText(key('staff.phone'), '0551112222');
       await tapKey(tester, 'staff.save');
 
-      expect(backend.actionPaths, ['PUT /api/staff/v1/update-staff/STF0020']);
+      expect(backend.actionPaths, ['PUT /api/v1/staff/STF0020']);
       final sent = backend.requests.last.body;
       expect(sent, contains('"lastName":"Asante-Boakye"'));
       expect(sent, contains('"phoneNumber":"0551112222"'));
@@ -256,13 +256,13 @@ void main() {
       await select(tester, 'STF0020');
       await tapKey(tester, 'staff.roles');
 
-      await tapKey(tester, 'staffRoles.role.administrator');
+      await tapKey(tester, 'staffRoles.role.manager');
       await tapKey(tester, 'staff.save');
 
-      expect(backend.actionPaths, ['PUT /api/staff/v1/update-roles/STF0020']);
+      expect(backend.actionPaths, ['PUT /api/v1/staff/STF0020/roles']);
       expect(backend.requests.last.body,
-          '{"roles":["ADMINISTRATOR","AGENT"]}');
-      expect(find.text('Administrator and Agent'), findsWidgets);
+          '{"roles":["MANAGER","AGENT"]}');
+      expect(find.text('Manager and Agent'), findsWidgets);
     });
 
     testWidgets('no roles is refused before sending', (tester) async {
@@ -306,27 +306,10 @@ void main() {
       await tapKey(tester, 'staff.confirm');
 
       expect(backend.actionPaths, [
-        'POST /api/staff/v1/collectors/STF0031/release-device',
-        'GET /api/staff/v1/staff-details/STF0031',
+        'DELETE /api/v1/collectors/STF0031/device',
       ]);
       expect(key('staff.done'), findsOneWidget);
       expect(key('staff.release'), findsNothing);
-      expect(find.textContaining('None yet'), findsOneWidget);
-    });
-
-    testWidgets('still shows the release when the read-back fails',
-        (tester) async {
-      await pumpStaff(
-        tester,
-        staffBackend: FakeStaffBackend()..detailsWork = false,
-      );
-      await select(tester, 'STF0031');
-
-      await tapKey(tester, 'staff.release');
-      await tapKey(tester, 'staff.confirm');
-
-      expect(key('staff.done'), findsOneWidget);
-      expect(key('staff.error'), findsNothing);
       expect(find.textContaining('None yet'), findsOneWidget);
     });
 
@@ -368,10 +351,10 @@ void main() {
       expect(member.isActive, isTrue);
     });
 
-    test('a 403 with no message reads as administrators only', () {
+    test('a 403 with no message reads as managers only', () {
       expect(
         staffActionErrorMessage(const ApiException(ApiFailure.forbidden)),
-        'Only administrators can do this.',
+        'Only managers can do this.',
       );
     });
   });

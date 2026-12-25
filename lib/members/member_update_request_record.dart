@@ -57,7 +57,7 @@ class MemberUpdateRequestRecord {
       requestId: id,
       memberId: memberId,
       memberName: jsonTextAsSent(json['memberName']) ?? 'Member',
-      branchName: jsonTextAsSent(json['branchName']),
+      branchName: jsonName(json['branchName']),
       status: status,
       current: MemberUpdateValues.fromJson(json['current']),
       proposed: MemberUpdateValues.fromJson(json['proposed']),

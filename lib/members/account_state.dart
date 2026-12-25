@@ -1,4 +1,4 @@
-import '../api/enum_by_backend_name.dart';
+import '../api/json_values.dart';
 
 /// An account's status (`AccountStatus`).
 enum AccountState {

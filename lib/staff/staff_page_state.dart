@@ -29,13 +29,13 @@ class StaffPageState extends State<StaffPage> {
   static const double _panelWidth = 400;
   static const double _gap = 24;
   static const _groupTitles = {
-    StaffRoleOption.administrator: 'Administrators',
+    StaffRoleOption.manager: 'Managers',
     StaffRoleOption.agent: 'Agents',
     StaffRoleOption.collector: 'Collectors',
   };
 
-  bool get _isAdministrator =>
-      widget.session.role == StaffRole.administrator;
+  bool get _isManager =>
+      widget.session.role == StaffRole.manager;
 
   @override
   void initState() {
@@ -124,7 +124,7 @@ class StaffPageState extends State<StaffPage> {
               Expanded(
                 child: PageTitle('Staff', scopeBranch: widget.scopeBranch),
               ),
-              if (_isAdministrator)
+              if (_isManager)
                 MainButton(
                   key: const Key('staff.add'),
                   onPressed: () => setState(() => _adding = true),
@@ -284,7 +284,7 @@ class StaffPageState extends State<StaffPage> {
   }
 
   /// The shown staff as cards, one group per role in the order
-  /// Administrators, Agents, Collectors. Someone with two roles shows once,
+  /// Managers, Agents, Collectors. Someone with two roles shows once,
   /// under the first of them.
   Widget _cards(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;

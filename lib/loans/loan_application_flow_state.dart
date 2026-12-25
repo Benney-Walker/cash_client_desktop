@@ -569,7 +569,7 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
         ),
         const SizedBox(height: 12),
         const InfoNote(
-          text: 'An administrator approves or rejects the application. '
+          text: 'A manager approves or rejects the application. '
               'Approval pays the loan into the member\'s savings or current '
               'account, less the processing fee, and repayments are taken '
               'from it each month.',
@@ -592,7 +592,7 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
           Text(
             "${sent.memberName}'s application for "
             '${amountAndTerm(sent.requestedAmount, sent.termMonths)} '
-            '(${sent.productName}) is waiting for an administrator.',
+            '(${sent.productName}) is waiting for a manager.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),

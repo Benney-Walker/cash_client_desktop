@@ -36,8 +36,11 @@ void main() {
           loginStaffIds.add(body['staffId'] as String);
           if (body['password'] == 'locked') {
             return http.Response(
-              errorBody(403, 'This account is locked after 5 wrong passwords. '
-                  'Ask an administrator to unlock it'),
+              errorBody(
+                  403,
+                  'This account is locked after 5 wrong passwords. Ask an '
+                  'administrator to unlock it',
+                  code: 'ACCOUNT_LOCKED'),
               403,
             );
           }
@@ -55,7 +58,7 @@ void main() {
 
     now = DateTime(2026, 11, 13, 9);
     loginStaffIds = [];
-    loginRoles = ['ADMINISTRATOR'];
+    loginRoles = ['MANAGER'];
     lock = InactivityLock(now: () => now);
     sessions = SessionManager(api: backend());
     final profile = withProfile
@@ -118,8 +121,10 @@ void main() {
     await goIdle(tester);
 
     expect(lockScreen, findsOneWidget);
-    expect(find.text('Kofi Mensah'), findsOneWidget);
-    expect(find.text('Administrator · Staff ID STF0012'), findsOneWidget);
+    // The app stays mounted under the lock screen, so look inside it.
+    expect(find.descendant(of: lockScreen, matching: find.text('Kofi Mensah')),
+        findsOneWidget);
+    expect(find.text('Manager · Staff ID STF0012'), findsOneWidget);
     expect(find.text(
         'Locked after 20 minutes without activity. Enter your password to '
         'carry on.',
@@ -223,6 +228,7 @@ void main() {
     expect(lockScreen, findsNothing);
     expect(sessions.session, isNull);
     expect(find.byKey(const Key('login.notice')), findsOneWidget);
+    // The backend's own words (section 19), which still say administrator.
     expect(find.textContaining('Ask an administrator to unlock it.'),
         findsOneWidget);
   });
@@ -270,7 +276,7 @@ void main() {
 
     await goIdle(tester);
 
-    expect(find.text('Administrator · Staff ID STF0012 · Tarkwa branch'), findsOneWidget);
+    expect(find.text('Manager · Staff ID STF0012 · Tarkwa branch'), findsOneWidget);
   });
 
   testWidgets('unlocking with changed roles signs out and explains',

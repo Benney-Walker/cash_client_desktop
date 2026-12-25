@@ -8,7 +8,7 @@ import 'staff_models.dart';
 /// The right side of the Staff page: one staff member's details and the
 /// actions the signed-in role may take (owner decisions 24 November 2026).
 ///
-/// Administrators: Unlock (when locked), Edit, Change roles, Release phone
+/// Managers: Unlock (when locked), Edit, Change roles, Release phone
 /// (collectors with a registered phone), Deactivate (active, and not
 /// themselves) or Reactivate. Agents: Release phone only. Deactivate and
 /// Release phone ask first; the rest take effect when saved or tapped.

@@ -25,7 +25,7 @@ void main() {
 
       final request = requests.single;
       expect(request.method, 'POST');
-      expect(request.url.toString(), '$testBaseUrl/api/auth/v1/staff-login');
+      expect(request.url.toString(), '$testBaseUrl/api/v1/auth/staff/login');
       expect(request.headers['Content-Type'], startsWith('application/json'));
       expect(jsonDecode(request.body), {
         'staffId': 'STF001',
@@ -40,19 +40,19 @@ void main() {
 
       expect(session.staffId, 'STF001');
       expect(session.staffName, 'KOFI MENSAH');
-      expect(session.roles, ['ADMINISTRATOR']);
+      expect(session.roles, ['MANAGER']);
       expect(session.accessToken, 'access-token');
       expect(session.refreshToken, 'refresh-token');
-      expect(session.role, StaffRole.administrator);
+      expect(session.role, StaffRole.manager);
     });
 
     test('works with a trailing slash or a path prefix on the base URL',
         () async {
       for (final (base, expected) in [
         ('https://api.example.test/',
-            'https://api.example.test/api/auth/v1/staff-login'),
+            'https://api.example.test/api/v1/auth/staff/login'),
         ('https://example.test/bank',
-            'https://example.test/bank/api/auth/v1/staff-login'),
+            'https://example.test/bank/api/v1/auth/staff/login'),
       ]) {
         Uri? called;
         final api = AuthApi(
@@ -73,11 +73,26 @@ void main() {
           failsWith(ApiFailure.unauthorized));
     });
 
-    test('400 carries the field errors from the backend', () async {
+    test("the backend's code is kept", () async {
+      final api = fakeAuthApi(
+        409,
+        errorBody(409, 'Phone number already exist',
+            code: 'STAFF_PHONE_TAKEN'),
+      );
+      try {
+        await api.login(staffId: 'a', password: 'b');
+        fail('expected an ApiException');
+      } on ApiException catch (e) {
+        expect(e.code, 'STAFF_PHONE_TAKEN');
+        expect(e.hasCode('STAFF_PHONE_TAKEN'), isTrue);
+        expect(e.message, 'Phone number already exist');
+      }
+    });
+
+    test('400 carries the field messages from the backend', () async {
       final api = fakeAuthApi(
         400,
-        errorBody(400, 'Validation failed',
-            errors: {'staffId': 'Staff Id cannot be null'}),
+        validationBody({'staffId': 'Staff Id cannot be null'}),
       );
       try {
         await api.login(staffId: '', password: 'b');
@@ -154,7 +169,7 @@ void main() {
       expect(tokens.accessToken, jwt);
       expect(tokens.refreshToken, 'next-refresh');
       expect(requests.single.url.toString(),
-          '$testBaseUrl/api/auth/v1/refresh-staff-token');
+          '$testBaseUrl/api/v1/auth/staff/refresh');
       expect(jsonDecode(requests.single.body),
           {'refreshToken': 'refresh-token'});
     });
@@ -208,7 +223,7 @@ void main() {
       await api.logout('refresh-token');
 
       expect(requests.single.url.toString(),
-          '$testBaseUrl/api/auth/v1/logout');
+          '$testBaseUrl/api/v1/auth/logout');
       expect(jsonDecode(requests.single.body),
           {'refreshToken': 'refresh-token'});
     });

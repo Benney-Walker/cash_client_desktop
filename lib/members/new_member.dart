@@ -5,7 +5,7 @@ import '../common/dates.dart';
 import 'member_account_type.dart';
 
 /// What the Register member steps collect, sent to
-/// `POST /api/member/v1/add-member` (`MemberDetails`).
+/// `POST /api/v1/members` (`MemberDetails`).
 @immutable
 class NewMember {
   const NewMember({

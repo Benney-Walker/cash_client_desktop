@@ -15,20 +15,19 @@ export 'dashboard_models.dart';
 /// applies.
 class DashboardApi {
   DashboardApi({
-    required String baseUrl,
-    required http.Client client,
+    required this._baseUrl,
+    required this._client,
     this.timeout = const Duration(seconds: 20),
-  })  : _baseUrl = baseUrl,
-        _client = client;
+  });
 
-  static const transactionsReportPath = '/api/report/v1/transactions';
-  static const collectionsReportPath = '/api/report/v1/collector-collections';
-  static const loanPortfolioPath = '/api/report/v1/loan-portfolio';
-  static const submissionsPath = '/api/transaction/v1/collector-submissions';
-  static const kycReviewsPath = '/api/admin/v1/kyc-reviews';
-  static const memberUpdatesPath = '/api/admin/v1/member-update-requests';
-  static const loanApplicationsPath = '/api/loan/v1/applications';
-  static const membersPath = '/api/member/v1/members';
+  static const transactionsReportPath = '/api/v1/reports/transactions';
+  static const collectionsReportPath = '/api/v1/reports/collector-collections';
+  static const loanPortfolioPath = '/api/v1/reports/loan-portfolio';
+  static const submissionsPath = '/api/v1/collector-submissions';
+  static const kycReviewsPath = '/api/v1/kyc-reviews';
+  static const memberUpdatesPath = '/api/v1/member-update-requests';
+  static const loanApplicationsPath = '/api/v1/loan-applications';
+  static const membersPath = '/api/v1/members';
 
   final String _baseUrl;
   final http.Client _client;
@@ -49,10 +48,10 @@ class DashboardApi {
       {
         'from': isoDate(from),
         'to': isoDate(to),
-        if (branchId != null) 'branchId': branchId,
+        'branchId': ?branchId,
       };
 
-  /// `GET /api/report/v1/transactions`.
+  /// `GET /api/v1/reports/transactions`.
   Future<TransactionSummary> transactions(
     DateTime from,
     DateTime to, {
@@ -63,7 +62,7 @@ class DashboardApi {
       ) ??
       (throw unexpectedOk());
 
-  /// `GET /api/report/v1/collector-collections`.
+  /// `GET /api/v1/reports/collector-collections`.
   Future<CollectionsSummary> collections(
     DateTime from,
     DateTime to, {
@@ -74,10 +73,10 @@ class DashboardApi {
       ) ??
       (throw unexpectedOk());
 
-  /// `GET /api/report/v1/loan-portfolio`.
+  /// `GET /api/v1/reports/loan-portfolio`.
   Future<LoanPortfolioSummary> loanPortfolio({String? branchId}) async =>
       LoanPortfolioSummary.fromJson(
-        await _get(loanPortfolioPath, {if (branchId != null) 'branchId': branchId}),
+        await _get(loanPortfolioPath, {'branchId': ?branchId}),
       ) ??
       (throw unexpectedOk());
 
@@ -94,22 +93,23 @@ class DashboardApi {
   Future<int> submissionsWaiting() =>
       _count(submissionsPath, {'status': 'SUBMITTED'});
 
-  /// ID documents needing manual review (Administrators).
+  /// ID documents waiting for review (Managers: every branch; Agents: their
+  /// own branch's members).
   Future<int> idDocumentsToReview() =>
       _count(kycReviewsPath, {'status': 'MANUAL_REVIEW'});
 
-  /// Member update requests waiting (Administrators).
+  /// Member update requests waiting (Managers).
   Future<int> memberUpdatesWaiting() =>
       _count(memberUpdatesPath, {'status': 'PENDING'});
 
-  /// Loan applications waiting for an Administrator.
+  /// Loan applications waiting for a Manager.
   Future<int> loanApplicationsWaiting() =>
       _count(loanApplicationsPath, {'status': 'PENDING'});
 
   /// Members registered but not yet active (their ID isn't verified).
-  /// Agents: their branch; Administrators: [branchId] or every branch.
+  /// Agents: their branch; Managers: [branchId] or every branch.
   Future<int> pendingMembers({String? branchId}) => _count(membersPath, {
         'status': 'PENDING',
-        if (branchId != null) 'branchId': branchId,
+        'branchId': ?branchId,
       });
 }

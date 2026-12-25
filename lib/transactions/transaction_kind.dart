@@ -1,25 +1,25 @@
 /// The four counter transactions (owner decision 24 November 2026), all
-/// open to Administrators and Agents for a member of any branch.
+/// open to Managers and Agents for a member of any branch.
 enum TransactionKind {
   withdrawal(
     tab: 'Withdraw',
     label: 'Withdrawal',
-    path: '/api/transaction/v1/withdrawal',
+    path: '/api/v1/withdrawals',
   ),
   deposit(
     tab: 'Deposit',
     label: 'Deposit',
-    path: '/api/transaction/v1/deposit',
+    path: '/api/v1/deposits',
   ),
   sharePurchase(
     tab: 'Buy shares',
     label: 'Share purchase',
-    path: '/api/transaction/v1/share-purchase',
+    path: '/api/v1/share-purchases',
   ),
   transfer(
     tab: 'Transfer',
     label: 'Transfer',
-    path: '/api/transaction/v1/transfer',
+    path: '/api/v1/transfers',
   );
 
   const TransactionKind({

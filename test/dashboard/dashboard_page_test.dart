@@ -32,7 +32,7 @@ void main() {
           api: backend.api,
           branchApi: backend.branchApi,
           staffName: 'KOFI MENSAH',
-          isAdministrator: admin,
+          isManager: admin,
           scopeBranch: scopeBranch,
           onOpen: opened.add,
           now: () => now,
@@ -47,7 +47,7 @@ void main() {
   String textOf(WidgetTester tester, String name) =>
       tester.widget<Text>(key(name)).data!;
 
-  group('Administrators', () {
+  group('Managers', () {
     testWidgets("headline shows today's deposits, withdrawals and waiting",
         (tester) async {
       await pumpDashboard(tester);
@@ -169,7 +169,7 @@ void main() {
 
     testWidgets('a quiet day says so', (tester) async {
       final quiet = FakeDashboardBackend()..totals = [];
-      quiet.counts.updateAll((_, __) => 0);
+      quiet.counts.updateAll((_, _) => 0);
       await pumpDashboard(tester, dashboard: quiet);
 
       expect(key('noTransactions'), findsOneWidget);
@@ -187,13 +187,14 @@ void main() {
       expect(textOf(tester, 'scope'), 'Today · Tarkwa branch');
       expect(key('card.submissions'), findsOneWidget);
       expect(key('card.pendingMembers'), findsOneWidget);
-      expect(key('card.idDocuments'), findsNothing);
+      // Agents review their own branch's ID documents (banking PR #35).
+      expect(key('card.idDocuments'), findsOneWidget);
       expect(key('card.memberUpdates'), findsNothing);
       expect(key('card.loanApplications'), findsNothing);
       expect(key('branch'), findsNothing);
-      expect(textOf(tester, 'waiting'), '3 things waiting for you');
-      // Nothing Administrator-only is asked for.
-      expect(backend.callsTo(DashboardApi.kycReviewsPath), 0);
+      expect(textOf(tester, 'waiting'), '5 things waiting for you');
+      // Nothing Manager-only is asked for.
+      expect(backend.callsTo(DashboardApi.kycReviewsPath), 1);
       expect(backend.callsTo(DashboardApi.memberUpdatesPath), 0);
       expect(backend.callsTo(DashboardApi.loanApplicationsPath), 0);
     });

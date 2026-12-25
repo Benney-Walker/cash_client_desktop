@@ -19,14 +19,16 @@ class FloatingPanel extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Align(
       alignment: Alignment.topCenter,
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: scheme.surface,
+      // A Material, not a decorated box, so the list tiles inside can paint
+      // their selected colour and ink.
+      child: Material(
+        color: scheme.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-          border: Border.all(color: scheme.outlineVariant),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
-        child: child,
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

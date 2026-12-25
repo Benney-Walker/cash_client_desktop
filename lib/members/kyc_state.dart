@@ -1,10 +1,11 @@
-import '../api/enum_by_backend_name.dart';
+import '../api/json_values.dart';
 
 /// Where a member's ID document stands (`kyc.status`, section 18).
 enum KycState {
   notSubmitted('NOT_SUBMITTED', 'ID not added'),
-  pending('PENDING', 'ID under review'),
-  manualReview('MANUAL_REVIEW', 'ID under manual review'),
+  // Every upload waits for a person since 24 December 2026 (banking
+  // backend PR #34), so there is no separate automatic-check state.
+  underReview('MANUAL_REVIEW', 'ID under review'),
   verified('VERIFIED', 'ID verified'),
   rejected('REJECTED', 'ID rejected');
 

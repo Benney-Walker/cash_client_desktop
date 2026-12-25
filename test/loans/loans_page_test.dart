@@ -28,7 +28,7 @@ void main() {
         body: LoansPage(
           api: backend.api,
           memberApi: members.api,
-          isAdministrator: admin,
+          isManager: admin,
           scopeBranch: scopeBranch,
         ),
       ),
@@ -91,19 +91,20 @@ void main() {
       await tapKey(tester, 'approveLoan.confirm');
 
       expect(backend.posts,
-          ['POST /api/admin/v1/loan-applications/app-1/approve']);
-      expect(backend.lastBody('/approve'), {'approvedAmount': 1500.0});
+          ['PATCH /api/v1/loan-applications/app-1/status']);
+      expect(backend.lastBody('/status'),
+          {'status': 'APPROVED', 'approvedAmount': 1500.0});
       expect(find.textContaining('GH₵ 1,500.00 approved'), findsOneWidget);
       expect(key('loanApp.item.app-1'), findsNothing);
     });
 
-    testWidgets('approving the full amount sends no body', (tester) async {
+    testWidgets('approving the full amount sends no amount', (tester) async {
       await pumpPage(tester);
       await tapKey(tester, 'loanApp.item.app-1');
       await tapKey(tester, 'loanApp.approve');
       await tapKey(tester, 'approveLoan.confirm');
 
-      expect(backend.lastBody('/approve'), isNull);
+      expect(backend.lastBody('/status'), {'status': 'APPROVED'});
     });
 
     testWidgets('cancelling the confirmation sends nothing', (tester) async {
@@ -122,8 +123,10 @@ void main() {
       await tapKey(tester, 'reject.preset.0');
       await tapKey(tester, 'reject.confirm');
 
-      expect(backend.lastBody('/reject'),
-          {'reason': "The member can't afford the repayments."});
+      expect(backend.lastBody('/status'), {
+        'status': 'REJECTED',
+        'reason': "The member can't afford the repayments.",
+      });
       expect(key('loanApp.item.app-1'), findsNothing);
     });
 
@@ -196,7 +199,7 @@ void main() {
   });
 
   group('Products', () {
-    testWidgets('shows a product and lets Administrators edit it',
+    testWidgets('shows a product and lets Managers edit it',
         (tester) async {
       await pumpPage(tester);
       await openTab(tester, 'products');
@@ -210,7 +213,7 @@ void main() {
       await tester.enterText(key('productForm.rate'), '26.5');
       await tapKey(tester, 'productForm.save');
 
-      expect(backend.posts, ['PUT /api/admin/v1/loan-products/1']);
+      expect(backend.posts, ['PUT /api/v1/loan-products/1']);
       expect(backend.lastBody('/loan-products/1')!['interestRatePercent'], 26.5);
       expect(key('products.done'), findsOneWidget);
       expect(find.text('26.5% a year (flat)'), findsOneWidget);
@@ -236,7 +239,7 @@ void main() {
       await tester.enterText(key('productForm.max'), '3000');
       await tapKey(tester, 'productForm.save');
 
-      expect(backend.posts, ['POST /api/admin/v1/loan-products']);
+      expect(backend.posts, ['POST /api/v1/loan-products']);
       expect(backend.lastBody('/loan-products')!['name'], 'Market women');
       expect(find.text('Market women added.'), findsOneWidget);
     });

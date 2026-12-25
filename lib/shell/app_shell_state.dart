@@ -14,7 +14,6 @@ import '../submissions/submissions_page.dart';
 import '../transactions/transactions_page.dart';
 import 'app_section.dart';
 import 'app_shell.dart';
-import 'section_page.dart';
 import 'sidebar.dart';
 
 /// The state of [AppShell].
@@ -38,17 +37,17 @@ class AppShellState extends State<AppShell> {
     });
   }
 
-  bool get _isAdministrator =>
-      widget.session.role == StaffRole.administrator;
+  bool get _isManager =>
+      widget.session.role == StaffRole.manager;
 
   List<AppSection> get _sections => AppSection.visibleTo(widget.session.role);
 
   String? get _branchName => widget.profile?.branchName;
 
   /// Agents' branch, for the "… branch only" chip on pages the backend
-  /// limits to it (option B2). Null for Administrators, who see every
+  /// limits to it (option B2). Null for Managers, who see every
   /// branch, and until the profile is read.
-  String? get _scopeBranch => _isAdministrator ? null : _branchName;
+  String? get _scopeBranch => _isManager ? null : _branchName;
 
   @override
   Widget build(BuildContext context) {
@@ -96,24 +95,24 @@ class AppShellState extends State<AppShell> {
             branchApi: widget.apis.branches,
             approvalApi: widget.apis.approvals,
             reportApi: widget.apis.reports,
-            isAdministrator: _isAdministrator,
+            isManager: _isManager,
           ),
         AppSection.reports => ReportsPage(
             api: widget.apis.reports,
             branchApi: widget.apis.branches,
-            isAdministrator: _isAdministrator,
+            isManager: _isManager,
             scopeBranch: _scopeBranch,
           ),
         AppSection.loans => LoansPage(
             api: widget.apis.loans,
             memberApi: widget.apis.members,
-            isAdministrator: _isAdministrator,
+            isManager: _isManager,
             scopeBranch: _scopeBranch,
           ),
         AppSection.approvals => ApprovalsPage(
             key: ValueKey('approvals-$_approvalsTab'),
             api: widget.apis.approvals,
-            isAdministrator: _isAdministrator,
+            isManager: _isManager,
             initialTab: _approvalsTab,
           ),
         AppSection.collectors => CollectorsPage(
@@ -126,7 +125,7 @@ class AppShellState extends State<AppShell> {
             api: widget.apis.dashboard,
             branchApi: widget.apis.branches,
             staffName: widget.session.staffName,
-            isAdministrator: _isAdministrator,
+            isManager: _isManager,
             scopeBranch: _scopeBranch,
             onOpen: _openFromDashboard,
           ),
@@ -154,10 +153,6 @@ class AppShellState extends State<AppShell> {
             theme: widget.theme,
             sidebar: widget.sidebar,
             appInfo: widget.appInfo,
-          ),
-        _ => SectionPlaceholder(
-            key: Key('page.${section.name}'),
-            section: section,
           ),
       };
 }

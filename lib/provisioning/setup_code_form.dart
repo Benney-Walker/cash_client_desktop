@@ -6,7 +6,7 @@ import '../common/main_button.dart';
 import 'setup_banner.dart';
 import 'setup_code_formatter.dart';
 
-/// Step 1: the setup code from the credit union's administrator.
+/// Step 1: the setup code from the credit union's manager.
 class SetupCodeForm extends StatelessWidget {
   const SetupCodeForm({
     super.key,
@@ -44,7 +44,7 @@ class SetupCodeForm extends StatelessWidget {
         Text('Enter your setup code', style: textTheme.headlineMedium),
         const SizedBox(height: 6),
         Text(
-          "Your credit union's administrator gives you this code. You only "
+          "Your credit union's manager gives you this code. You only "
           'need it once on this computer.',
           style: textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         ),

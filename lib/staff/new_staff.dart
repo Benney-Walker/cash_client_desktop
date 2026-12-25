@@ -4,7 +4,7 @@ import '../branches/branch.dart';
 import '../common/dates.dart';
 import 'staff_role_option.dart';
 
-/// What the Add staff steps collect, sent to `POST /api/staff/v1/add-staff`.
+/// What the Add staff steps collect, sent to `POST /api/v1/staff`.
 ///
 /// There's no password: the backend generates a default one and the staff
 /// member sets their own through password reset (owner decision 15 November

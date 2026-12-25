@@ -77,7 +77,7 @@ void main() {
   }
 
   group('Staff page', () {
-    testWidgets('administrators see Add staff above the list',
+    testWidgets('managers see Add staff above the list',
         (tester) async {
       await pumpStaff(tester);
       await tester.pumpAndSettle();
@@ -176,7 +176,7 @@ void main() {
       await fillContact(tester);
       await next(tester);
 
-      await tester.tap(key('role.administrator'));
+      await tester.tap(key('role.manager'));
       await tester.tap(key('role.agent'));
       await tester.pump();
       expect(find.byIcon(Icons.check_box), findsNWidgets(2));
@@ -257,13 +257,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(key('contact'), findsOneWidget);
+      // The field's hint is an example number too, so read its value.
       expect(
-        find.descendant(of: key('contact'), matching: find.text('0241234567')),
-        findsOneWidget,
+        tester.widget<TextFormField>(key('phone')).controller!.text,
+        '0241234567',
       );
     });
 
-    testWidgets('adding sends the details and shows the SMS message',
+    testWidgets('adding sends the details and shows the new staff ID',
         (tester) async {
       await pumpStaff(tester);
       await goToReview(tester);
@@ -277,6 +278,8 @@ void main() {
       expect(backend.lastAdd['branchId'], 'b-tarkwa');
       expect(backend.lastAdd.containsKey('password'), isFalse);
       expect(key('added'), findsOneWidget);
+      // The ID comes from the backend's 201 answer (FakeStaffBackend.addedStaff).
+      expect(find.text('Staff ID STF0060'), findsOneWidget);
       expect(find.textContaining('sent by SMS to 0241234567'), findsOneWidget);
     });
 
@@ -286,7 +289,8 @@ void main() {
         tester,
         staffBackend: FakeStaffBackend(
           addStatus: 409,
-          addBody: errorBody(409, 'Phone number already exist'),
+          addBody: errorBody(409, 'Phone number already exist',
+              code: 'STAFF_PHONE_TAKEN'),
         ),
       );
       await goToReview(tester);
@@ -308,7 +312,8 @@ void main() {
         tester,
         staffBackend: FakeStaffBackend(
           addStatus: 409,
-          addBody: errorBody(409, 'Branch Tarkwa already has an active agent'),
+          addBody: errorBody(409, 'Branch Tarkwa already has an active agent',
+              code: 'BRANCH_HAS_ACTIVE_AGENT'),
         ),
       );
       await goToReview(tester);

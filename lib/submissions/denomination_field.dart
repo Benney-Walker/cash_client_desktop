@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../common/labelled_field.dart';
-import '../common/money.dart';
 import 'submission_models.dart';
 
 /// A count box for one note or coin: its label above, the subtotal under.

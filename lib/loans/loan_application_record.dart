@@ -71,7 +71,7 @@ class LoanApplicationRecord {
       id: id,
       memberId: memberId,
       memberName: jsonText(json['memberName']) ?? 'Member',
-      branchName: jsonText(json['branchName']),
+      branchName: jsonName(json['branchName']),
       productId: productId,
       productName: jsonText(json['productName']) ?? 'Loan',
       requestedAmount: amount,

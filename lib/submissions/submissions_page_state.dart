@@ -203,7 +203,8 @@ class SubmissionsPageState extends State<SubmissionsPage> {
       children: [
         Row(
           children: [
-            SegmentedButton<SubmissionStatus>(
+            Expanded(
+              child: SegmentedButton<SubmissionStatus>(
               segments: [
                 ButtonSegment(
                   value: SubmissionStatus.submitted,
@@ -220,8 +221,8 @@ class SubmissionsPageState extends State<SubmissionsPage> {
               selected: {_status},
               showSelectedIcon: false,
               onSelectionChanged: (s) => _switch(s.single),
+              ),
             ),
-            const Spacer(),
             IconButton(
               key: const Key('sub.refresh'),
               tooltip: 'Refresh',

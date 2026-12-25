@@ -35,7 +35,7 @@ void main() {
         body: ReportsPage(
           api: backend.api,
           branchApi: backend.branchApi,
-          isAdministrator: admin,
+          isManager: admin,
           scopeBranch: scopeBranch,
           now: () => now,
           savePdf: (Uint8List bytes, String name) async {
@@ -64,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Administrators get six tabs, Agents four with their branch',
+  testWidgets('Managers get six tabs, Agents four with their branch',
       (tester) async {
     await pumpPage(tester);
     expect(key('reports.tab.audit'), findsOneWidget);
@@ -169,13 +169,13 @@ void main() {
 
       expect(saved, ['statement-2004567891-2026-11-01-2026-11-24.pdf']);
       final r = backend.requests.last;
-      expect(r.url.path, '${ReportApi.statementPath}/2004567891');
+      expect(r.url.path, ReportApi.statementPath('2004567891'));
       expect(r.url.queryParameters, {'from': '2026-11-01', 'to': '2026-11-24'});
     });
 
     testWidgets("another branch's member is explained", (tester) async {
       final refusing = FakeReportBackend()
-        ..failing.add(ReportApi.statementPath)
+        ..failing.add('/statement')
         ..failStatus = 403
         ..failMessage = 'Agents can only make statements for their own branch';
       await pumpPage(tester, admin: false, reports: refusing);
@@ -211,7 +211,14 @@ void main() {
 
       await tester.tap(key('audit.action'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign-in failed').last);
+      // The open menu builds only the rows in view (the button keeps a hidden
+      // copy of every label), so scroll the menu until the row is built.
+      final menu = find.byType(Scrollable).last;
+      final signInFailed =
+          find.descendant(of: menu, matching: find.text('Sign-in failed'));
+      await tester.scrollUntilVisible(signInFailed, 100, scrollable: menu);
+      await tester.pumpAndSettle();
+      await tester.tap(signInFailed);
       await tester.pumpAndSettle();
       await tester.enterText(key('audit.actor'), 'STF0020');
       await tapKey(tester, 'audit.apply');

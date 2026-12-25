@@ -8,12 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
 
+const resetSite = 'https://reset.tarkwacu.com/password-reset';
+
 void main() {
   late List<Uri> opened;
 
   Future<void> pumpGate(
     WidgetTester tester, {
-    String baseUrl = testBaseUrl,
+    String? passwordResetUrl = resetSite,
     bool browserOpens = true,
   }) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -33,7 +35,7 @@ void main() {
         theme: theme,
         sidebar: sidebar,
         appInfo: testAppInfo,
-        baseUrl: baseUrl,
+        passwordResetUrl: passwordResetUrl,
         openInBrowser: (uri) async {
           opened.add(uri);
           return browserOpens;
@@ -45,7 +47,7 @@ void main() {
 
   final link = find.byKey(const Key('login.forgotPassword'));
 
-  testWidgets('Forgot password? opens the reset page with the staff ID',
+  testWidgets('Forgot password? opens the reset website with the staff ID',
       (tester) async {
     await pumpGate(tester);
     await tester.enterText(find.byKey(const Key('login.staffId')), 'STF0012');
@@ -53,8 +55,7 @@ void main() {
     await tester.tap(link);
     await tester.pumpAndSettle();
 
-    expect(opened.single.toString(),
-        '$testBaseUrl/password-reset?staffId=STF0012');
+    expect(opened.single.toString(), '$resetSite?staffId=STF0012');
     expect(find.byKey(const Key('login.error')), findsNothing);
   });
 
@@ -65,16 +66,16 @@ void main() {
     await tester.tap(link);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('$testBaseUrl/password-reset'), findsOneWidget);
+    expect(find.textContaining(resetSite), findsOneWidget);
   });
 
-  testWidgets('a computer without a server address says so', (tester) async {
-    await pumpGate(tester, baseUrl: '');
+  testWidgets('a config without a reset website says so', (tester) async {
+    await pumpGate(tester, passwordResetUrl: null);
 
     await tester.tap(link);
     await tester.pumpAndSettle();
 
     expect(opened, isEmpty);
-    expect(find.textContaining('no credit union server'), findsOneWidget);
+    expect(find.textContaining('no password reset website'), findsOneWidget);
   });
 }
