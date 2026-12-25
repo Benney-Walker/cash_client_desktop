@@ -1,5 +1,5 @@
 # Packaging command
-Replace the company backend address and public key (`publicKeyRawBase64` from the company backend's `/api/v1/provisioning/public-key`).
+Replace the company backend address and public key (`publicKeyRawBase64` from the company backend's `GET /api/v1/config-public-key`, development only; for production, the public half of its `CONFIG_SIGNING_PRIVATE_KEY`).
 ``` bash
 powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -CompanyBackendUrl "https://company.example.com" -ConfigPublicKey "PUBLIC_KEY_RAW_BASE64" -OutputDir "D:\path\to\Cash Client Setups"
 ```
