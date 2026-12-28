@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import '../api/json_values.dart';
 import '../api/paged.dart';
 import 'member_account_summary.dart';
-import 'member_kyc.dart';
 import 'member_models.dart';
 import 'member_summary.dart';
 import 'membership_status.dart';
@@ -35,7 +34,6 @@ class MemberProfile {
     this.branchName,
     this.registeredBy,
     this.registeredOn,
-    this.kyc,
   });
 
   final String memberId;
@@ -54,10 +52,6 @@ class MemberProfile {
   final String? branchName;
   final String? registeredBy;
   final DateTime? registeredOn;
-
-  /// Null when the backend doesn't report it (not yet built, or a limited
-  /// view). The page then offers no upload.
-  final MemberKyc? kyc;
 
   static MemberProfile? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
@@ -86,7 +80,6 @@ class MemberProfile {
       registeredBy: jsonTextAsSent(json['registeredByStaffId']),
       // createdAt is a LocalDateTime such as 2026-11-16T10:15:30.123.
       registeredOn: DateTime.tryParse(jsonTextAsSent(json['createdAt']) ?? ''),
-      kyc: limited ? null : MemberKyc.fromJson(json['kyc']),
     );
   }
 }

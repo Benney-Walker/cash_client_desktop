@@ -24,6 +24,9 @@ abstract final class ErrorCodes {
   static const invalidAccountType = 'INVALID_ACCOUNT_TYPE';
   static const memberUpdatePending = 'MEMBER_UPDATE_PENDING';
   static const kycAlreadySubmitted = 'KYC_ALREADY_SUBMITTED';
+  static const kycRecordNotFound = 'KYC_RECORD_NOT_FOUND';
+  static const kycReuploadNotAllowed = 'KYC_REUPLOAD_NOT_ALLOWED';
+  static const kycNotAwaitingReupload = 'KYC_NOT_AWAITING_REUPLOAD';
 
   // Reviews.
   static const kycNotReviewable = 'KYC_NOT_REVIEWABLE';

@@ -41,7 +41,9 @@ class MembersPageState extends State<MembersPage> {
         children: [
           Row(
             children: [
-              const Expanded(child: PageTitle('Members')),
+              Expanded(
+                child: PageTitle('Members', scopeBranch: widget.scopeBranch),
+              ),
               MainButton(
                 key: const Key('members.register'),
                 onPressed: () => setState(() => _registering = true),
@@ -64,6 +66,7 @@ class MembersPageState extends State<MembersPage> {
                 Expanded(
                   child: MemberSearchPane(
                     api: widget.api,
+                    branchApi: widget.isManager ? widget.branchApi : null,
                     selectedId: selected,
                     onSelect: (id) => setState(() => _selectedId = id),
                   ),
@@ -82,6 +85,7 @@ class MembersPageState extends State<MembersPage> {
                       key: ValueKey(selected),
                       api: widget.api,
                       memberId: selected,
+                      staffId: widget.staffId,
                       approvalApi: widget.approvalApi,
                       reportApi: widget.reportApi,
                       isManager: widget.isManager,

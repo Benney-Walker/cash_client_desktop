@@ -109,7 +109,7 @@ approved device paths and error codes). The check (above) is green.
 | Inactivity lock | ✅ After 20 idle minutes, the sign-in layout covers the app (04 B); unlocking signs in again with the same staff ID |
 | Roles | ✅ The backend's `MANAGER` (was `ADMINISTRATOR`) is shown as Manager; Agents don't see Branches, and get Approvals with the ID documents tab only (since 24 December); a changed role signs the staff member out with an explanation |
 | Dashboard | ✅ 06 C: deposits and withdrawals, the money table, "Waiting for you" and Loans now; today, this week or this month; Managers can narrow to one branch |
-| Members | ✅ Search (name, phone or account number) beside the member (07 B); Register member in steps with the ID document uploaded to `/api/v1/members/{id}/kyc-document`; contact changes (Managers save, Agents request) |
+| Members | ✅ Members listed newest first with a search (name, phone or account number) beside the member (07 B); Managers pick a branch from a dropdown (default All branches), Agents see their own branch; Register member in steps with the ID document uploaded to `/api/v1/members/{id}/kyc-document`; the ID status from `/api/v1/members/{id}/kyc`, so a member saved without an ID gets Upload ID document; contact changes (Managers save, Agents request) |
 | Transactions | ✅ Withdrawal, deposit, share purchase and transfer (09 A), one idempotency key per review, receipts |
 | Approvals | ✅ ID documents and member updates one at a time (15 C), reviewed with `PATCH …/status`. Agents review their own branch's ID documents (banking backend PR #35); member updates stay with Managers |
 | Collectors | ✅ A collector's day on the map with panels (11 B) |
@@ -438,6 +438,19 @@ test/                  mirrors lib/
     page. A config without a usable address (not `https://`) keeps working;
     the link then says there's no reset website (Ben: treat it as missing).
     Computers set up earlier get the address at their next status check.
+- **2026-12-28** Members (Ben's decisions):
+  - **Upload an ID document later:** member details read the ID status
+    from `GET /api/v1/members/{id}/kyc`. No record yet (404
+    `KYC_RECORD_NOT_FOUND`) offers Upload ID document to anyone; a rejected
+    one offers it to the staff member who registered the member; an
+    Agent looking at another branch's member is told why there's no ID
+    status (`MEMBER_NOT_IN_YOUR_BRANCH`).
+  - **Branch dropdown:** the list (`GET /api/v1/members`, newest first)
+    opens on All branches for Managers, with a branch dropdown beside the
+    search box; Agents get their own branch and no dropdown. With a branch
+    picked, the search keeps only that branch's members: the backend's
+    search has no branch filter yet (requested), so the app filters its
+    pages, reading up to five per search.
 
 ## Known limitations
 
@@ -452,8 +465,11 @@ test/                  mirrors lib/
 - Until the backend reads `idempotencyKey` on add-member, a retry after a
   lost answer gets `MEMBER_PHONE_TAKEN` (the app says the member was
   probably registered).
-- Member details have no branch, ID status or limited view yet
-  (session log, Open items), so Upload ID document isn't offered there.
+- Member details have no branch or limited view yet (session log, Open
+  items).
+- Until the backend's search takes `branchId`, a search limited to a
+  branch is filtered by the app, so it may need "Show more" to find
+  matches spread over many pages, and its count is of what's loaded.
 - The backend still lets Agents call staff edit, roles and status
   (`/api/v1/**` allows both roles); the app only hides them.
 - The backend's locked-account message still says "Ask an administrator";

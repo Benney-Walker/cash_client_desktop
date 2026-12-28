@@ -108,6 +108,7 @@ void main() {
         body: MembersPage(
           api: members.api,
           branchApi: members.branchApi,
+          staffId: 'STF0012',
           pickImage: pickPng,
           acceptDrops: false,
         ),

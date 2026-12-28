@@ -93,9 +93,11 @@ class AppShellState extends State<AppShell> {
         AppSection.members => MembersPage(
             api: widget.apis.members,
             branchApi: widget.apis.branches,
+            staffId: widget.session.staffId,
             approvalApi: widget.apis.approvals,
             reportApi: widget.apis.reports,
             isManager: _isManager,
+            scopeBranch: _scopeBranch,
           ),
         AppSection.reports => ReportsPage(
             api: widget.apis.reports,

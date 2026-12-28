@@ -34,6 +34,22 @@ class FakeMemberBackend {
   int? searchTotal;
   final searches = <(String, int)>[];
 
+  /// What the member list (`GET /api/v1/members`) answers: [listResults],
+  /// whatever the branch, or an error when [listStatus] isn't 200.
+  /// [lists] records (branchId, page).
+  int listStatus = 200;
+  List<Map<String, dynamic>> listResults = [];
+  int? listTotal;
+  final lists = <(String?, int)>[];
+
+  /// ID records by member id (`GET /api/v1/members/{id}/kyc`); a member
+  /// without one gets 404 `KYC_RECORD_NOT_FOUND`, as the backend answers.
+  /// A successful upload stores a MANUAL_REVIEW record. A [kycAnswer]
+  /// replaces every answer.
+  final kycRecords = <String, Map<String, dynamic>>{};
+  (int, String)? kycAnswer;
+  int kycCalls = 0;
+
   /// Contact changes: each direct edit or request takes the next answer
   /// from [contactAnswers]; when those run out it succeeds (a direct edit
   /// updates [profiles], a request answers a waiting record).
@@ -46,13 +62,11 @@ class FakeMemberBackend {
   List<Map<String, dynamic>> myRequests = [];
   int myRequestsStatus = 200;
 
-  /// A member's details in the backend's shape (section 18).
+  /// A member's details in the backend's shape (`MemberProfileResponse`,
+  /// plus the branch and detail level the app also reads).
   static Map<String, dynamic> profileJson({
     String id = newMemberId,
-    String kycStatus = 'NOT_SUBMITTED',
-    bool canUpload = true,
     bool limited = false,
-    bool withKyc = true,
   }) =>
       {
         'memberId': id,
@@ -71,14 +85,6 @@ class FakeMemberBackend {
         'branchId': 'b-tarkwa',
         'branchName': 'Tarkwa',
         'detailLevel': limited ? 'LIMITED' : 'FULL',
-        if (withKyc && !limited)
-          'kyc': {
-            'status': kycStatus,
-            'documentType': kycStatus == 'NOT_SUBMITTED' ? null : 'ECOWAS_CARD',
-            'rejectionReason':
-                kycStatus == 'REJECTED' ? 'The picture is blurred' : null,
-            'canUpload': canUpload,
-          },
         'accounts': [
           {'accountNumber': '1001234', 'accountType': 'SHARES', 'status': 'INACTIVE'},
           {'accountNumber': '2004567', 'accountType': 'SAVINGS', 'status': 'INACTIVE'},
@@ -86,15 +92,18 @@ class FakeMemberBackend {
       };
 
   static Map<String, dynamic> summaryJson(String id, String first,
-          {String status = 'ACTIVE', String? phone = '0201112223'}) =>
+          {String status = 'ACTIVE',
+          String? phone = '0201112223',
+          String branchId = 'b-tarkwa',
+          String branchName = 'Tarkwa'}) =>
       {
         'memberId': id,
         'firstName': first,
         'middleName': null,
         'lastName': 'Mensah',
         'phoneNumber': phone,
-        'branchId': 'b-tarkwa',
-        'branchName': 'Tarkwa',
+        'branchId': branchId,
+        'branchName': branchName,
         'membershipStatus': status,
         'accounts': [
           {'accountNumber': '1009$id', 'accountType': 'SHARES', 'status': 'ACTIVE'},
@@ -135,7 +144,7 @@ class FakeMemberBackend {
       );
     }
     // After "api" and "v1": members[/search | /{id}[/update-requests |
-    // /kyc-document]], or staff/me/member-update-requests.
+    // /kyc-document | /kyc]], or staff/me/member-update-requests.
     final route = request.url.pathSegments.skip(2).toList();
     final onMember = route.length >= 2 &&
         route.first == 'members' &&
@@ -157,6 +166,29 @@ class FakeMemberBackend {
       }
       final total = searchTotal ?? searchResults.length;
       return _stream(200, pagedJson(searchResults, page: page, total: total));
+    }
+    if (path == MemberApi.membersPath && request.method == 'GET') {
+      final branchId = request.url.queryParameters['branchId'];
+      final page = int.parse(request.url.queryParameters['page'] ?? '0');
+      lists.add((branchId, page));
+      if (listStatus != 200) {
+        return _stream(listStatus, errorBody(listStatus, 'Not found'));
+      }
+      final total = listTotal ?? listResults.length;
+      return _stream(200, pagedJson(listResults, page: page, total: total));
+    }
+    if (memberAction == MemberApi.kycSegment && request.method == 'GET') {
+      kycCalls++;
+      final answer = kycAnswer;
+      if (answer != null) return _stream(answer.$1, answer.$2);
+      final record = kycRecords[route[1]];
+      return record == null
+          ? _stream(
+              404,
+              errorBody(404, 'No KYC record for this member',
+                  code: 'KYC_RECORD_NOT_FOUND'),
+            )
+          : _stream(200, jsonEncode(record));
     }
     if (onMember && route.length == 2 && request.method == 'GET') {
       detailCalls++;
@@ -205,6 +237,10 @@ class FakeMemberBackend {
       final answer =
           uploadAnswers.isEmpty ? (201, uploadOk) : uploadAnswers.removeAt(0);
       if (answer == null) throw http.ClientException('connection dropped');
+      if (answer.$1 == 201) {
+        kycRecords[route[1]] =
+            kycRecordJson(route[1], 'Ama', status: 'MANUAL_REVIEW', reason: null);
+      }
       return _stream(answer.$1, answer.$2);
     }
     return _stream(404, errorBody(404, 'Not found'));

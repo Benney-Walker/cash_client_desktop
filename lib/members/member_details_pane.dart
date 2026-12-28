@@ -8,8 +8,9 @@ import 'member_details_pane_state.dart';
 
 /// The details panel of the Members page (chosen design 07 B, without a
 /// Loans section: loans are shown in Loans): one member's details,
-/// accounts and ID document, with "Upload ID document" when the backend
-/// says the signed-in staff member may upload.
+/// accounts and ID document (`GET /api/v1/members/{id}/kyc`), with
+/// "Upload ID document" when the signed-in staff member may upload: no
+/// document yet, or a rejected one and they registered the member.
 ///
 /// Contact details (phone, address, occupation): Managers edit them
 /// directly; Agents send a change for a Manager to approve and see
@@ -22,6 +23,7 @@ class MemberDetailsPane extends StatefulWidget {
     super.key,
     required this.api,
     required this.memberId,
+    required this.staffId,
     this.approvalApi,
     this.reportApi,
     this.onClose,
@@ -32,6 +34,10 @@ class MemberDetailsPane extends StatefulWidget {
 
   final MemberApi api;
   final String memberId;
+
+  /// The signed-in staff member: a rejected ID document may be re-uploaded
+  /// only by the staff member who registered the member.
+  final String staffId;
   final ApprovalApi? approvalApi;
 
   /// For "Statement" beside each account; left out without it.

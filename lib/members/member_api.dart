@@ -34,6 +34,7 @@ class MemberApi {
   static const searchPath = '/api/v1/members/search';
   static const myRequestsPath = '/api/v1/staff/me/member-update-requests';
   static const kycDocumentSegment = 'kyc-document';
+  static const kycSegment = 'kyc';
   static const updateRequestsSegment = 'update-requests';
 
   /// `/api/v1/members/{memberId}`.
@@ -44,6 +45,9 @@ class MemberApi {
   /// characters so a single letter doesn't list half the members.
   static const minQueryLength = 2;
   static const pageSize = 20;
+
+  /// The most search pages one branch-limited search reads.
+  static const branchSearchPagesPerCall = 5;
 
   /// How many of the signed-in staff member's own requests are read to find
   /// the latest one for a member (the backend's largest page).
@@ -89,10 +93,64 @@ class MemberApi {
   /// part of a name, part of a phone number, or an exact account number,
   /// sorted by last then first name. Managers and Agents.
   ///
+  /// With [branchId], only that branch's members are kept. The backend's
+  /// search can't be limited to a branch yet (asked for on 28 December
+  /// 2026), so the app filters its pages, reading up to
+  /// [branchSearchPagesPerCall] of them so a page without a match doesn't
+  /// look like the end. The answer's `number` is then the last page read
+  /// (ask for the one after it next) and `totalElements` counts every
+  /// branch.
+  ///
   /// Throws [ApiException]; `validation` (400) for a blank query.
-  Future<MemberSearchPage> searchMembers(String query, {int page = 0}) async {
+  Future<MemberSearchPage> searchMembers(
+    String query, {
+    int page = 0,
+    String? branchId,
+  }) async {
+    var result = await _searchPage(query, page);
+    if (branchId == null) return result;
+    bool inBranch(MemberSummary member) => member.branchId == branchId;
+    final kept = result.items.where(inBranch).toList();
+    var pagesRead = 1;
+    while (kept.isEmpty &&
+        result.hasMore &&
+        pagesRead < branchSearchPagesPerCall) {
+      result = await _searchPage(query, result.number + 1);
+      kept.addAll(result.items.where(inBranch));
+      pagesRead++;
+    }
+    return PagedResult(
+      items: kept,
+      number: result.number,
+      size: result.size,
+      totalElements: result.totalElements,
+      totalPages: result.totalPages,
+    );
+  }
+
+  Future<MemberSearchPage> _searchPage(String query, int page) async {
     final uri = apiUri(_baseUrl, searchPath, {
       'query': query.trim(),
+      'page': '$page',
+      'size': '$pageSize',
+    });
+    final response = await sendChecked(
+      () => _client.get(uri, headers: const {'Accept': 'application/json'}),
+      timeout: timeout,
+    );
+    return PagedResult.fromJson(
+          decodeJson(response.body),
+          MemberSummary.fromJson,
+        ) ??
+        (throw unexpectedOk());
+  }
+
+  /// `GET /api/v1/members`: members, newest first. Managers get every
+  /// branch, or one with [branchId]; Agents get their own branch (leave
+  /// [branchId] out: another branch is 403).
+  Future<MemberSearchPage> listMembers({String? branchId, int page = 0}) async {
+    final uri = apiUri(_baseUrl, membersPath, {
+      if (branchId != null) 'branchId': branchId,
       'page': '$page',
       'size': '$pageSize',
     });
@@ -119,6 +177,38 @@ class MemberApi {
       timeout: timeout,
     );
     return MemberProfile.fromJson(decodeJson(response.body)) ??
+        (throw unexpectedOk());
+  }
+
+  /// `GET /api/v1/members/{memberId}/kyc`: the member's ID document
+  /// status for [signedInStaffId]. No record yet (404
+  /// `KYC_RECORD_NOT_FOUND`) is [MemberKyc.notSubmitted].
+  ///
+  /// Throws [ApiException]; `forbidden` (403 `MEMBER_NOT_IN_YOUR_BRANCH`)
+  /// for an Agent asking about another branch's member.
+  Future<MemberKyc> fetchKyc(
+    String memberId, {
+    required String signedInStaffId,
+  }) async {
+    final http.Response response;
+    try {
+      response = await sendChecked(
+        () => _client.get(
+          apiUri(_baseUrl, '${memberPath(memberId)}/$kycSegment'),
+          headers: const {'Accept': 'application/json'},
+        ),
+        timeout: timeout,
+      );
+    } on ApiException catch (error) {
+      if (error.hasCode(ErrorCodes.kycRecordNotFound)) {
+        return MemberKyc.notSubmitted;
+      }
+      rethrow;
+    }
+    return MemberKyc.fromRecord(
+          decodeJson(response.body),
+          signedInStaffId: signedInStaffId,
+        ) ??
         (throw unexpectedOk());
   }
 
@@ -318,6 +408,15 @@ String kycErrorMessage(Object error) {
   }
   if (error.hasCode(ErrorCodes.idNumberTaken)) {
     return 'This ID number is already registered to another member.';
+  }
+  if (error.hasCode(ErrorCodes.kycAlreadySubmitted) ||
+      error.hasCode(ErrorCodes.kycNotAwaitingReupload)) {
+    return 'An ID document has already been sent for this member. '
+        'Close and reopen the member to see it.';
+  }
+  if (error.hasCode(ErrorCodes.kycReuploadNotAllowed)) {
+    return 'Only the staff member who registered this member can upload '
+        'a new ID document.';
   }
   if (error.failure == ApiFailure.network) {
     return "Couldn't reach the server, so it isn't clear whether the ID "

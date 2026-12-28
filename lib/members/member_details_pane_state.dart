@@ -23,6 +23,9 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
   Object? _loadError;
   bool _loading = true;
 
+  MemberKyc? _kyc;
+  Object? _kycError;
+
   bool _uploading = false;
   bool _sending = false;
   String? _uploadError;
@@ -49,6 +52,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
   void initState() {
     super.initState();
     _load();
+    _loadKyc();
     _loadRequest();
   }
 
@@ -81,6 +85,17 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
       if (mounted) setState(() => _request = request);
     } catch (_) {
       // Leave the card out.
+    }
+  }
+
+  Future<void> _loadKyc() async {
+    setState(() => _kycError = null);
+    try {
+      final kyc = await widget.api
+          .fetchKyc(widget.memberId, signedInStaffId: widget.staffId);
+      if (mounted) setState(() => _kyc = kyc);
+    } catch (error) {
+      if (mounted) setState(() => _kycError = error);
     }
   }
 
@@ -202,6 +217,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
       _document.clear();
     });
     _load();
+    _loadKyc();
   }
 
   static bool _alreadySubmitted(Object error) =>
@@ -227,7 +243,7 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
 
     final textTheme = Theme.of(context).textTheme;
     final status = member.status;
-    final kyc = member.kyc;
+    final kyc = _kyc;
 
     return ListView(
       key: const Key('$_k.view'),
@@ -569,11 +585,13 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
 
   Widget _kycCard(BuildContext context, MemberKyc? kyc) {
     final textTheme = Theme.of(context).textTheme;
+    final kycError = _kycError;
 
     final String text;
-    if (kyc == null) {
-      text = "The server doesn't report this member's ID status yet, so an "
-          "ID document can't be uploaded from here.";
+    if (kycError != null) {
+      text = _kycErrorText(kycError);
+    } else if (kyc == null) {
+      text = 'Loading the ID status…';
     } else {
       text = switch (kyc.state) {
         KycState.notSubmitted => 'No ID document yet. The member\'s '
@@ -599,7 +617,18 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
             ),
             const SizedBox(height: 12),
           ],
-          Text(text, style: textTheme.bodyMedium),
+          Text(
+            text,
+            key: const Key('$_k.kycText'),
+            style: textTheme.bodyMedium,
+          ),
+          if (kycError != null && !_isOtherBranch(kycError))
+            TextButton.icon(
+              key: const Key('$_k.retryKyc'),
+              onPressed: _loadKyc,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
           if (kyc?.documentType != null)
             LabelValue(label: 'Document', value: kyc!.documentType!.label),
           if (kyc?.rejectionReason != null)
@@ -627,6 +656,21 @@ class MemberDetailsPaneState extends State<MemberDetailsPane> {
         ],
       ),
     );
+  }
+
+  static bool _isOtherBranch(Object error) =>
+      error is ApiException &&
+      error.hasCode(ErrorCodes.memberNotInYourBranch);
+
+  String _kycErrorText(Object error) {
+    if (_isOtherBranch(error)) {
+      return "This member is from another branch, so only their branch's "
+          'staff and managers can see their ID document.';
+    }
+    if (error is ApiException) {
+      return commonFailureMessage(error, action: 'view ID documents');
+    }
+    return "The ID status couldn't be loaded. Try again.";
   }
 
   Widget _uploadCard() {

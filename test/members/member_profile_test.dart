@@ -8,11 +8,9 @@ import '../support/fakes.dart';
 
 void main() {
   group('MemberProfile.fromJson', () {
-    test('reads the full details, accounts and ID status', () {
-      final member = MemberProfile.fromJson(FakeMemberBackend.profileJson(
-        kycStatus: 'REJECTED',
-        canUpload: true,
-      ))!;
+    test('reads the full details and accounts', () {
+      final member =
+          MemberProfile.fromJson(FakeMemberBackend.profileJson())!;
 
       expect(member.fullName, 'Ama Mensah');
       expect(member.limited, isFalse);
@@ -23,13 +21,9 @@ void main() {
       expect(member.status, MembershipStatus.pending);
       expect(member.accounts.map((a) => a.typeLabel), ['Shares', 'Savings']);
       expect(member.accounts.first.status, AccountState.inactive);
-      expect(member.kyc!.state, KycState.rejected);
-      expect(member.kyc!.documentType, KycDocumentType.ghanaCard);
-      expect(member.kyc!.rejectionReason, 'The picture is blurred');
-      expect(member.kyc!.canUpload, isTrue);
     });
 
-    test('a limited view has no personal details and no ID status', () {
+    test('a limited view has no personal details', () {
       final member = MemberProfile.fromJson(
           FakeMemberBackend.profileJson(limited: true))!;
 
@@ -37,13 +31,11 @@ void main() {
       expect(member.phoneNumber, '0241234567');
       expect(member.dateOfBirth, isNull);
       expect(member.residentialAddress, isNull);
-      expect(member.kyc, isNull);
       expect(member.accounts, hasLength(2));
     });
 
-    test("today's backend, without branch, detail level or kyc, still reads",
-        () {
-      final json = FakeMemberBackend.profileJson(withKyc: false)
+    test("today's backend, without branch or detail level, still reads", () {
+      final json = FakeMemberBackend.profileJson()
         ..remove('branchId')
         ..remove('branchName')
         ..remove('detailLevel');
@@ -51,20 +43,55 @@ void main() {
       final member = MemberProfile.fromJson(json)!;
 
       expect(member.limited, isFalse);
-      expect(member.kyc, isNull);
       expect(member.branchName, isNull);
-    });
-
-    test('an unknown kyc status is treated as not reported', () {
-      final json = FakeMemberBackend.profileJson()
-        ..['kyc'] = {'status': 'SOMETHING_NEW', 'canUpload': true};
-
-      expect(MemberProfile.fromJson(json)!.kyc, isNull);
     });
 
     test('a body without an id or name is refused', () {
       expect(MemberProfile.fromJson({'memberId': 'x'}), isNull);
       expect(MemberProfile.fromJson('nope'), isNull);
+    });
+  });
+
+  group('MemberKyc.fromRecord', () {
+    test('a rejected ID may be re-uploaded by who registered the member', () {
+      final record = kycRecordJson('m1', 'Ama',
+          status: 'REJECTED', reason: 'The picture is blurred');
+
+      final mine = MemberKyc.fromRecord(record, signedInStaffId: 'STF0020')!;
+      final theirs =
+          MemberKyc.fromRecord(record, signedInStaffId: 'STF0099')!;
+
+      expect(mine.state, KycState.rejected);
+      expect(mine.documentType, KycDocumentType.ghanaCard);
+      expect(mine.rejectionReason, 'The picture is blurred');
+      expect(mine.canUpload, isTrue);
+      expect(theirs.canUpload, isFalse);
+    });
+
+    test('an ID under review offers no upload and no reason', () {
+      final kyc = MemberKyc.fromRecord(
+        kycRecordJson('m1', 'Ama', status: 'MANUAL_REVIEW'),
+        signedInStaffId: 'STF0020',
+      )!;
+
+      expect(kyc.state, KycState.underReview);
+      expect(kyc.canUpload, isFalse);
+      expect(kyc.rejectionReason, isNull);
+    });
+
+    test('an unknown status or body is not read', () {
+      expect(
+        MemberKyc.fromRecord({'status': 'SOMETHING_NEW'},
+            signedInStaffId: 'STF0020'),
+        isNull,
+      );
+      expect(MemberKyc.fromRecord('nope', signedInStaffId: 'STF0020'),
+          isNull);
+    });
+
+    test('no record yet means anyone may upload the first ID', () {
+      expect(MemberKyc.notSubmitted.state, KycState.notSubmitted);
+      expect(MemberKyc.notSubmitted.canUpload, isTrue);
     });
   });
 

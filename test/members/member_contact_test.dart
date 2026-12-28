@@ -34,6 +34,7 @@ void main() {
         body: MemberDetailsPane(
           api: members.api,
           memberId: 'm-1',
+          staffId: 'STF0012',
           approvalApi: approvals.api,
           isManager: admin,
           acceptDrops: false,

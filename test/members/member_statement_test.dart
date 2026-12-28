@@ -20,6 +20,7 @@ void main() {
         body: MemberDetailsPane(
           api: members.api,
           memberId: 'm-1',
+          staffId: 'STF0012',
           reportApi: FakeReportBackend().api,
           acceptDrops: false,
         ),
@@ -52,7 +53,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
-        body: MemberDetailsPane(api: members.api, memberId: 'm-1', acceptDrops: false),
+        body: MemberDetailsPane(
+          api: members.api,
+          memberId: 'm-1',
+          staffId: 'STF0012',
+          acceptDrops: false,
+        ),
       ),
     ));
     await tester.pumpAndSettle();
