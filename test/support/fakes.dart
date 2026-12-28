@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'fake_approval_backend.dart';
 import 'fake_collector_backend.dart';
 import 'fake_dashboard_backend.dart';
+import 'fake_financial_settings_backend.dart';
 import 'fake_loan_backend.dart';
 import 'fake_member_backend.dart';
 import 'fake_report_backend.dart';
@@ -22,6 +23,7 @@ import 'fake_transaction_backend.dart';
 export 'fake_approval_backend.dart';
 export 'fake_collector_backend.dart';
 export 'fake_dashboard_backend.dart';
+export 'fake_financial_settings_backend.dart';
 export 'fake_loan_backend.dart';
 export 'fake_member_backend.dart';
 export 'fake_refresh_api.dart';
@@ -241,6 +243,7 @@ Apis fakeApis() {
     collectors: FakeCollectorBackend().api,
     loans: FakeLoanBackend().api,
     reports: FakeReportBackend().api,
+    financialSettings: FakeFinancialSettingsBackend().api,
   );
 }
 

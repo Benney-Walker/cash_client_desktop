@@ -5,9 +5,9 @@ import '../common/money.dart';
 /// The rules the counter needs to explain a transaction before it's sent:
 /// the withdrawal fee, minimum balance, daily limit and the first deposit.
 ///
-/// The backend keeps them in `financial_settings` but has no endpoint to
-/// read them yet (asked in CASH_CLIENT_DESKTOP.md section 21); until it
-/// does, the review step says a fee is added without its amount.
+/// Read from `GET /api/v1/financial-settings`, which the banking backend
+/// doesn't offer yet (requested 28 December 2026); until it does, the
+/// review step says a fee is added without its amount.
 @immutable
 class CounterSettings {
   const CounterSettings({

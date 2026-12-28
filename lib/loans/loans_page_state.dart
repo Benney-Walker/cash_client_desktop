@@ -9,12 +9,15 @@ import 'loan_application_flow.dart';
 import 'loan_application_pane.dart';
 import 'loan_labels.dart';
 import 'loans_page.dart';
-import 'products_tab.dart';
 
 /// The state of [LoansPage]: the tab, the products and the application flow.
 class LoansPageState extends State<LoansPage>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 3, vsync: this)
+  // Applications and Active loans; products moved to Financial settings
+  // (owner decision 28 December 2026).
+  static const _tabCount = 2;
+
+  late final _tabs = TabController(length: _tabCount, vsync: this)
     ..addListener(() {
       if (mounted) setState(() {});
     });
@@ -105,7 +108,6 @@ class LoansPageState extends State<LoansPage>
                       : 'Applications ($_waiting)',
                 ),
                 const Tab(key: Key('loans.tab.active'), text: 'Active loans'),
-                const Tab(key: Key('loans.tab.products'), text: 'Products'),
               ],
             ),
           ),
@@ -155,11 +157,6 @@ class LoansPageState extends State<LoansPage>
                   onWaitingCount: (n) => setState(() => _waiting = n),
                 ),
                 ActiveLoansTab(api: widget.api),
-                ProductsTab(
-                  api: widget.api,
-                  isManager: widget.isManager,
-                  onChanged: _loadProducts,
-                ),
               ],
             ),
           ),

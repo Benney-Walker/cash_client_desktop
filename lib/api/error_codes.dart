@@ -32,6 +32,12 @@ abstract final class ErrorCodes {
   static const kycNotReviewable = 'KYC_NOT_REVIEWABLE';
   static const updateRequestAlreadyReviewed = 'UPDATE_REQUEST_ALREADY_REVIEWED';
 
+  // Financial settings.
+  static const settingsChanged = 'SETTINGS_CHANGED';
+  static const minFirstDepositBelowShareAmount =
+      'MIN_FIRST_DEPOSIT_BELOW_SHARE_AMOUNT';
+  static const withdrawalFeePercentTooHigh = 'WITHDRAWAL_FEE_PERCENT_TOO_HIGH';
+
   // Loans.
   static const loanApplicationPending = 'LOAN_APPLICATION_PENDING';
   static const applicationAlreadyReviewed = 'APPLICATION_ALREADY_REVIEWED';

@@ -5,6 +5,7 @@ import '../auth/auth_session.dart';
 import '../branches/branches_page.dart';
 import '../collectors/collectors_page.dart';
 import '../dashboard/dashboard_page.dart';
+import '../financial_settings/financial_settings_page.dart';
 import '../loans/loans_page.dart';
 import '../members/members_page.dart';
 import '../reports/reports_page.dart';
@@ -147,6 +148,10 @@ class AppShellState extends State<AppShell> {
             scopeBranch: _scopeBranch,
           ),
         AppSection.branches => BranchesPage(api: widget.apis.branches),
+        AppSection.financialSettings => FinancialSettingsPage(
+            api: widget.apis.financialSettings,
+            loanApi: widget.apis.loans,
+          ),
         AppSection.settings => SettingsScreen(
             session: widget.session,
             branchName: _branchName,

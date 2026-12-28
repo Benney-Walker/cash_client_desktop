@@ -6,6 +6,7 @@ import '../api/api_call.dart';
 import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import '../api/paged.dart';
+import '../financial_settings/financial_settings_api.dart';
 import '../members/member_api.dart' show commonFailureMessage;
 import 'transaction_models.dart';
 
@@ -31,8 +32,10 @@ class TransactionApi {
   static String historyPath(String accountNumber) =>
       '${accountPath(accountNumber)}/transactions';
 
-  /// Proposed in CASH_CLIENT_DESKTOP.md section 21; not on the backend yet.
-  static const settingsPath = '/api/transaction/v1/settings';
+  /// The financial settings read, requested from the banking backend on
+  /// 28 December 2026 (`FinancialSettingsApi.settingsPath`); not on the
+  /// backend yet.
+  static const settingsPath = FinancialSettingsApi.settingsPath;
 
   static const historyPageSize = 10;
 

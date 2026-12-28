@@ -70,6 +70,15 @@ enum AppSection {
     AppSectionGroup.office,
     managersOnly: true,
   ),
+  // The withdrawal fee, limits and loan products (owner decisions
+  // 28 December 2026).
+  financialSettings(
+    'Financial settings',
+    Icons.tune_outlined,
+    Icons.tune,
+    AppSectionGroup.office,
+    managersOnly: true,
+  ),
   settings(
     'Settings',
     Icons.settings_outlined,

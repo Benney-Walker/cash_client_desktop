@@ -196,7 +196,8 @@ void main() {
           for (final section in sidebar(tester).sections) section.label,
         ];
 
-    testWidgets('agents see Approvals but not Branches', (tester) async {
+    testWidgets('agents see Approvals but not Branches or Financial settings',
+        (tester) async {
       await pumpShell(tester, session: agentSession);
 
       expect(labels(tester), contains('Approvals'));
@@ -205,7 +206,8 @@ void main() {
         [for (final s in AppSection.visibleTo(StaffRole.agent)) s.label],
       );
       expect(labels(tester), isNot(contains('Branches')));
-      expect(labels(tester), hasLength(AppSection.values.length - 1));
+      expect(labels(tester), isNot(contains('Financial settings')));
+      expect(labels(tester), hasLength(AppSection.values.length - 2));
 
       await tester.tap(find.text('Staff'));
       await tester.pumpAndSettle();
@@ -228,6 +230,15 @@ void main() {
       await tester.tap(find.text('Branches'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('page.branches')), findsOneWidget);
+    });
+
+    testWidgets('managers see Financial settings', (tester) async {
+      await pumpShell(tester);
+
+      expect(labels(tester), contains('Financial settings'));
+      await tester.tap(find.text('Financial settings'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('page.financialSettings')), findsOneWidget);
     });
 
     Future<ProfileController> signedIn(List<String> roles) async {

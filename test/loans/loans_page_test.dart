@@ -198,59 +198,12 @@ void main() {
     });
   });
 
-  group('Products', () {
-    testWidgets('shows a product and lets Managers edit it',
-        (tester) async {
-      await pumpPage(tester);
-      await openTab(tester, 'products');
+  testWidgets('Loans has no Products tab (moved to Financial settings)',
+      (tester) async {
+    await pumpPage(tester);
 
-      await tapKey(tester, 'products.item.1');
-      expect(find.text('24% a year (flat)'), findsOneWidget);
-      expect(find.text('1 needed'), findsOneWidget);
-      expect(key('products.item.2'), findsOneWidget); // switched off, still listed
-
-      await tapKey(tester, 'products.edit');
-      await tester.enterText(key('productForm.rate'), '26.5');
-      await tapKey(tester, 'productForm.save');
-
-      expect(backend.posts, ['PUT /api/v1/loan-products/1']);
-      expect(backend.lastBody('/loan-products/1')!['interestRatePercent'], 26.5);
-      expect(key('products.done'), findsOneWidget);
-      expect(find.text('26.5% a year (flat)'), findsOneWidget);
-    });
-
-    testWidgets('a new product is checked before it is sent', (tester) async {
-      await pumpPage(tester);
-      await openTab(tester, 'products');
-      await tapKey(tester, 'products.add');
-
-      await tester.enterText(key('productForm.name'), 'Market women');
-      await tester.enterText(key('productForm.rate'), '20');
-      await tester.enterText(key('productForm.term'), '400');
-      await tester.enterText(key('productForm.min'), '1000');
-      await tester.enterText(key('productForm.max'), '500');
-      await tapKey(tester, 'productForm.save');
-
-      expect(find.text('Months: 1 to 360'), findsOneWidget);
-      expect(find.text("Can't be less than the smallest loan"), findsOneWidget);
-      expect(backend.posts, isEmpty);
-
-      await tester.enterText(key('productForm.term'), '6');
-      await tester.enterText(key('productForm.max'), '3000');
-      await tapKey(tester, 'productForm.save');
-
-      expect(backend.posts, ['POST /api/v1/loan-products']);
-      expect(backend.lastBody('/loan-products')!['name'], 'Market women');
-      expect(find.text('Market women added.'), findsOneWidget);
-    });
-
-    testWidgets('Agents see products read only', (tester) async {
-      await pumpPage(tester, admin: false);
-      await openTab(tester, 'products');
-      await tapKey(tester, 'products.item.1');
-
-      expect(key('products.add'), findsNothing);
-      expect(key('products.edit'), findsNothing);
-    });
+    expect(key('loans.tab.applications'), findsOneWidget);
+    expect(key('loans.tab.active'), findsOneWidget);
+    expect(key('loans.tab.products'), findsNothing);
   });
 }

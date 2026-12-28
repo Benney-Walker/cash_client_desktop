@@ -4,6 +4,7 @@ import '../approvals/approval_api.dart';
 import '../branches/branch_api.dart';
 import '../collectors/collector_api.dart';
 import '../dashboard/dashboard_api.dart';
+import '../financial_settings/financial_settings_api.dart';
 import '../loans/loan_api.dart';
 import '../reports/report_api.dart';
 import '../members/member_api.dart';
@@ -25,6 +26,7 @@ class Apis {
     required this.collectors,
     required this.loans,
     required this.reports,
+    required this.financialSettings,
   });
 
   /// Every API on [baseUrl] through [client], which should be the app's
@@ -44,6 +46,8 @@ class Apis {
         collectors: CollectorApi(baseUrl: baseUrl, client: client),
         loans: LoanApi(baseUrl: baseUrl, client: client),
         reports: ReportApi(baseUrl: baseUrl, client: client),
+        financialSettings:
+            FinancialSettingsApi(baseUrl: baseUrl, client: client),
       );
 
   final StaffApi staff;
@@ -56,4 +60,5 @@ class Apis {
   final CollectorApi collectors;
   final LoanApi loans;
   final ReportApi reports;
+  final FinancialSettingsApi financialSettings;
 }

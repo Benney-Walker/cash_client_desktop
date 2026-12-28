@@ -114,10 +114,11 @@ approved device paths and error codes). The check (above) is green.
 | Approvals | ✅ ID documents and member updates one at a time (15 C), reviewed with `PATCH …/status`. Agents review their own branch's ID documents (banking backend PR #35); member updates stay with Managers |
 | Collectors | ✅ A collector's day on the map with panels (11 B) |
 | Daily submissions | ✅ Waiting and Approved, cash-count helper, approved with `PATCH /api/v1/collector-submissions/{id}/status` (10 B) |
-| Loans | ✅ Applications, active loans and products (12 A); applying in steps (13 B); reviews with `PATCH …/status` |
+| Loans | ✅ Applications and active loans (12 A); applying in steps (13 B); reviews with `PATCH …/status`. Products moved to Financial settings (28 December) |
 | Reports | ✅ Report cards (14 C), the backend's PDFs to save or print, statements, audit log and trial balance for Managers |
 | Staff | ✅ Cards by role with the person's panel (16 C), Add staff (17 C); edits, roles, `PATCH …/status`, unlock (`DELETE …/lock`), release phone (`DELETE /api/v1/collectors/{id}/device`) |
 | Branches | ✅ Branch cards with an Add card (18 C), Managers only |
+| Financial settings | ✅ Managers only, in the Office group: "Fees and limits" (withdrawal fee on or off, a fixed amount or a percentage; minimum balance; daily limit; share amount; minimum first deposit; months before a loan; one Save with the version last read) and "Loan products". Waits on the banking backend's `GET`/`PUT /api/v1/financial-settings` (requested 28 December); until then the tab says the server doesn't offer them yet |
 | Settings | ✅ Account, Appearance (three theme tiles) and About (19 C) |
 | Errors | ✅ The app branches on the backend's error `code` (`lib/api/error_codes.dart`), never on its wording; validation failures show the backend's field messages. Any 2xx answer is success (a create answers 201, a resend 200) |
 | Names | ✅ Staff, branch and credit union names, saved in capitals, are shown in title case; member names as stored |
@@ -210,6 +211,7 @@ lib/
   dashboard/           Dashboard page and the figures it reads
   collectors/          Collectors page, map and timeline, location API
   loans/               Loans page, apply steps, products, loan API and arithmetic
+  financial_settings/  Financial settings page: fees and limits, loan products tab
   reports/             Reports page, PDF save and print, audit log, trial balance
   branches/            branch list API, branch model and picker
   api/                 backend errors, the authenticated HTTP client, Apis bundle
@@ -451,6 +453,16 @@ test/                  mirrors lib/
     picked, the search keeps only that branch's members: the backend's
     search has no branch filter yet (requested), so the app filters its
     pages, reading up to five per search.
+- **2026-12-28** Financial settings (Ben's decisions): a Managers-only
+  section in the Office group with two tabs. "Fees and limits" edits the
+  withdrawal fee (on or off, fixed amount or percentage), minimum balance,
+  daily limit, share amount, minimum first deposit and months before a
+  loan, saved together with the version last read (someone else's save in
+  between → "Reload"). "Loan products" is the products tab moved from
+  Loans. The banking backend keeps these settings but has no endpoint yet,
+  so the desktop asked for `GET`/`PUT /api/v1/financial-settings` (session
+  log, "For the banking backend session"); the counter reads the same
+  `GET` for its fee and first-deposit notes.
 
 ## Known limitations
 
@@ -459,9 +471,10 @@ test/                  mirrors lib/
 - **Developer builds** (`API_BASE_URL`) have no setup config, so no reset
   website: "Forgot password?" says so there (Ben: the reset address only
   comes in the signed config).
-- The counter can't show the withdrawal fee or the first-deposit rules
-  before sending until the backend offers its settings
-  (session log, Open items); the result shows the fee charged.
+- Until the banking backend offers `GET`/`PUT /api/v1/financial-settings`
+  (requested 28 December), Fees and limits says the server doesn't offer
+  them yet, and the counter can't show the withdrawal fee or the
+  first-deposit rules before sending (the result shows the fee charged).
 - Until the backend reads `idempotencyKey` on add-member, a retry after a
   lost answer gets `MEMBER_PHONE_TAKEN` (the app says the member was
   probably registered).
