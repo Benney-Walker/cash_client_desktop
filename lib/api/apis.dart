@@ -11,6 +11,7 @@ import '../members/member_api.dart';
 import '../staff/staff_api.dart';
 import '../submissions/submission_api.dart';
 import '../transactions/transaction_api.dart';
+import 'server_ping_api.dart';
 
 /// The backend APIs the signed-in app uses, passed down together so each new
 /// one doesn't add a parameter to every screen on the way.
@@ -27,13 +28,16 @@ class Apis {
     required this.loans,
     required this.reports,
     required this.financialSettings,
+    this.serverPing,
   });
 
   /// Every API on [baseUrl] through [client], which should be the app's
-  /// `AuthenticatedClient`.
+  /// `AuthenticatedClient`. [pingClient], without tokens, keeps the server
+  /// awake.
   factory Apis.connect({
     required String baseUrl,
     required http.Client client,
+    required http.Client pingClient,
   }) =>
       Apis(
         staff: StaffApi(baseUrl: baseUrl, client: client),
@@ -48,6 +52,7 @@ class Apis {
         reports: ReportApi(baseUrl: baseUrl, client: client),
         financialSettings:
             FinancialSettingsApi(baseUrl: baseUrl, client: client),
+        serverPing: ServerPingApi(baseUrl: baseUrl, client: pingClient),
       );
 
   final StaffApi staff;
@@ -61,4 +66,8 @@ class Apis {
   final LoanApi loans;
   final ReportApi reports;
   final FinancialSettingsApi financialSettings;
+
+  /// Keeps the server awake while signed in; null in tests that don't
+  /// need it.
+  final ServerPingApi? serverPing;
 }

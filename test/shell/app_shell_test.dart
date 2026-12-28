@@ -1,3 +1,4 @@
+import 'package:cash_client_desktop/api/server_ping_api.dart';
 import 'package:cash_client_desktop/auth/auth_session.dart';
 import 'package:cash_client_desktop/auth/profile_controller.dart';
 import 'package:cash_client_desktop/auth/session_manager.dart';
@@ -5,11 +6,14 @@ import 'package:cash_client_desktop/auth/staff_profile.dart';
 import 'package:cash_client_desktop/settings/theme_controller.dart';
 import 'package:cash_client_desktop/shell/app_section.dart';
 import 'package:cash_client_desktop/shell/app_shell.dart';
+import 'package:cash_client_desktop/shell/app_shell_state.dart';
 import 'package:cash_client_desktop/shell/sidebar.dart';
 import 'package:cash_client_desktop/shell/sidebar_controller.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -23,6 +27,7 @@ void main() {
     ProfileController? profile,
     Size windowSize = const Size(1280, 900),
     FakeFinancialSettingsBackend? financialSettings,
+    ServerPingApi? serverPing,
   }) async {
     // A laptop screen tall enough for every sidebar item; the 720-pixel
     // minimum window has its own test, where the sidebar scrolls.
@@ -41,7 +46,10 @@ void main() {
           session: session,
           profile: profile,
           onSignOut: () {},
-          apis: fakeApis(financialSettings: financialSettings),
+          apis: fakeApis(
+            financialSettings: financialSettings,
+            serverPing: serverPing,
+          ),
           theme: ThemeController(MemoryThemeModeStore()),
           sidebar: sidebar,
           appInfo: testAppInfo,
@@ -306,6 +314,7 @@ void main() {
     testWidgets('a Manager is reminded and taken to Financial settings',
         (tester) async {
       await pumpShell(tester, financialSettings: unset());
+      await tester.pumpAndSettle();
 
       expect(key('settingsReminder'), findsOneWidget);
       await tester.tap(key('settingsReminder.go'));
@@ -319,6 +328,7 @@ void main() {
     testWidgets('after Later the bar stays until the settings are saved',
         (tester) async {
       await pumpShell(tester, financialSettings: unset());
+      await tester.pumpAndSettle();
       await tester.tap(key('settingsReminder.later'));
       await tester.pumpAndSettle();
 
@@ -356,6 +366,7 @@ void main() {
         session: agentSession,
         financialSettings: unset(),
       );
+      await tester.pumpAndSettle();
 
       expect(key('settingsReminder'), findsNothing);
       expect(key('settingsNotSet'), findsOneWidget);
@@ -368,9 +379,57 @@ void main() {
 
     testWidgets('settings already set show no reminder', (tester) async {
       await pumpShell(tester);
+      await tester.pumpAndSettle();
 
       expect(key('settingsReminder'), findsNothing);
       expect(key('settingsNotSet'), findsNothing);
+    });
+  });
+
+  group('keeping the server awake', () {
+    testWidgets('calls the server every 8 minutes until signed out',
+        (tester) async {
+      final calls = <String>[];
+      final ping = ServerPingApi(
+        baseUrl: testBaseUrl,
+        client: MockClient((request) async {
+          calls.add('${request.method} ${request.url.path}');
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          return http.Response('{"status":"UP"}', 200);
+        }),
+      );
+      await pumpShell(tester, serverPing: ping);
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+
+      await tester.pump(AppShellState.keepAliveInterval);
+      expect(calls, ['GET /actuator/health']);
+      await tester.pump(AppShellState.keepAliveInterval);
+      expect(calls, hasLength(2));
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(AppShellState.keepAliveInterval);
+      expect(calls, hasLength(2));
+    });
+
+    testWidgets('a call that fails is let go and the next one still runs',
+        (tester) async {
+      var calls = 0;
+      final ping = ServerPingApi(
+        baseUrl: testBaseUrl,
+        client: MockClient((request) async {
+          calls++;
+          throw http.ClientException('asleep');
+        }),
+      );
+      await pumpShell(tester, serverPing: ping);
+      await tester.pumpAndSettle();
+
+      await tester.pump(AppShellState.keepAliveInterval);
+      await tester.pump(AppShellState.keepAliveInterval);
+
+      expect(calls, 2);
+      expect(tester.takeException(), isNull);
     });
   });
 }

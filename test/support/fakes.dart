@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cash_client_desktop/api/apis.dart';
+import 'package:cash_client_desktop/api/server_ping_api.dart';
 import 'package:cash_client_desktop/auth/auth_api.dart';
 import 'package:cash_client_desktop/auth/auth_session.dart';
 import 'package:cash_client_desktop/members/member_api.dart';
@@ -230,8 +231,12 @@ final pngBytes = Uint8List.fromList(
 final jpegBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 5, 6, 7]);
 
 /// APIs on fake backends, for widget tests that only need the app to start.
-/// [financialSettings] replaces the settings backend (set by default).
-Apis fakeApis({FakeFinancialSettingsBackend? financialSettings}) {
+/// [financialSettings] replaces the settings backend (set by default);
+/// [serverPing] keeps the server awake (none by default).
+Apis fakeApis({
+  FakeFinancialSettingsBackend? financialSettings,
+  ServerPingApi? serverPing,
+}) {
   final staff = FakeStaffBackend();
   return Apis(
     staff: staff.api,
@@ -246,6 +251,7 @@ Apis fakeApis({FakeFinancialSettingsBackend? financialSettings}) {
     reports: FakeReportBackend().api,
     financialSettings:
         (financialSettings ?? FakeFinancialSettingsBackend()).api,
+    serverPing: serverPing,
   );
 }
 

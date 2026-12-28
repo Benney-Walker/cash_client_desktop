@@ -473,6 +473,11 @@ test/                  mirrors lib/
   fee choice made; with "No fee" chosen and no type picked, a fixed fee of
   0 is sent (the backend needs a type). A refused change says a manager
   must set the financial settings first.
+- **2026-12-28** Keeping the server awake (Ben): while someone is signed
+  in (the inactivity lock included), the app calls the credit union's
+  `GET /actuator/health` every 8 minutes, without a token, so the host
+  doesn't put the backend to sleep. A failed call is let go; the next one
+  tries again. It stops at sign-out.
 
 ## Known limitations
 

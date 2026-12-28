@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../api/server_ping_api.dart';
 
 import '../approvals/approvals_page.dart';
 import '../auth/auth_session.dart';
@@ -22,7 +26,12 @@ import 'sidebar.dart';
 
 /// The state of [AppShell].
 class AppShellState extends State<AppShell> {
+  /// How often the server is called so its host doesn't put it to sleep
+  /// (owner decision 28 December 2026).
+  static const keepAliveInterval = Duration(minutes: 8);
+
   AppSection _section = AppSection.dashboard;
+  Timer? _keepAlive;
 
   /// The Approvals tab to open, set when a dashboard card leads there.
   int _approvalsTab = 0;
@@ -35,6 +44,30 @@ class AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _checkFinancialSettings();
+    _startKeepAlive();
+  }
+
+  @override
+  void dispose() {
+    _keepAlive?.cancel();
+    super.dispose();
+  }
+
+  /// The shell is shown only while someone is signed in (the inactivity
+  /// lock covers it without removing it), so the calls stop at sign-out.
+  void _startKeepAlive() {
+    final ping = widget.apis.serverPing;
+    if (ping == null) return;
+    _keepAlive = Timer.periodic(keepAliveInterval, (_) => _pingServer(ping));
+  }
+
+  Future<void> _pingServer(ServerPingApi ping) async {
+    try {
+      await ping.ping();
+    } catch (_) {
+      // A missed call only means the server may sleep; the next one, or
+      // the staff member's next action, wakes it.
+    }
   }
 
   Future<void> _checkFinancialSettings() async {

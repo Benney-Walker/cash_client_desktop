@@ -39,7 +39,11 @@ class AppServices {
     // Every call to a protected endpoint goes through this client, which
     // adds the access token and refreshes it when it expires.
     final client = AuthenticatedClient(transport, sessions);
-    final apis = Apis.connect(baseUrl: baseUrl, client: client);
+    final apis = Apis.connect(
+      baseUrl: baseUrl,
+      client: client,
+      pingClient: transport,
+    );
     // The signed-in staff member's own profile (branch, current roles); a
     // 403 anywhere makes it check whether their roles changed.
     final profile = ProfileController(
