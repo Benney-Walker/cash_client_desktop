@@ -454,6 +454,10 @@ String memberUpdateErrorMessage(Object error) {
 /// Messages every request shares. [action] completes "Only managers
 /// and agents can …".
 String commonFailureMessage(ApiException error, {required String action}) {
+  if (error.hasCode(ErrorCodes.financialSettingsNotSet)) {
+    return 'A manager must set the financial settings first. Until then, '
+        'nothing can be recorded.';
+  }
   final message = error.message ?? '';
   return switch (error.failure) {
     ApiFailure.forbidden => 'Only managers and agents can $action.',

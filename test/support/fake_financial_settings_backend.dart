@@ -19,6 +19,22 @@ class FakeFinancialSettingsBackend {
   final saves = <Map<String, dynamic>>[];
   int reads = 0;
 
+  /// Settings a Manager has never saved, as V54 starts them.
+  static Map<String, dynamic> unsetJson() => {
+        'initialShareAmount': 0,
+        'minFirstDeposit': 0,
+        'withdrawalMinBalance': 0,
+        'withdrawalDailyLimit': 0,
+        'withdrawalFeeEnabled': null,
+        'withdrawalFeeType': null,
+        'withdrawalFeeValue': 0,
+        'loanMinMembershipMonths': 0,
+        'version': 1,
+        'updatedAt': '2026-12-28T08:00:00Z',
+        'updatedBy': null,
+        'configured': false,
+      };
+
   static Map<String, dynamic> settingsJson({
     bool feeEnabled = true,
     String feeType = 'FLAT',
@@ -37,6 +53,7 @@ class FakeFinancialSettingsBackend {
         'version': version,
         'updatedAt': '2026-12-27T09:30:00Z',
         'updatedBy': 'PC0012',
+        'configured': true,
       };
 
   late final http.Client _client = MockClient((request) async {
@@ -64,6 +81,7 @@ class FakeFinancialSettingsBackend {
       'version': (settings['version'] as int) + 1,
       'updatedAt': '2026-12-28T08:00:00Z',
       'updatedBy': 'PC0001',
+      'configured': true,
     };
     return http.Response(jsonEncode(settings), 200);
   });

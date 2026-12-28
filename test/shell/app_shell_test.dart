@@ -22,6 +22,7 @@ void main() {
     AuthSession session = adminSession,
     ProfileController? profile,
     Size windowSize = const Size(1280, 900),
+    FakeFinancialSettingsBackend? financialSettings,
   }) async {
     // A laptop screen tall enough for every sidebar item; the 720-pixel
     // minimum window has its own test, where the sidebar scrolls.
@@ -40,7 +41,7 @@ void main() {
           session: session,
           profile: profile,
           onSignOut: () {},
-          apis: fakeApis(),
+          apis: fakeApis(financialSettings: financialSettings),
           theme: ThemeController(MemoryThemeModeStore()),
           sidebar: sidebar,
           appInfo: testAppInfo,
@@ -293,6 +294,83 @@ void main() {
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Tarkwa branch'), findsOneWidget);
+    });
+  });
+
+  group('financial settings not set yet', () {
+    FakeFinancialSettingsBackend unset() =>
+        FakeFinancialSettingsBackend()
+          ..settings = FakeFinancialSettingsBackend.unsetJson();
+    Finder key(String name) => find.byKey(Key(name));
+
+    testWidgets('a Manager is reminded and taken to Financial settings',
+        (tester) async {
+      await pumpShell(tester, financialSettings: unset());
+
+      expect(key('settingsReminder'), findsOneWidget);
+      await tester.tap(key('settingsReminder.go'));
+      await tester.pumpAndSettle();
+
+      expect(key('page.financialSettings'), findsOneWidget);
+      expect(key('feesAndLimits.notSet'), findsOneWidget);
+      expect(key('settingsNotSet'), findsNothing);
+    });
+
+    testWidgets('after Later the bar stays until the settings are saved',
+        (tester) async {
+      await pumpShell(tester, financialSettings: unset());
+      await tester.tap(key('settingsReminder.later'));
+      await tester.pumpAndSettle();
+
+      expect(key('page.dashboard'), findsOneWidget);
+      expect(key('settingsNotSet'), findsOneWidget);
+
+      await tester.tap(key('settingsNotSet.setNow'));
+      await tester.pumpAndSettle();
+      expect(key('page.financialSettings'), findsOneWidget);
+
+      await tester.tap(key('feesAndLimits.feeEnabled.off'));
+      await tester.pumpAndSettle();
+      for (final (field, value) in [
+        ('minBalance', '20'),
+        ('dailyLimit', '10000'),
+        ('share', '50'),
+        ('firstDeposit', '100'),
+        ('months', '3'),
+      ]) {
+        await tester.enterText(key('feesAndLimits.$field'), value);
+      }
+      await tester.ensureVisible(key('feesAndLimits.save'));
+      await tester.tap(key('feesAndLimits.save'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expect(key('settingsNotSet'), findsNothing);
+    });
+
+    testWidgets('an Agent gets the bar without a button and no pop-up',
+        (tester) async {
+      await pumpShell(
+        tester,
+        session: agentSession,
+        financialSettings: unset(),
+      );
+
+      expect(key('settingsReminder'), findsNothing);
+      expect(key('settingsNotSet'), findsOneWidget);
+      expect(key('settingsNotSet.setNow'), findsNothing);
+      expect(
+        find.textContaining('A manager must set the financial settings'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('settings already set show no reminder', (tester) async {
+      await pumpShell(tester);
+
+      expect(key('settingsReminder'), findsNothing);
+      expect(key('settingsNotSet'), findsNothing);
     });
   });
 }

@@ -89,12 +89,93 @@ void main() {
         (tester) async {
       await pumpPage(tester);
 
-      await tapKey(tester, 'feesAndLimits.feeEnabled');
+      await tapKey(tester, 'feesAndLimits.feeEnabled.off');
       await save(tester);
 
       expect(backend.saves.single['withdrawalFeeEnabled'], isFalse);
       expect(backend.saves.single['withdrawalFeeType'], 'FLAT');
       expect(backend.saves.single['withdrawalFeeValue'], 2.0);
+    });
+
+    testWidgets('settings never saved start blank, with nothing picked',
+        (tester) async {
+      FinancialSettings? saved;
+      final settings = FakeFinancialSettingsBackend()
+        ..settings = FakeFinancialSettingsBackend.unsetJson();
+      backend = settings;
+      loans = FakeLoanBackend();
+      tester.view.physicalSize = const Size(1400, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: FinancialSettingsPage(
+            api: settings.api,
+            loanApi: loans.api,
+            onSaved: (value) => saved = value,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(key('feesAndLimits.notSet'), findsOneWidget);
+      expect(fieldText(tester, 'feesAndLimits.dailyLimit'), '');
+      expect(fieldText(tester, 'feesAndLimits.months'), '');
+
+      await save(tester);
+      expect(key('feesAndLimits.feeEnabledMissing'), findsOneWidget);
+      expect(find.text('Enter an amount, like 20 or 20.50'), findsWidgets);
+      expect(settings.saves, isEmpty);
+
+      await tapKey(tester, 'feesAndLimits.feeEnabled.on');
+      await save(tester);
+      expect(key('feesAndLimits.feeEnabledMissing'), findsNothing);
+      expect(key('feesAndLimits.feeTypeMissing'), findsOneWidget);
+
+      await tapKey(tester, 'feesAndLimits.feeType.percentage');
+      for (final (field, value) in [
+        ('fee', '1.5'),
+        ('minBalance', '20'),
+        ('dailyLimit', '10000'),
+        ('share', '50'),
+        ('firstDeposit', '100'),
+        ('months', '3'),
+      ]) {
+        await tester.enterText(key('feesAndLimits.$field'), value);
+      }
+      await save(tester);
+
+      expect(settings.saves.single['withdrawalFeeEnabled'], isTrue);
+      expect(settings.saves.single['withdrawalFeeType'], 'PERCENTAGE');
+      expect(settings.saves.single['version'], 1);
+      expect(saved?.configured, isTrue);
+      expect(key('feesAndLimits.notSet'), findsNothing);
+    });
+
+    testWidgets('with no fee chosen, the unpicked type goes as a fixed 0',
+        (tester) async {
+      await pumpPage(
+        tester,
+        settings: FakeFinancialSettingsBackend()
+          ..settings = FakeFinancialSettingsBackend.unsetJson(),
+      );
+
+      await tapKey(tester, 'feesAndLimits.feeEnabled.off');
+      for (final (field, value) in [
+        ('minBalance', '20'),
+        ('dailyLimit', '10000'),
+        ('share', '50'),
+        ('firstDeposit', '100'),
+        ('months', '0'),
+      ]) {
+        await tester.enterText(key('feesAndLimits.$field'), value);
+      }
+      await save(tester);
+
+      expect(backend.saves.single['withdrawalFeeEnabled'], isFalse);
+      expect(backend.saves.single['withdrawalFeeType'], 'FLAT');
+      expect(backend.saves.single['withdrawalFeeValue'], 0.0);
     });
 
     testWidgets('values are checked before they are sent', (tester) async {
@@ -248,6 +329,30 @@ void main() {
       expect(settings.withdrawalFeeHundredths, 125);
       expect(settings.toUpdateJson()['withdrawalFeeValue'], 1.25);
       expect(settings.updatedBy, 'PC0012');
+    });
+
+    test('settings never saved read with no fee choices', () {
+      final settings = FinancialSettings.fromJson(
+          FakeFinancialSettingsBackend.unsetJson())!;
+
+      expect(settings.configured, isFalse);
+      expect(settings.withdrawalFeeEnabled, isNull);
+      expect(settings.withdrawalFeePercentage, isNull);
+    });
+
+    test('a backend without the configured flag counts as set', () {
+      final settings = FinancialSettings.fromJson(
+          FakeFinancialSettingsBackend.settingsJson()..remove('configured'))!;
+
+      expect(settings.configured, isTrue);
+    });
+
+    test('set settings must carry both fee choices', () {
+      expect(
+        FinancialSettings.fromJson(FakeFinancialSettingsBackend.settingsJson()
+          ..['withdrawalFeeEnabled'] = null),
+        isNull,
+      );
     });
 
     test('an unknown fee type or a missing version is not read', () {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../loans/loan_api.dart';
+import 'financial_settings.dart';
 import 'financial_settings_api.dart';
 import 'financial_settings_page_state.dart';
 
@@ -12,10 +13,14 @@ class FinancialSettingsPage extends StatefulWidget {
     super.key,
     required this.api,
     required this.loanApi,
+    this.onSaved,
   });
 
   final FinancialSettingsApi api;
   final LoanApi loanApi;
+
+  /// After the fees and limits are saved.
+  final ValueChanged<FinancialSettings>? onSaved;
 
   @override
   State<FinancialSettingsPage> createState() => FinancialSettingsPageState();

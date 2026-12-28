@@ -53,7 +53,7 @@ class FinancialSettingsPageState extends State<FinancialSettingsPage>
             child: IndexedStack(
               index: _tabs.index,
               children: [
-                FeesAndLimitsTab(api: widget.api),
+                FeesAndLimitsTab(api: widget.api, onSaved: widget.onSaved),
                 ProductsTab(
                   api: widget.loanApi,
                   isManager: true,

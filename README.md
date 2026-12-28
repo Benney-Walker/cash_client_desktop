@@ -463,6 +463,16 @@ test/                  mirrors lib/
   so the desktop asked for `GET`/`PUT /api/v1/financial-settings` (session
   log, "For the banking backend session"); the counter reads the same
   `GET` for its fee and first-deposit notes.
+- **2026-12-28** Financial settings first (Ben's decisions): the banking
+  backend starts the settings empty (`configured` false) and refuses other
+  changes with 409 `FINANCIAL_SETTINGS_NOT_SET` until a Manager saves them.
+  After sign-in, a Manager gets a pop-up, "Set the financial settings
+  first", with Later and "Go to Financial settings"; after Later a yellow
+  bar with "Set them now" stays on every page until they're saved. Agents
+  get the bar without a button. Fees and limits starts blank with neither
+  fee choice made; with "No fee" chosen and no type picked, a fixed fee of
+  0 is sent (the backend needs a type). A refused change says a manager
+  must set the financial settings first.
 
 ## Known limitations
 

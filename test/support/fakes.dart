@@ -230,7 +230,8 @@ final pngBytes = Uint8List.fromList(
 final jpegBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 5, 6, 7]);
 
 /// APIs on fake backends, for widget tests that only need the app to start.
-Apis fakeApis() {
+/// [financialSettings] replaces the settings backend (set by default).
+Apis fakeApis({FakeFinancialSettingsBackend? financialSettings}) {
   final staff = FakeStaffBackend();
   return Apis(
     staff: staff.api,
@@ -243,7 +244,8 @@ Apis fakeApis() {
     collectors: FakeCollectorBackend().api,
     loans: FakeLoanBackend().api,
     reports: FakeReportBackend().api,
-    financialSettings: FakeFinancialSettingsBackend().api,
+    financialSettings:
+        (financialSettings ?? FakeFinancialSettingsBackend()).api,
   );
 }
 

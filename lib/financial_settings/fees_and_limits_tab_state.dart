@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../api/api_exception.dart';
 import '../api/error_codes.dart';
-import '../common/brand_switch.dart';
 import '../common/dates.dart';
 import '../common/error_banner.dart';
+import '../common/info_note.dart';
 import '../common/labelled_field.dart';
 import '../common/main_button.dart';
 import '../common/money.dart';
@@ -35,8 +35,11 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
   final _share = TextEditingController();
   final _firstDeposit = TextEditingController();
   final _months = TextEditingController();
-  bool _feeEnabled = false;
-  bool _feePercentage = false;
+  bool? _feeEnabled;
+  bool? _feePercentage;
+
+  /// Set by a Save, so an unmade fee choice shows its message.
+  bool _triedSave = false;
 
   bool _saving = false;
   Object? _saveError;
@@ -84,8 +87,23 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
   /// Puts [settings] in the fields; call inside setState.
   void _show(FinancialSettings settings) {
     _settings = settings;
+    _triedSave = false;
     _feeEnabled = settings.withdrawalFeeEnabled;
     _feePercentage = settings.withdrawalFeePercentage;
+    if (!settings.configured) {
+      // Never saved: the backend's zeros are placeholders, not choices.
+      for (final controller in [
+        _fee,
+        _minBalance,
+        _dailyLimit,
+        _share,
+        _firstDeposit,
+        _months,
+      ]) {
+        controller.clear();
+      }
+      return;
+    }
     _fee.text = _hundredthsText(settings.withdrawalFeeHundredths);
     _minBalance.text = _moneyText(settings.withdrawalMinBalance);
     _dailyLimit.text = _moneyText(settings.withdrawalDailyLimit);
@@ -101,17 +119,21 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
 
   Future<void> _save() async {
     final current = _settings;
-    if (current == null || _saving || !_form.currentState!.validate()) {
-      return;
-    }
+    if (current == null || _saving) return;
+    setState(() => _triedSave = true);
+    final fieldsValid = _form.currentState!.validate();
+    if (!fieldsValid || _feeChoiceMissing || _feeTypeMissing) return;
+    final feeOn = _feeEnabled == true;
     final changed = FinancialSettings(
       initialShareAmount: Money.parse(_share.text)!,
       minFirstDeposit: Money.parse(_firstDeposit.text)!,
       withdrawalMinBalance: Money.parse(_minBalance.text)!,
       withdrawalDailyLimit: Money.parse(_dailyLimit.text)!,
-      withdrawalFeeEnabled: _feeEnabled,
-      withdrawalFeePercentage: _feePercentage,
-      withdrawalFeeHundredths: Money.parse(_fee.text)!.pesewas,
+      withdrawalFeeEnabled: feeOn,
+      // With the fee off its type and value are kept but not charged; a
+      // never-chosen type is sent as a fixed amount of 0.
+      withdrawalFeePercentage: _feePercentage ?? false,
+      withdrawalFeeHundredths: Money.parse(_fee.text)?.pesewas ?? 0,
       loanMinMembershipMonths: int.parse(_months.text),
       version: current.version,
     );
@@ -127,6 +149,7 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
         _show(saved);
         _justSaved = true;
       });
+      widget.onSaved?.call(saved);
     } catch (error) {
       if (mounted) setState(() => _saveError = error);
     } finally {
@@ -141,14 +164,19 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
     return null;
   }
 
+  bool get _feeChoiceMissing => _feeEnabled == null;
+
+  bool get _feeTypeMissing => _feeEnabled == true && _feePercentage == null;
+
   String? _feeProblem(String? text) {
+    if (_feeEnabled != true) return null;
     final value = Money.parse(text ?? '');
     if (value == null) {
-      return _feePercentage
+      return _feePercentage == true
           ? 'Enter a percentage, like 1.5'
           : 'Enter an amount, like 2 or 2.50';
     }
-    if (_feePercentage && value.pesewas > _maxPercentHundredths) {
+    if (_feePercentage == true && value.pesewas > _maxPercentHundredths) {
       return "Can't be more than 100%";
     }
     return null;
@@ -188,6 +216,15 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
         key: const Key(_k),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          if (!settings.configured) ...[
+            const InfoNote(
+              key: Key('$_k.notSet'),
+              text: "These settings haven't been set yet. Nothing can be "
+                  'recorded until a manager saves them: choose every value, '
+                  'then save.',
+            ),
+            const SizedBox(height: 16),
+          ],
           _withdrawalsCard(),
           const SizedBox(height: 16),
           Wrap(
@@ -257,21 +294,49 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
         ),
       );
 
+  Widget _choiceMissing(String key, String text) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          text,
+          key: Key('$_k.$key'),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.error,
+            fontSize: 12,
+          ),
+        ),
+      );
+
   Widget _withdrawalsCard() => OutlinedSection(
         title: 'Withdrawals',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Expanded(child: Text('Withdrawal fee')),
-                BrandSwitch(
-                  key: const Key('$_k.feeEnabled'),
-                  value: _feeEnabled,
-                  onChanged: (on) => setState(() => _feeEnabled = on),
+            const Text('Withdrawal fee'),
+            const SizedBox(height: 8),
+            SegmentedButton<bool>(
+              key: const Key('$_k.feeEnabled'),
+              segments: const [
+                ButtonSegment(
+                  value: true,
+                  label: Text('Charge a fee', key: Key('$_k.feeEnabled.on')),
+                ),
+                ButtonSegment(
+                  value: false,
+                  label: Text('No fee', key: Key('$_k.feeEnabled.off')),
                 ),
               ],
+              selected: {?_feeEnabled},
+              emptySelectionAllowed: true,
+              showSelectedIcon: false,
+              onSelectionChanged: (selected) => setState(
+                () => _feeEnabled = selected.isEmpty ? null : selected.single,
+              ),
             ),
+            if (_triedSave && _feeChoiceMissing)
+              _choiceMissing(
+                'feeEnabledMissing',
+                'Choose whether withdrawals carry a fee',
+              ),
             const SizedBox(height: 12),
             SegmentedButton<bool>(
               key: const Key('$_k.feeType'),
@@ -288,13 +353,21 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
                   ),
                 ),
               ],
-              selected: {_feePercentage},
+              selected: {?_feePercentage},
+              emptySelectionAllowed: true,
               showSelectedIcon: false,
-              onSelectionChanged: _feeEnabled
-                  ? (selected) =>
-                      setState(() => _feePercentage = selected.single)
+              onSelectionChanged: _feeEnabled == true
+                  ? (selected) => setState(
+                        () => _feePercentage =
+                            selected.isEmpty ? null : selected.single,
+                      )
                   : null,
             ),
+            if (_triedSave && _feeTypeMissing)
+              _choiceMissing(
+                'feeTypeMissing',
+                'Choose a fixed amount or a percentage',
+              ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 16,
@@ -302,13 +375,13 @@ class FeesAndLimitsTabState extends State<FeesAndLimitsTab> {
               children: [
                 _field(
                   key: 'fee',
-                  label: _feePercentage
+                  label: _feePercentage == true
                       ? 'Fee (% of the amount)'
                       : 'Fee per withdrawal',
                   controller: _fee,
-                  prefix: _feePercentage ? null : 'GH₵ ',
-                  suffix: _feePercentage ? '%' : null,
-                  enabled: _feeEnabled,
+                  prefix: _feePercentage == true ? null : 'GH₵ ',
+                  suffix: _feePercentage == true ? '%' : null,
+                  enabled: _feeEnabled == true,
                   validator: _feeProblem,
                 ),
                 _field(

@@ -8,6 +8,11 @@ import '../common/money.dart';
 /// member waits before borrowing. Managers change them on the Financial
 /// settings page; the backend checks [version] so an edit made from an
 /// out-of-date copy is refused.
+///
+/// They start empty ([configured] false) until a Manager saves them once,
+/// and the backend refuses other changes until then (409
+/// `FINANCIAL_SETTINGS_NOT_SET`). While empty the amounts are 0 and the fee
+/// choices null.
 @immutable
 class FinancialSettings {
   const FinancialSettings({
@@ -20,6 +25,7 @@ class FinancialSettings {
     required this.withdrawalFeeHundredths,
     required this.loanMinMembershipMonths,
     required this.version,
+    this.configured = true,
     this.updatedAt,
     this.updatedBy,
   });
@@ -40,30 +46,37 @@ class FinancialSettings {
 
   /// The most that can be withdrawn from one account in a day.
   final Money withdrawalDailyLimit;
-  final bool withdrawalFeeEnabled;
+  /// Null while the settings have never been saved.
+  final bool? withdrawalFeeEnabled;
 
-  /// True for a percentage of the amount, false for a fixed amount.
-  final bool withdrawalFeePercentage;
+  /// True for a percentage of the amount, false for a fixed amount; null
+  /// while the settings have never been saved.
+  final bool? withdrawalFeePercentage;
 
   /// The fee in hundredths: pesewas for a fixed fee, hundredths of a
   /// percent otherwise (150 is 1.5%).
   final int withdrawalFeeHundredths;
   final int loanMinMembershipMonths;
   final int version;
+
+  /// False until a Manager first saves the settings. A backend that
+  /// doesn't send it (before 28 December 2026) had them set already.
+  final bool configured;
   final DateTime? updatedAt;
 
   /// The staff ID of whoever saved last.
   final String? updatedBy;
 
   /// The body of `PUT /api/v1/financial-settings`: every value and the
-  /// version last read.
+  /// version last read. The form makes sure both fee choices are made.
   Map<String, Object> toUpdateJson() => {
         'initialShareAmount': initialShareAmount.toJson(),
         'minFirstDeposit': minFirstDeposit.toJson(),
         'withdrawalMinBalance': withdrawalMinBalance.toJson(),
         'withdrawalDailyLimit': withdrawalDailyLimit.toJson(),
-        'withdrawalFeeEnabled': withdrawalFeeEnabled,
-        'withdrawalFeeType': withdrawalFeePercentage ? _percentage : _flat,
+        'withdrawalFeeEnabled': withdrawalFeeEnabled == true,
+        'withdrawalFeeType':
+            withdrawalFeePercentage == true ? _percentage : _flat,
         'withdrawalFeeValue': withdrawalFeeHundredths / _hundredthsPerUnit,
         'loanMinMembershipMonths': loanMinMembershipMonths,
         'version': version,
@@ -81,12 +94,17 @@ class FinancialSettings {
     final feeValue = json['withdrawalFeeValue'];
     final months = json['loanMinMembershipMonths'];
     final version = json['version'];
+    final configuredValue = json['configured'];
+    final configured = configuredValue is bool ? configuredValue : true;
+    final feeChoicesRead = configured
+        ? feeEnabled is bool && (feeType == _flat || feeType == _percentage)
+        : (feeEnabled == null || feeEnabled is bool) &&
+            (feeType == null || feeType == _flat || feeType == _percentage);
     if (share == null ||
         firstDeposit == null ||
         minBalance == null ||
         dailyLimit == null ||
-        feeEnabled is! bool ||
-        (feeType != _flat && feeType != _percentage) ||
+        !feeChoicesRead ||
         feeValue is! num ||
         months is! int ||
         version is! int) {
@@ -98,11 +116,12 @@ class FinancialSettings {
       minFirstDeposit: firstDeposit,
       withdrawalMinBalance: minBalance,
       withdrawalDailyLimit: dailyLimit,
-      withdrawalFeeEnabled: feeEnabled,
-      withdrawalFeePercentage: feeType == _percentage,
+      withdrawalFeeEnabled: feeEnabled as bool?,
+      withdrawalFeePercentage: feeType == null ? null : feeType == _percentage,
       withdrawalFeeHundredths: (feeValue * _hundredthsPerUnit).round(),
       loanMinMembershipMonths: months,
       version: version,
+      configured: configured,
       updatedAt:
           updatedAt == null ? null : DateTime.tryParse(updatedAt)?.toLocal(),
       updatedBy: jsonTextAsSent(json['updatedBy']),

@@ -34,6 +34,7 @@ abstract final class ErrorCodes {
 
   // Financial settings.
   static const settingsChanged = 'SETTINGS_CHANGED';
+  static const financialSettingsNotSet = 'FINANCIAL_SETTINGS_NOT_SET';
   static const minFirstDepositBelowShareAmount =
       'MIN_FIRST_DEPOSIT_BELOW_SHARE_AMOUNT';
   static const withdrawalFeePercentTooHigh = 'WITHDRAWAL_FEE_PERCENT_TOO_HIGH';

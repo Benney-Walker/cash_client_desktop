@@ -5,7 +5,10 @@ import '../auth/auth_session.dart';
 import '../branches/branches_page.dart';
 import '../collectors/collectors_page.dart';
 import '../dashboard/dashboard_page.dart';
+import '../financial_settings/financial_settings.dart';
 import '../financial_settings/financial_settings_page.dart';
+import '../financial_settings/settings_not_set_bar.dart';
+import '../financial_settings/settings_reminder_dialog.dart';
 import '../loans/loans_page.dart';
 import '../members/members_page.dart';
 import '../reports/reports_page.dart';
@@ -23,6 +26,46 @@ class AppShellState extends State<AppShell> {
 
   /// The Approvals tab to open, set when a dashboard card leads there.
   int _approvalsTab = 0;
+
+  /// True while the financial settings have never been saved: the backend
+  /// refuses other changes until a Manager saves them (28 December 2026).
+  bool _settingsNotSet = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkFinancialSettings();
+  }
+
+  Future<void> _checkFinancialSettings() async {
+    final FinancialSettings settings;
+    try {
+      settings = await widget.apis.financialSettings.fetch();
+    } catch (_) {
+      // Without the read there's nothing to remind about; an action the
+      // backend refuses still explains why.
+      return;
+    }
+    if (!mounted || settings.configured) return;
+    setState(() => _settingsNotSet = true);
+    if (_isManager) await _remindToSetSettings();
+  }
+
+  Future<void> _remindToSetSettings() async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => const SettingsReminderDialog(),
+    );
+    if (go == true && mounted) _openFinancialSettings();
+  }
+
+  void _openFinancialSettings() => setState(() {
+        _section = AppSection.financialSettings;
+        _approvalsTab = 0;
+      });
+
+  void _settingsSaved(FinancialSettings settings) =>
+      setState(() => _settingsNotSet = !settings.configured);
 
   void _openFromDashboard(DashboardTarget target) {
     final (section, tab) = switch (target) {
@@ -84,7 +127,19 @@ class AppShellState extends State<AppShell> {
             staffName: widget.session.staffName,
             roleLabel: widget.session.role?.label ?? '',
           ),
-          Expanded(child: _page(current)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_settingsNotSet &&
+                    current != AppSection.financialSettings)
+                  SettingsNotSetBar(
+                    onSetNow: _isManager ? _openFinancialSettings : null,
+                  ),
+                Expanded(child: _page(current)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -151,6 +206,7 @@ class AppShellState extends State<AppShell> {
         AppSection.financialSettings => FinancialSettingsPage(
             api: widget.apis.financialSettings,
             loanApi: widget.apis.loans,
+            onSaved: _settingsSaved,
           ),
         AppSection.settings => SettingsScreen(
             session: widget.session,
