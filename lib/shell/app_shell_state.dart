@@ -97,7 +97,6 @@ class AppShellState extends State<AppShell> {
             approvalApi: widget.apis.approvals,
             reportApi: widget.apis.reports,
             isManager: _isManager,
-            scopeBranch: _scopeBranch,
           ),
         AppSection.reports => ReportsPage(
             api: widget.apis.reports,

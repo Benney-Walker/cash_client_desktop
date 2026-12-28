@@ -60,7 +60,7 @@ void main() {
       ]
       ..profiles['m-ama'] =
           profile ?? FakeMemberBackend.profileJson(id: 'm-ama')
-      ..kycRecords.addAll({if (kyc != null) 'm-ama': kyc});
+      ..kycRecords.addAll({'m-ama': ?kyc});
   }
 
   Map<String, dynamic> rejected({String registeredBy = 'STF0020'}) =>

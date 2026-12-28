@@ -22,7 +22,6 @@ class MembersPage extends StatefulWidget {
     this.approvalApi,
     this.reportApi,
     this.isManager = false,
-    this.scopeBranch,
     this.pickImage = pickKycImageFile,
     this.acceptDrops = true,
   });
@@ -32,10 +31,6 @@ class MembersPage extends StatefulWidget {
 
   /// The signed-in staff member, for who may re-upload a rejected ID.
   final String staffId;
-
-  /// An Agent's branch, shown beside the title: their member list is that
-  /// branch.
-  final String? scopeBranch;
 
   /// For Managers, to say when a member has a change waiting in
   /// Approvals.

@@ -41,9 +41,7 @@ class MembersPageState extends State<MembersPage> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: PageTitle('Members', scopeBranch: widget.scopeBranch),
-              ),
+              const Expanded(child: PageTitle('Members')),
               MainButton(
                 key: const Key('members.register'),
                 onPressed: () => setState(() => _registering = true),

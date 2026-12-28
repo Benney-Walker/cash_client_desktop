@@ -150,7 +150,7 @@ class MemberApi {
   /// [branchId] out: another branch is 403).
   Future<MemberSearchPage> listMembers({String? branchId, int page = 0}) async {
     final uri = apiUri(_baseUrl, membersPath, {
-      if (branchId != null) 'branchId': branchId,
+      'branchId': ?branchId,
       'page': '$page',
       'size': '$pageSize',
     });
