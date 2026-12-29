@@ -31,6 +31,8 @@ class AppInfo {
     );
   }
 
+  static const _appName = 'Cash Client';
+
   final String version;
   final String buildNumber;
   final String apiBaseUrl;
@@ -54,6 +56,7 @@ class AppInfo {
     return '$version (build $buildNumber)';
   }
 
-  String get serverLabel =>
-      apiBaseUrl.isEmpty ? 'Not set up yet' : apiBaseUrl;
+  /// For Settings: "Cash Client 1.0.0", without the build number.
+  String get appVersionLabel =>
+      version.isEmpty ? _appName : '$_appName $version';
 }

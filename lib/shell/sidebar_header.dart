@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../common/brand_mark.dart';
 import 'sidebar_palette.dart';
 
-/// The top of the sidebar: the "CC" mark, "Cash Client" with the credit
-/// union's name under it, and the collapse/expand button.
+/// The top of the sidebar: the "CC" mark, the credit union's name with
+/// "Cash Client" small under it (just "Cash Client" before setup), and the
+/// collapse/expand button.
 class SidebarHeader extends StatelessWidget {
   const SidebarHeader({
     super.key,
@@ -18,6 +19,7 @@ class SidebarHeader extends StatelessWidget {
   final VoidCallback onToggle;
 
   static const double _markSize = 36;
+  static const _appName = 'Cash Client';
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +44,18 @@ class SidebarHeader extends StatelessWidget {
       );
     }
 
+    // Once set up, the credit union's name leads and the app's name sits
+    // small under it (Ben, 29 December 2026).
+    final hasCreditUnion = creditUnionName.isNotEmpty;
+    final titleStyle = textTheme.titleMedium?.copyWith(
+      color: palette.text,
+      fontWeight: FontWeight.w700,
+    );
+    final subtitleStyle = textTheme.bodySmall?.copyWith(
+      fontSize: 12,
+      color: palette.subtle,
+    );
+
     return Row(
       children: [
         const BrandMark(size: _markSize),
@@ -51,24 +65,19 @@ class SidebarHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Cash Client',
+                hasCreditUnion ? creditUnionName : _appName,
+                key: hasCreditUnion ? const Key('shell.creditUnion') : null,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(
-                  color: palette.text,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: titleStyle,
               ),
-              if (creditUnionName.isNotEmpty)
+              if (hasCreditUnion)
                 Text(
-                  creditUnionName,
-                  key: const Key('shell.creditUnion'),
+                  _appName,
+                  key: const Key('shell.appName'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
-                    color: palette.subtle,
-                  ),
+                  style: subtitleStyle,
                 ),
             ],
           ),

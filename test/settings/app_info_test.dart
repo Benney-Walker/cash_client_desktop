@@ -25,9 +25,9 @@ void main() {
     expect(info(version: '', buildNumber: '').versionLabel, 'Unknown');
   });
 
-  test('shows the server address, or says it is not set', () {
-    expect(info().serverLabel, 'https://api.test.example');
-    expect(info(apiBaseUrl: '').serverLabel, 'Not set up yet');
+  test('Settings shows the app name and version without the build', () {
+    expect(info().appVersionLabel, 'Cash Client 1.2.0');
+    expect(info(version: '').appVersionLabel, 'Cash Client');
   });
 
   test('takes the credit union and server from the config', () {
@@ -37,7 +37,7 @@ void main() {
     );
 
     expect(configured.creditUnionName, 'Tarkwa Credit Union');
-    expect(configured.serverLabel, 'https://api.tarkwacu.com');
+    expect(configured.apiBaseUrl, 'https://api.tarkwacu.com');
     expect(configured.versionLabel, '1.2.0 (build 7)');
   });
 }

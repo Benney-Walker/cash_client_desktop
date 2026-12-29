@@ -8,14 +8,12 @@ import 'account_section.dart';
 import 'app_info.dart';
 import 'appearance_section.dart';
 import 'settings_section.dart';
+import 'sidebar_section.dart';
 import 'theme_controller.dart';
 
-/// Settings (chosen design 19 C): one 720 px column of parts, each under a
-/// small capital heading with a hairline below it.
-///
-/// The agreed order is Account, Password, Appearance, About. Password reset
-/// is kept out of the app for now (owner decision 13 November 2026), so
-/// there's no Password card.
+/// Settings (chosen design A, 29 December 2026): an Account card across
+/// the top with Sign out, the Theme and Sidebar cards side by side, and
+/// the credit union with the app's version at the bottom.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -36,8 +34,8 @@ class SettingsScreen extends StatelessWidget {
   final SidebarController sidebar;
   final AppInfo appInfo;
 
-  static const double _maxContentWidth = 720;
-  static const double _gap = 20;
+  static const double _maxContentWidth = 880;
+  static const double _gap = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +47,6 @@ class SettingsScreen extends StatelessWidget {
         children: [
           SettingsSection(
             key: const Key('settings.account'),
-            title: 'Account',
             child: AccountSection(
               session: session,
               branchName: branchName,
@@ -57,15 +54,32 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: _gap),
-          SettingsSection(
+          IntrinsicHeight(
             key: const Key('settings.appearance'),
-            title: 'Appearance',
-            child: AppearanceSection(theme: theme, sidebar: sidebar),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SettingsSection(
+                    key: const Key('settings.themeCard'),
+                    title: 'Theme',
+                    child: AppearanceSection(theme: theme),
+                  ),
+                ),
+                const SizedBox(width: _gap),
+                Expanded(
+                  child: SettingsSection(
+                    key: const Key('settings.sidebar'),
+                    title: 'Sidebar',
+                    child: SidebarSection(sidebar: sidebar),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: _gap),
           SettingsSection(
             key: const Key('settings.about'),
-            title: 'About',
             child: AboutSection(appInfo: appInfo),
           ),
         ],

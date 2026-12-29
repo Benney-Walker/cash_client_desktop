@@ -1,28 +1,42 @@
 import 'package:flutter/material.dart';
 
-import '../common/small_caps_heading.dart';
+import '../theme/app_theme.dart';
 
-/// One part of Settings (chosen design 19 C): a small grey capital heading,
-/// the content, and a hairline under it.
+/// One card of Settings (chosen design A, 29 December 2026): a 12 px
+/// rounded card with a hairline border, and a bold [title] when it has
+/// one.
 class SettingsSection extends StatelessWidget {
-  const SettingsSection({super.key, required this.title, required this.child});
+  const SettingsSection({super.key, this.title, required this.child});
 
-  final String title;
+  final String? title;
   final Widget child;
+
+  static const double _padding = 18;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final title = this.title;
     return Container(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(_padding),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SmallCapsHeading(title),
-          const SizedBox(height: 12),
+          if (title != null) ...[
+            Text(
+              title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+          ],
           child,
         ],
       ),

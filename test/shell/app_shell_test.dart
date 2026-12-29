@@ -72,6 +72,21 @@ void main() {
     expect(find.text('Cash Client'), findsOneWidget);
   });
 
+  testWidgets("the credit union's name leads, the app's name small under it",
+      (tester) async {
+    await pumpShell(tester);
+
+    final union = tester.widget<Text>(find.byKey(const Key('shell.creditUnion')));
+    final app = tester.widget<Text>(find.byKey(const Key('shell.appName')));
+    expect(union.data, 'Tarkwa Credit Union');
+    expect(app.data, 'Cash Client');
+    expect(union.style!.fontSize!, greaterThan(app.style!.fontSize!));
+    expect(
+      tester.getTopLeft(find.byKey(const Key('shell.creditUnion'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('shell.appName'))).dy),
+    );
+  });
+
   testWidgets('lists every section in its group order', (tester) async {
     await pumpShell(tester);
 

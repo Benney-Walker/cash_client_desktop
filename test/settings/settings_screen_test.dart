@@ -152,14 +152,14 @@ void main() {
     await pumpSettings(tester);
 
     expect(rememberSwitch(tester).value, isTrue);
-    expect(find.text('Remember sidebar state'), findsOneWidget);
+    expect(find.text('Remember open or closed'), findsOneWidget);
   });
 
   testWidgets('tapping the row turns remembering off and saves it',
       (tester) async {
     await pumpSettings(tester);
 
-    await tester.tap(find.text('Remember sidebar state'));
+    await tester.tap(find.text('Remember open or closed'));
     await tester.pumpAndSettle();
 
     expect(sidebar.remember, isFalse);
@@ -176,12 +176,16 @@ void main() {
     expect(sidebar.remember, isFalse);
   });
 
-  testWidgets('each part has a small capital heading', (tester) async {
+  testWidgets('Theme and Sidebar are cards side by side', (tester) async {
     await pumpSettings(tester);
 
-    expect(find.text('ACCOUNT'), findsOneWidget);
-    expect(find.text('APPEARANCE'), findsOneWidget);
-    expect(find.text('ABOUT'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text('Sidebar'), findsOneWidget);
+    final theme = tester.getTopLeft(find.byKey(const Key('settings.themeCard')));
+    final sidebarCard =
+        tester.getTopLeft(find.byKey(const Key('settings.sidebar')));
+    expect(theme.dy, sidebarCard.dy);
+    expect(theme.dx, lessThan(sidebarCard.dx));
   });
 
   testWidgets('shows a saved off choice', (tester) async {
@@ -190,26 +194,22 @@ void main() {
     expect(rememberSwitch(tester).value, isFalse);
   });
 
-  testWidgets('About shows the version and the server', (tester) async {
+  testWidgets('About shows the version without the build or the server',
+      (tester) async {
     await pumpSettings(tester);
 
     expect(
       find.descendant(
         of: find.byKey(const Key('settings.version')),
-        matching: find.text('1.0.0 (build 1)'),
+        matching: find.text('Cash Client 1.0.0'),
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('settings.server')),
-        matching: find.text('https://api.test.example'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('build'), findsNothing);
+    expect(find.text('https://api.test.example'), findsNothing);
   });
 
-  testWidgets('About shows the credit union once the computer is set up',
+  testWidgets('About leads with the credit union once the computer is set up',
       (tester) async {
     await pumpSettings(
       tester,
@@ -227,12 +227,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: find.byKey(const Key('settings.server')),
-        matching: find.text('https://api.tarkwacu.com'),
-      ),
-      findsOneWidget,
+      tester.getTopLeft(find.byKey(const Key('settings.creditUnion'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('settings.version'))).dy),
     );
+    expect(find.text('https://api.tarkwacu.com'), findsNothing);
   });
 
   testWidgets('About leaves the credit union out before setup',

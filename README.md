@@ -478,6 +478,12 @@ test/                  mirrors lib/
   `GET /actuator/health` every 8 minutes, without a token, so the host
   doesn't put the backend to sleep. A failed call is let go; the next one
   tries again. It stops at sign-out.
+- **2026-12-29** Ben's decisions: once set up, the sidebar leads with the
+  credit union's name, with "Cash Client" small under it. Settings
+  redesigned (option A): an Account card across the top with Sign out, the
+  Theme and Sidebar cards side by side, and the credit union with "Cash
+  Client 1.0.0" at the bottom; the build number and the server address are
+  no longer shown there.
 
 ## Known limitations
 
