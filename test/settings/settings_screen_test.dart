@@ -199,11 +199,8 @@ void main() {
     await pumpSettings(tester);
 
     expect(
-      find.descendant(
-        of: find.byKey(const Key('settings.version')),
-        matching: find.text('Cash Client 1.0.0'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(find.byKey(const Key('settings.version'))).data,
+      'Cash Client 1.0.0',
     );
     expect(find.textContaining('build'), findsNothing);
     expect(find.text('https://api.test.example'), findsNothing);
@@ -220,11 +217,8 @@ void main() {
     );
 
     expect(
-      find.descendant(
-        of: find.byKey(const Key('settings.creditUnion')),
-        matching: find.text('Tarkwa Credit Union'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(find.byKey(const Key('settings.creditUnion'))).data,
+      'Tarkwa Credit Union',
     );
     expect(
       tester.getTopLeft(find.byKey(const Key('settings.creditUnion'))).dy,
