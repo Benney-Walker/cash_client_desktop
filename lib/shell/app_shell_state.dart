@@ -19,6 +19,7 @@ import '../reports/reports_page.dart';
 import '../settings/settings_screen.dart';
 import '../staff/staff_page.dart';
 import '../submissions/submissions_page.dart';
+import '../submissions/submissions_tab.dart';
 import '../transactions/transactions_page.dart';
 import 'app_section.dart';
 import 'app_shell.dart';
@@ -35,6 +36,10 @@ class AppShellState extends State<AppShell> {
 
   /// The Approvals tab to open, set when a dashboard card leads there.
   int _approvalsTab = 0;
+
+  /// The Daily submissions tab to open, set when a dashboard card leads
+  /// there.
+  SubmissionsTab _submissionsTab = SubmissionsTab.waiting;
 
   /// True while the financial settings have never been saved: the backend
   /// refuses other changes until a Manager saves them (28 December 2026).
@@ -103,6 +108,7 @@ class AppShellState extends State<AppShell> {
   void _openFromDashboard(DashboardTarget target) {
     final (section, tab) = switch (target) {
       DashboardTarget.submissions => (AppSection.submissions, 0),
+      DashboardTarget.missedDays => (AppSection.submissions, 0),
       DashboardTarget.idDocuments => (AppSection.approvals, 0),
       DashboardTarget.memberUpdates => (AppSection.approvals, 1),
       DashboardTarget.loanApplications => (AppSection.loans, 0),
@@ -111,6 +117,9 @@ class AppShellState extends State<AppShell> {
     setState(() {
       _section = section;
       _approvalsTab = tab;
+      _submissionsTab = target == DashboardTarget.missedDays
+          ? SubmissionsTab.notSubmitted
+          : SubmissionsTab.waiting;
     });
   }
 
@@ -154,6 +163,7 @@ class AppShellState extends State<AppShell> {
             onSelect: (section) => setState(() {
               _section = section;
               _approvalsTab = 0;
+              _submissionsTab = SubmissionsTab.waiting;
             }),
             onToggle: widget.sidebar.toggle,
             creditUnionName: widget.creditUnionName,
@@ -226,8 +236,10 @@ class AppShellState extends State<AppShell> {
             creditUnionName: widget.creditUnionName,
           ),
         AppSection.submissions => SubmissionsPage(
+            key: ValueKey('submissions-${_submissionsTab.name}'),
             api: widget.apis.submissions,
             scopeBranch: _scopeBranch,
+            initialTab: _submissionsTab,
           ),
         AppSection.staff => StaffPage(
             session: widget.session,

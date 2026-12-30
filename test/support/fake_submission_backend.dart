@@ -18,6 +18,31 @@ class FakeSubmissionBackend {
   final approvals = <(String, num)>[];
   final listCalls = <(String, int)>[];
 
+  /// Days not handed in yet (`GET /api/v1/unsubmitted-collections`), or
+  /// 404 while null, as a backend without the list answers.
+  List<Map<String, dynamic>>? unsubmitted = [];
+  int unsubmittedCalls = 0;
+
+  static Map<String, dynamic> unsubmittedJson(
+    String date, {
+    String collector = 'Kofi Asare',
+    String branch = 'Tarkwa',
+    int payments = 2,
+    num amount = 200,
+    int failedCount = 0,
+  }) =>
+      {
+        'collectorStaffId': 'PC900101',
+        'collectorName': collector,
+        'branchId': 'b-tarkwa',
+        'branchName': branch,
+        'date': date,
+        'paymentCount': payments,
+        'amount': amount,
+        'failedCount': failedCount,
+        'failedAmount': 0,
+      };
+
   static Map<String, dynamic> submissionJson(
     String id, {
     String collector = 'Yaw Owusu',
@@ -27,6 +52,7 @@ class FakeSubmissionBackend {
     num failedAmount = 0,
     num? counted,
     num? overage,
+    String? day = '2026-11-24',
   }) =>
       {
         'submissionId': id,
@@ -34,6 +60,7 @@ class FakeSubmissionBackend {
         'collectorName': collector,
         'branchName': 'Tarkwa',
         'status': status,
+        'collectionDate': day,
         'submittedAt': '2026-11-24T16:40:00',
         'paymentCount': 2,
         'expectedAmount': expected,
@@ -76,6 +103,13 @@ class FakeSubmissionBackend {
 
   late final http.Client _client = MockClient((request) async {
     final path = request.url.path;
+    if (path == SubmissionApi.unsubmittedPath) {
+      unsubmittedCalls++;
+      final rows = unsubmitted;
+      return rows == null
+          ? http.Response(errorBody(404, 'Not found'), 404)
+          : http.Response(jsonEncode(rows), 200);
+    }
     if (!path.startsWith(SubmissionApi.path)) {
       return http.Response(errorBody(404, 'Not found'), 404);
     }

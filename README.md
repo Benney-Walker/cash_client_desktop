@@ -113,7 +113,7 @@ approved device paths and error codes). The check (above) is green.
 | Transactions | ✅ Withdrawal, deposit, share purchase and transfer (09 A), one idempotency key per review, receipts |
 | Approvals | ✅ ID documents and member updates one at a time (15 C), reviewed with `PATCH …/status`. Agents review their own branch's ID documents (banking backend PR #35); member updates stay with Managers |
 | Collectors | ✅ A collector's day on the map with panels (11 B) |
-| Daily submissions | ✅ Waiting and Approved, cash-count helper, approved with `PATCH /api/v1/collector-submissions/{id}/status` (10 B) |
+| Daily submissions | ✅ Waiting, Approved and Not submitted (collectors' earlier days not handed in, 30 December), the day each submission covers, cash-count helper, approved with `PATCH /api/v1/collector-submissions/{id}/status` (10 B) |
 | Loans | ✅ Applications and active loans (12 A); applying in steps (13 B); reviews with `PATCH …/status`. Products moved to Financial settings (28 December) |
 | Reports | ✅ Report cards (14 C), the backend's PDFs to save or print, statements, audit log and trial balance for Managers |
 | Staff | ✅ Cards by role with the person's panel (16 C), Add staff (17 C); edits, roles, `PATCH …/status`, unlock (`DELETE …/lock`), release phone (`DELETE /api/v1/collectors/{id}/device`) |
@@ -491,6 +491,15 @@ test/                  mirrors lib/
   (the app's page-by-page filter is gone); loan applications send an
   `idempotencyKey`, kept for retries of the same application, so a retry
   after a lost answer can't record it twice.
+- **2026-12-30** Collectors' days (Ben's decisions; banking PRs #46 and
+  #47, not merged yet): every submission covers one day, shown on its row
+  ("Day of …") and in its details; approving an earlier day says it
+  doesn't sign the collector out (only today's does). Daily submissions
+  has a third tab, "Not submitted", listing collectors' earlier days not
+  handed in yet (`GET /api/v1/unsubmitted-collections`; today is left
+  out while it's still being collected), and the dashboard has a
+  "Collector days not submitted" card that opens it. A backend without the
+  list counts none and the tab says so.
 
 ## Known limitations
 
@@ -499,10 +508,9 @@ test/                  mirrors lib/
 - **Developer builds** (`API_BASE_URL`) have no setup config, so no reset
   website: "Forgot password?" says so there (Ben: the reset address only
   comes in the signed config).
-- Until the banking backend offers `GET`/`PUT /api/v1/financial-settings`
-  (requested 28 December), Fees and limits says the server doesn't offer
-  them yet, and the counter can't show the withdrawal fee or the
-  first-deposit rules before sending (the result shows the fee charged).
+- The per-day submissions and the Not submitted list need the banking
+  backend's PRs #46 and #47 merged; until then rows show no day and the
+  tab says the server doesn't list days not submitted.
 - macOS builds haven't been run; the first release is Windows only.
 - The macOS menu bar still shows the project name `cash_client_desktop`.
   Changing the product name affects the bundle identifier and is left for

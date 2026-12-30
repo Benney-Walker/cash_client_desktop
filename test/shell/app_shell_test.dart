@@ -447,4 +447,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets("the dashboard's missed-days card opens the Not submitted tab",
+      (tester) async {
+    await pumpShell(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('dashboard.card.missedDays')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('page.submissions')), findsOneWidget);
+    expect(find.byKey(const Key('sub.missedEmpty')), findsOneWidget);
+
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Daily submissions'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sub.missedEmpty')), findsNothing);
+  });
 }

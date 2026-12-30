@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../api/json_values.dart';
+import '../common/dates.dart';
 import '../common/money.dart';
 import 'submission_payment.dart';
 import 'submission_status.dart';
@@ -17,6 +18,7 @@ class CollectorSubmission {
     required this.expectedAmount,
     required this.paymentCount,
     this.branchName,
+    this.collectionDate,
     this.submittedAt,
     this.failedCount = 0,
     this.failedAmount = Money.zero,
@@ -32,6 +34,10 @@ class CollectorSubmission {
   final String collectorName;
   final String? branchName;
   final SubmissionStatus status;
+
+  /// The day the payments were collected (one submission per day since
+  /// banking PR #46); null from a backend without it.
+  final DateTime? collectionDate;
   final DateTime? submittedAt;
   final int paymentCount;
 
@@ -49,6 +55,17 @@ class CollectorSubmission {
 
   bool get waiting => status == SubmissionStatus.submitted;
 
+  /// Whether this is [today]'s day: approving it signs the collector out
+  /// until tomorrow, approving an earlier day doesn't. Without a day
+  /// (an older backend) it counts as today's, as it always was.
+  bool collectedOn(DateTime today) {
+    final day = collectionDate;
+    return day == null ||
+        (day.year == today.year &&
+            day.month == today.month &&
+            day.day == today.day);
+  }
+
   static CollectorSubmission? fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final id = jsonTextAsSent(json['submissionId']);
@@ -64,6 +81,7 @@ class CollectorSubmission {
       collectorName: jsonName(json['collectorName']) ?? 'Collector',
       branchName: jsonName(json['branchName']),
       status: status,
+      collectionDate: parseIsoDate(jsonTextAsSent(json['collectionDate']) ?? ''),
       submittedAt: jsonTime(json['submittedAt']),
       paymentCount: count is int ? count : 0,
       expectedAmount: expected,

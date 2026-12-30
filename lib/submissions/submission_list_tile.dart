@@ -4,8 +4,8 @@ import '../common/dates.dart';
 import '../common/selectable_list_tile.dart';
 import 'submission_models.dart';
 
-/// One collector's day in the list (chosen design 10 B): name, branch and
-/// time, and the expected cash.
+/// One collector's day in the list (chosen design 10 B): name, branch, the
+/// day it covers and when it was sent, and the expected cash.
 class SubmissionListTile extends StatelessWidget {
   const SubmissionListTile({
     super.key,
@@ -21,9 +21,12 @@ class SubmissionListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final when = item.submittedAt;
+    final day = item.collectionDate;
     final details = [
       item.branchName,
-      if (when != null) dateAndTime(when),
+      if (day != null) 'Day of ${isoDate(day)}',
+      if (when != null)
+        day == null ? dateAndTime(when) : 'sent ${dateAndTime(when)}',
     ].whereType<String>().join(' · ');
 
     return SelectableListTile(

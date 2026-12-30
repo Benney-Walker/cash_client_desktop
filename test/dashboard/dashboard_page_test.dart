@@ -85,6 +85,37 @@ void main() {
       expect(backend.lastQuery(DashboardApi.submissionsPath)['size'], '1');
     });
 
+    testWidgets("counts collectors' earlier days not submitted",
+        (tester) async {
+      final dashboard = FakeDashboardBackend()
+        ..unsubmitted = [
+          for (final date in ['2026-11-21', '2026-11-24', '2026-11-25'])
+            {
+              'collectorStaffId': 'PC900101',
+              'collectorName': 'Kofi Asare',
+              'branchName': 'Tarkwa',
+              'date': date,
+              'paymentCount': 2,
+              'amount': 200,
+              'failedCount': 0,
+              'failedAmount': 0,
+            },
+        ];
+      await pumpDashboard(tester, dashboard: dashboard);
+
+      // 25 November is today, still being collected.
+      expect(textOf(tester, 'count.missedDays'), '2');
+      await tester.tap(key('card.missedDays'));
+      expect(opened, [DashboardTarget.missedDays]);
+    });
+
+    testWidgets('a backend without the list counts no missed days',
+        (tester) async {
+      await pumpDashboard(tester);
+
+      expect(textOf(tester, 'count.missedDays'), '0');
+    });
+
     testWidgets('cards open their page', (tester) async {
       await pumpDashboard(tester);
 

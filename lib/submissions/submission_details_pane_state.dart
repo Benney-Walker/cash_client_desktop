@@ -146,9 +146,11 @@ class SubmissionDetailsPaneState extends State<SubmissionDetailsPane> {
     final scheme = Theme.of(context).colorScheme;
     final when = submission.submittedAt;
     final approvedAt = submission.approvedAt;
+    final day = submission.collectionDate;
     final details = [
       submission.collectorStaffId,
       submission.branchName,
+      if (day != null) 'day of ${isoDate(day)}',
       if (when != null) 'submitted ${dateAndTime(when)}',
       if (approvedAt != null)
         [
@@ -308,8 +310,13 @@ class SubmissionDetailsPaneState extends State<SubmissionDetailsPane> {
             children: [
               Expanded(
                 child: Text(
-                  'Approving is final and signs ${submission.collectorName} '
-                  'out until tomorrow.',
+                  submission.collectedOn(DateTime.now())
+                      ? 'Approving is final and signs '
+                          '${submission.collectorName} out until tomorrow.'
+                      : "Approving is final. It doesn't sign "
+                          '${submission.collectorName} out: this is an '
+                          'earlier day.',
+                  key: const Key('sub.approveNote'),
                   style: textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

@@ -2,6 +2,7 @@
 /// Approvals, a tab).
 enum DashboardTarget {
   submissions,
+  missedDays,
   idDocuments,
   memberUpdates,
   loanApplications,

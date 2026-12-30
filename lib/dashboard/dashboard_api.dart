@@ -1,9 +1,11 @@
 import 'package:http/http.dart' as http;
 
 import '../api/api_call.dart';
+import '../api/api_exception.dart';
 import '../api/endpoint.dart';
 import '../api/paged.dart';
 import '../common/dates.dart';
+import '../submissions/unsubmitted_day.dart';
 import 'dashboard_models.dart';
 
 export 'dashboard_models.dart';
@@ -28,6 +30,7 @@ class DashboardApi {
   static const memberUpdatesPath = '/api/v1/member-update-requests';
   static const loanApplicationsPath = '/api/v1/loan-applications';
   static const membersPath = '/api/v1/members';
+  static const unsubmittedPath = '/api/v1/unsubmitted-collections';
 
   final String _baseUrl;
   final http.Client _client;
@@ -92,6 +95,26 @@ class DashboardApi {
   /// Collectors' handed-in days still waiting to be counted.
   Future<int> submissionsWaiting() =>
       _count(submissionsPath, {'status': 'SUBMITTED'});
+
+  /// Collectors' days before [today] not handed in yet (banking PR #46;
+  /// Managers every branch, Agents their own). A backend without the list
+  /// (404) counts none, so the rest of "Waiting for you" still adds up.
+  Future<int> missedCollectorDays(DateTime today) async {
+    final Object? rows;
+    try {
+      rows = await _get(unsubmittedPath, const {});
+    } on ApiException catch (error) {
+      if (error.failure == ApiFailure.notFound) return 0;
+      rethrow;
+    }
+    if (rows is! List) throw unexpectedOk();
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    return rows
+        .map(UnsubmittedDay.fromJson)
+        .whereType<UnsubmittedDay>()
+        .where((day) => day.date.isBefore(startOfToday))
+        .length;
+  }
 
   /// ID documents waiting for review (Managers: every branch; Agents: their
   /// own branch's members).

@@ -1,4 +1,6 @@
+import 'package:cash_client_desktop/common/dates.dart';
 import 'package:cash_client_desktop/common/main_button.dart';
+import 'package:cash_client_desktop/submissions/submission_models.dart';
 import 'package:cash_client_desktop/submissions/submissions_page.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +11,12 @@ import '../support/fakes.dart';
 void main() {
   late FakeSubmissionBackend backend;
 
-  Future<void> pumpPage(WidgetTester tester, {num expected = 2310}) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    num expected = 2310,
+    SubmissionsTab initialTab = SubmissionsTab.waiting,
+    List<Map<String, dynamic>>? unsubmitted = const [],
+  }) async {
     tester.view.physicalSize = const Size(1280, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -18,10 +25,13 @@ void main() {
       ..waiting.add(FakeSubmissionBackend.submissionJson('s1',
           expected: expected, failedCount: 1, failedAmount: 20))
       ..waiting.add(FakeSubmissionBackend.submissionJson('s2',
-          collector: 'Esi Quaye', expected: 1145.5));
+          collector: 'Esi Quaye', expected: 1145.5))
+      ..unsubmitted = unsubmitted == null ? null : [...unsubmitted];
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
-      home: Scaffold(body: SubmissionsPage(api: backend.api)),
+      home: Scaffold(
+        body: SubmissionsPage(api: backend.api, initialTab: initialTab),
+      ),
     ));
     await tester.pumpAndSettle();
   }
@@ -187,5 +197,115 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No submissions are waiting.'), findsOneWidget);
+  });
+
+  group('the day each submission covers', () {
+    testWidgets('rows and details show the collection day', (tester) async {
+      await pumpPage(tester);
+
+      expect(find.textContaining('Day of 2026-11-24'), findsWidgets);
+      await open(tester, 's1');
+      expect(find.textContaining('day of 2026-11-24'), findsOneWidget);
+    });
+
+    testWidgets("approving an earlier day says it doesn't sign them out",
+        (tester) async {
+      await pumpPage(tester);
+
+      await open(tester, 's1');
+
+      expect(
+        tester.widget<Text>(key('approveNote')).data,
+        contains("doesn't sign Yaw Owusu out"),
+      );
+    });
+
+    testWidgets("approving today's day still signs them out", (tester) async {
+      tester.view.physicalSize = const Size(1280, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      backend = FakeSubmissionBackend()
+        ..waiting.add(FakeSubmissionBackend.submissionJson('s9',
+            day: isoDate(DateTime.now())));
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: SubmissionsPage(api: backend.api)),
+      ));
+      await tester.pumpAndSettle();
+
+      await open(tester, 's9');
+
+      expect(
+        tester.widget<Text>(key('approveNote')).data,
+        contains('signs Yaw Owusu out until tomorrow'),
+      );
+    });
+  });
+
+  group('Not submitted', () {
+    final yesterday =
+        isoDate(DateTime.now().subtract(const Duration(days: 1)));
+    final earlier = isoDate(DateTime.now().subtract(const Duration(days: 3)));
+    final today = isoDate(DateTime.now());
+
+    testWidgets("lists collectors' earlier days, not today's",
+        (tester) async {
+      await pumpPage(tester, unsubmitted: [
+        FakeSubmissionBackend.unsubmittedJson(earlier,
+            collector: 'Ama Boateng', branch: 'Prestea', payments: 1, amount: 50),
+        FakeSubmissionBackend.unsubmittedJson(yesterday, failedCount: 1),
+        FakeSubmissionBackend.unsubmittedJson(today, payments: 4, amount: 650),
+      ]);
+
+      expect(find.text('Not submitted (2)'), findsOneWidget);
+      await tester.tap(key('tab.notSubmitted'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ama Boateng'), findsOneWidget);
+      expect(find.text(earlier), findsOneWidget);
+      expect(find.text(yesterday), findsOneWidget);
+      expect(find.text(today), findsNothing);
+      expect(find.text('2 (1 failed)'), findsOneWidget);
+      expect(find.text('200.00'), findsOneWidget);
+      expect(find.text('650.00'), findsNothing);
+    });
+
+    testWidgets('opens on the tab when asked to', (tester) async {
+      await pumpPage(
+        tester,
+        initialTab: SubmissionsTab.notSubmitted,
+        unsubmitted: [FakeSubmissionBackend.unsubmittedJson(yesterday)],
+      );
+
+      expect(find.text('Kofi Asare'), findsOneWidget);
+      expect(key('nothingSelected'), findsNothing);
+    });
+
+    testWidgets('nothing missed is said plainly', (tester) async {
+      await pumpPage(tester, initialTab: SubmissionsTab.notSubmitted);
+
+      expect(key('missedEmpty'), findsOneWidget);
+    });
+
+    testWidgets("a backend without the list says so", (tester) async {
+      await pumpPage(
+        tester,
+        initialTab: SubmissionsTab.notSubmitted,
+        unsubmitted: null,
+      );
+
+      expect(find.textContaining("doesn't list days not submitted"),
+          findsOneWidget);
+    });
+
+    testWidgets('Refresh reloads the list too', (tester) async {
+      await pumpPage(tester);
+      final before = backend.unsubmittedCalls;
+
+      await tester.tap(key('refresh'));
+      await tester.pumpAndSettle();
+
+      expect(backend.unsubmittedCalls, before + 1);
+    });
   });
 }

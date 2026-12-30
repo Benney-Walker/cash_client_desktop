@@ -30,6 +30,10 @@ class FakeDashboardBackend {
     DashboardApi.membersPath: 4,
   };
 
+  /// Days not handed in yet, or 404 while null (a backend without the
+  /// list).
+  List<Map<String, dynamic>>? unsubmitted;
+
   /// The query of the last request to [path].
   Map<String, String> lastQuery(String path) =>
       requests.lastWhere((r) => r.url.path.endsWith(path)).url.queryParameters;
@@ -91,6 +95,12 @@ class FakeDashboardBackend {
         }),
         200,
       );
+    }
+    if (path.endsWith(DashboardApi.unsubmittedPath)) {
+      final rows = unsubmitted;
+      return rows == null
+          ? http.Response(errorBody(404, 'Not found'), 404)
+          : http.Response(jsonEncode(rows), 200);
     }
     for (final entry in counts.entries) {
       if (path.endsWith(entry.key)) {

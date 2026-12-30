@@ -45,6 +45,7 @@ class DashboardPageState extends State<DashboardPage> {
   /// would mislead.
   List<DashboardTarget> get _cards => [
         DashboardTarget.submissions,
+        DashboardTarget.missedDays,
         DashboardTarget.idDocuments,
         if (_admin) DashboardTarget.memberUpdates,
         if (_admin) DashboardTarget.loanApplications,
@@ -90,6 +91,10 @@ class DashboardPageState extends State<DashboardPage> {
     _loadBranchParts();
     final api = widget.api;
     _fill(_counts[DashboardTarget.submissions]!, api.submissionsWaiting);
+    _fill(
+      _counts[DashboardTarget.missedDays]!,
+      () => api.missedCollectorDays(widget.now()),
+    );
     _fill(_counts[DashboardTarget.idDocuments]!, api.idDocumentsToReview);
     if (_admin) {
       _fill(_counts[DashboardTarget.memberUpdates]!, api.memberUpdatesWaiting);
@@ -395,6 +400,7 @@ class DashboardPageState extends State<DashboardPage> {
 
   static String _cardLabel(DashboardTarget t) => switch (t) {
         DashboardTarget.submissions => 'Collector days waiting',
+        DashboardTarget.missedDays => 'Collector days not submitted',
         DashboardTarget.idDocuments => 'ID documents to review',
         DashboardTarget.memberUpdates => 'Member updates waiting',
         DashboardTarget.loanApplications => 'Loan applications waiting',

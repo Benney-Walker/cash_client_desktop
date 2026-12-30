@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_exception.dart';
+import '../common/dates.dart';
 import '../common/page_title.dart';
+import '../reports/report_table.dart';
 import 'submission_api.dart';
 import 'submission_details_pane.dart';
 import 'submission_list_tile.dart';
@@ -11,8 +14,13 @@ import 'submissions_page.dart';
 class SubmissionsPageState extends State<SubmissionsPage> {
   static const double _listWidth = 280;
   static const double _columnGap = 24;
+  static const double _tabsWidth = 560;
 
-  SubmissionStatus _status = SubmissionStatus.submitted;
+  late SubmissionsTab _tab = widget.initialTab;
+
+  SubmissionStatus get _status => _tab == SubmissionsTab.approved
+      ? SubmissionStatus.approved
+      : SubmissionStatus.submitted;
   List<CollectorSubmission> _items = const [];
   int _page = 0;
   bool _hasMore = false;
@@ -23,10 +31,41 @@ class SubmissionsPageState extends State<SubmissionsPage> {
   int _loadNumber = 0;
   String? _selectedId;
 
+  /// Days before today not handed in yet (owner decision 30 December
+  /// 2026); loaded with the page so the tab can show how many.
+  List<UnsubmittedDay>? _missed;
+  Object? _missedError;
+  bool _missedLoading = false;
+  int _missedRun = 0;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadMissed();
+  }
+
+  void _refreshAll() {
+    _load();
+    _loadMissed();
+  }
+
+  Future<void> _loadMissed() async {
+    final run = ++_missedRun;
+    setState(() {
+      _missedLoading = true;
+      _missedError = null;
+    });
+    try {
+      final days = await widget.api.missedDays(today: DateTime.now());
+      if (mounted && run == _missedRun) setState(() => _missed = days);
+    } catch (error) {
+      if (mounted && run == _missedRun) setState(() => _missedError = error);
+    } finally {
+      if (mounted && run == _missedRun) {
+        setState(() => _missedLoading = false);
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -72,13 +111,19 @@ class SubmissionsPageState extends State<SubmissionsPage> {
     }
   }
 
-  void _switch(SubmissionStatus status) {
-    if (status == _status) return;
+  void _switch(SubmissionsTab tab) {
+    if (tab == _tab) return;
+    final listChanges = tab != SubmissionsTab.notSubmitted &&
+        (_tab == SubmissionsTab.notSubmitted ||
+            _status !=
+                (tab == SubmissionsTab.approved
+                    ? SubmissionStatus.approved
+                    : SubmissionStatus.submitted));
     setState(() {
-      _status = status;
-      _items = const [];
+      _tab = tab;
+      if (listChanges) _items = const [];
     });
-    _load();
+    if (listChanges) _load();
   }
 
   @override
@@ -93,24 +138,28 @@ class SubmissionsPageState extends State<SubmissionsPage> {
         children: [
           PageTitle('Daily submissions', scopeBranch: widget.scopeBranch),
           const SizedBox(height: 24),
+          _tabs(),
+          const SizedBox(height: 16),
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: _listWidth, child: _list(context)),
-                const SizedBox(width: _columnGap),
-                Expanded(
-                  child: selected == null
-                      ? _nothingSelected(context)
-                      : SubmissionDetailsPane(
-                          key: ValueKey(selected),
-                          api: widget.api,
-                          submissionId: selected,
-                          onApproved: _load,
-                        ),
-                ),
-              ],
-            ),
+            child: _tab == SubmissionsTab.notSubmitted
+                ? _missedView(context)
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: _listWidth, child: _list(context)),
+                      const SizedBox(width: _columnGap),
+                      Expanded(
+                        child: selected == null
+                            ? _nothingSelected(context)
+                            : SubmissionDetailsPane(
+                                key: ValueKey(selected),
+                                api: widget.api,
+                                submissionId: selected,
+                                onApproved: _load,
+                              ),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -194,45 +243,115 @@ class SubmissionsPageState extends State<SubmissionsPage> {
       );
     }
 
-    final waitingLabel = _status == SubmissionStatus.submitted && !_loading
+    return body;
+  }
+
+  Widget _tabs() {
+    final waitingLabel = _tab == SubmissionsTab.waiting && !_loading
         ? 'Waiting ($_total)'
         : 'Waiting';
+    final missed = _missed;
+    final missedLabel =
+        missed == null ? 'Not submitted' : 'Not submitted (${missed.length})';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: SegmentedButton<SubmissionStatus>(
-              segments: [
-                ButtonSegment(
-                  value: SubmissionStatus.submitted,
-                  label: Text(
-                    waitingLabel,
-                    key: const Key('sub.tab.submitted'),
-                  ),
-                ),
-                const ButtonSegment(
-                  value: SubmissionStatus.approved,
-                  label: Text('Approved', key: Key('sub.tab.approved')),
-                ),
-              ],
-              selected: {_status},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => _switch(s.single),
+        SizedBox(
+          width: _tabsWidth,
+          child: SegmentedButton<SubmissionsTab>(
+            segments: [
+              ButtonSegment(
+                value: SubmissionsTab.waiting,
+                label: Text(waitingLabel, key: const Key('sub.tab.submitted')),
               ),
-            ),
-            IconButton(
-              key: const Key('sub.refresh'),
-              tooltip: 'Refresh',
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
+              const ButtonSegment(
+                value: SubmissionsTab.approved,
+                label: Text('Approved', key: Key('sub.tab.approved')),
+              ),
+              ButtonSegment(
+                value: SubmissionsTab.notSubmitted,
+                label: Text(missedLabel, key: const Key('sub.tab.notSubmitted')),
+              ),
+            ],
+            selected: {_tab},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => _switch(s.single),
+          ),
+        ),
+        IconButton(
+          key: const Key('sub.refresh'),
+          tooltip: 'Refresh',
+          onPressed: _loading || _missedLoading ? null : _refreshAll,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    );
+  }
+
+  Widget _missedView(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final missed = _missed;
+    final error = _missedError;
+
+    if (missed == null && _missedLoading) {
+      return const Align(
+        alignment: Alignment.topLeft,
+        child: CircularProgressIndicator(),
+      );
+    }
+    if (missed == null || (error != null && missed.isEmpty)) {
+      return Column(
+        key: const Key('sub.missedError'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            error is ApiException && error.failure == ApiFailure.notFound
+                ? "The server doesn't list days not submitted yet."
+                : submissionLoadErrorMessage(error ?? ''),
+            style: textTheme.bodyMedium?.copyWith(color: scheme.error),
+          ),
+          TextButton.icon(
+            onPressed: _loadMissed,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try again'),
+          ),
+        ],
+      );
+    }
+    if (missed.isEmpty) {
+      return Text(
+        'Every collector has handed in their earlier days.',
+        key: const Key('sub.missedEmpty'),
+        style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+      );
+    }
+    return ListView(
+      children: [
+        Text(
+          "These collectors still hold cash from days they haven't "
+          'submitted. They submit each day from the mobile app.',
+          style:
+              textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
-        Expanded(child: body),
+        ReportTable(
+          keyPrefix: 'sub.missed',
+          columns: const ['Collector', 'Branch', 'Day', 'Payments', 'Cash held'],
+          numeric: const {3, 4},
+          rows: [
+            for (final day in missed)
+              [
+                day.collectorName,
+                day.branchName ?? '—',
+                isoDate(day.date),
+                day.failedCount == 0
+                    ? '${day.paymentCount}'
+                    : '${day.paymentCount} (${day.failedCount} failed)',
+                day.amount.plain,
+              ],
+          ],
+        ),
       ],
     );
   }
