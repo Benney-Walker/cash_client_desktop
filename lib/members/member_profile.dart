@@ -60,7 +60,9 @@ class MemberProfile {
         jsonFullName(json['firstName'], json['middleName'], json['lastName']);
     final accounts = json['accounts'];
     if (id == null || name.isEmpty) return null;
-    final limited = json['detailLevel'] == 'LIMITED';
+    // The backend's `limitedView` (banking PR #40): an Agent opening
+    // another branch's member gets no personal details.
+    final limited = json['limitedView'] == true;
     return MemberProfile(
       memberId: id,
       fullName: name,

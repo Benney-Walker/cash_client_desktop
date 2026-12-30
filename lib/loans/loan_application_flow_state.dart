@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +12,7 @@ import '../common/outlined_section.dart';
 import '../common/page_title.dart';
 import '../common/question_step.dart';
 import '../common/step_flow.dart';
+import '../common/uuid.dart';
 import 'loan_api.dart';
 import 'loan_application_flow.dart';
 import 'loan_labels.dart';
@@ -44,6 +47,10 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
 
   bool _submitting = false;
   bool _outcomeUnknown = false;
+
+  /// The key sent with the application, and the details it was made for.
+  String? _idempotencyKey;
+  String? _keyedDetails;
   String? _submitError;
   LoanApplicationRecord? _sent;
 
@@ -148,6 +155,17 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
     widget.onClose();
   }
 
+  /// One key per application: kept while the details stay the same, so a
+  /// retry resends it; new details get a new key.
+  String _keyFor(NewLoanApplication application) {
+    final details = jsonEncode(application.toJson());
+    if (details != _keyedDetails) {
+      _keyedDetails = details;
+      _idempotencyKey = newUuid();
+    }
+    return _idempotencyKey!;
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     final purpose = _purpose.text.trim();
@@ -164,7 +182,10 @@ class LoanApplicationFlowState extends State<LoanApplicationFlow> {
       _submitError = null;
     });
     try {
-      final sent = await widget.api.apply(application);
+      final sent = await widget.api.apply(
+        application,
+        idempotencyKey: _keyFor(application),
+      );
       if (mounted) setState(() => _sent = sent);
     } catch (e) {
       if (!mounted) return;

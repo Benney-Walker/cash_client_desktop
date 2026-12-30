@@ -38,10 +38,6 @@ class MemberSearchPaneState extends State<MemberSearchPane> {
 
   bool get _isManager => widget.branchApi != null;
 
-  /// A search limited to the chosen branch: the app filters it, so the
-  /// backend's total counts every branch and isn't shown.
-  bool get _filteredSearch => _branchId != null && _searched.isNotEmpty;
-
   @override
   void initState() {
     super.initState();
@@ -167,11 +163,10 @@ class MemberSearchPaneState extends State<MemberSearchPane> {
       _branches.where((b) => b.id == _branchId).firstOrNull?.name;
 
   String _countLabel() {
-    final count = _filteredSearch ? _results.length : _total;
-    final members = count == 1 ? '1 member' : '$count members';
+    final members = _total == 1 ? '1 member' : '$_total members';
     if (_searched.isEmpty) return members;
     final branch = _branchName;
-    if (_filteredSearch && branch != null) return '$members found in $branch';
+    if (branch != null) return '$members found in $branch';
     return '$members found';
   }
 

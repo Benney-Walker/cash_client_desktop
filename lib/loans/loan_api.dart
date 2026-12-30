@@ -89,13 +89,21 @@ class LoanApi {
         (throw unexpectedOk());
   }
 
-  /// `POST /api/v1/loan-applications` (answers 201).
-  Future<LoanApplicationRecord> apply(NewLoanApplication application) async {
+  /// `POST /api/v1/loan-applications` (answers 201). Resending the same
+  /// [idempotencyKey] answers 200 with the first application, so a retry
+  /// after a lost answer never records it twice (banking PR #39).
+  Future<LoanApplicationRecord> apply(
+    NewLoanApplication application, {
+    required String idempotencyKey,
+  }) async {
     final response = await sendChecked(
       () => _client.post(
         apiUri(_baseUrl, applicationsPath),
         headers: _json,
-        body: jsonEncode(application.toJson()),
+        body: jsonEncode({
+          ...application.toJson(),
+          'idempotencyKey': idempotencyKey,
+        }),
       ),
       timeout: timeout,
     );

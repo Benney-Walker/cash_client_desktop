@@ -34,6 +34,9 @@ class FakeMemberBackend {
   int? searchTotal;
   final searches = <(String, int)>[];
 
+  /// The branchId each search sent (null for every branch).
+  final searchBranches = <String?>[];
+
   /// What the member list (`GET /api/v1/members`) answers: [listResults],
   /// whatever the branch, or an error when [listStatus] isn't 200.
   /// [lists] records (branchId, page).
@@ -84,7 +87,7 @@ class FakeMemberBackend {
         'membershipStatus': 'PENDING',
         'branchId': 'b-tarkwa',
         'branchName': 'Tarkwa',
-        'detailLevel': limited ? 'LIMITED' : 'FULL',
+        'limitedView': limited,
         'accounts': [
           {'accountNumber': '1001234', 'accountType': 'SHARES', 'status': 'INACTIVE'},
           {'accountNumber': '2004567', 'accountType': 'SAVINGS', 'status': 'INACTIVE'},
@@ -160,12 +163,19 @@ class FakeMemberBackend {
     if (path == MemberApi.searchPath) {
       final query = request.url.queryParameters['query'] ?? '';
       final page = int.parse(request.url.queryParameters['page'] ?? '0');
+      final branchId = request.url.queryParameters['branchId'];
       searches.add((query, page));
+      searchBranches.add(branchId);
       if (searchStatus != 200) {
         return _stream(searchStatus, errorBody(searchStatus, 'Not found'));
       }
-      final total = searchTotal ?? searchResults.length;
-      return _stream(200, pagedJson(searchResults, page: page, total: total));
+      // Like the backend since its PR #36: a branchId keeps that branch's
+      // members only.
+      final rows = branchId == null
+          ? searchResults
+          : searchResults.where((m) => m['branchId'] == branchId).toList();
+      final total = searchTotal ?? rows.length;
+      return _stream(200, pagedJson(rows, page: page, total: total));
     }
     if (path == MemberApi.membersPath && request.method == 'GET') {
       final branchId = request.url.queryParameters['branchId'];

@@ -484,6 +484,13 @@ test/                  mirrors lib/
   Theme and Sidebar cards side by side, and the credit union with "Cash
   Client 1.0.0" at the bottom; the build number and the server address are
   no longer shown there.
+- **2026-12-30** Caught up with the banking backend's merged changes (Ben):
+  member details read `limitedView` (an Agent opening another branch's
+  member sees the limited view instead of blank details); a search
+  limited to a branch sends `branchId` and the backend does the filtering
+  (the app's page-by-page filter is gone); loan applications send an
+  `idempotencyKey`, kept for retries of the same application, so a retry
+  after a lost answer can't record it twice.
 
 ## Known limitations
 
@@ -496,18 +503,6 @@ test/                  mirrors lib/
   (requested 28 December), Fees and limits says the server doesn't offer
   them yet, and the counter can't show the withdrawal fee or the
   first-deposit rules before sending (the result shows the fee charged).
-- Until the backend reads `idempotencyKey` on add-member, a retry after a
-  lost answer gets `MEMBER_PHONE_TAKEN` (the app says the member was
-  probably registered).
-- Member details have no branch or limited view yet (session log, Open
-  items).
-- Until the backend's search takes `branchId`, a search limited to a
-  branch is filtered by the app, so it may need "Show more" to find
-  matches spread over many pages, and its count is of what's loaded.
-- The backend still lets Agents call staff edit, roles and status
-  (`/api/v1/**` allows both roles); the app only hides them.
-- The backend's locked-account message still says "Ask an administrator";
-  the app shows it as sent.
 - macOS builds haven't been run; the first release is Windows only.
 - The macOS menu bar still shows the project name `cash_client_desktop`.
   Changing the product name affects the bundle identifier and is left for

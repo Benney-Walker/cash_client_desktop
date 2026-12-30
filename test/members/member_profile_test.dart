@@ -34,11 +34,11 @@ void main() {
       expect(member.accounts, hasLength(2));
     });
 
-    test("today's backend, without branch or detail level, still reads", () {
+    test('a profile without branch or limitedView still reads', () {
       final json = FakeMemberBackend.profileJson()
         ..remove('branchId')
         ..remove('branchName')
-        ..remove('detailLevel');
+        ..remove('limitedView');
 
       final member = MemberProfile.fromJson(json)!;
 

@@ -46,9 +46,6 @@ class MemberApi {
   static const minQueryLength = 2;
   static const pageSize = 20;
 
-  /// The most search pages one branch-limited search reads.
-  static const branchSearchPagesPerCall = 5;
-
   /// How many of the signed-in staff member's own requests are read to find
   /// the latest one for a member (the backend's largest page).
   static const myRequestsPageSize = 100;
@@ -89,48 +86,21 @@ class MemberApi {
     return id;
   }
 
-  /// `GET /api/v1/members/search`: members of every branch matching
-  /// part of a name, part of a phone number, or an exact account number,
-  /// sorted by last then first name. Managers and Agents.
+  /// `GET /api/v1/members/search`: members matching part of a name, part
+  /// of a phone number, or an exact account number, sorted by last then
+  /// first name. Managers and Agents. Every branch, or only [branchId]'s
+  /// (banking PR #36: Managers any branch, Agents only their own).
   ///
-  /// With [branchId], only that branch's members are kept. The backend's
-  /// search can't be limited to a branch yet (asked for on 28 December
-  /// 2026), so the app filters its pages, reading up to
-  /// [branchSearchPagesPerCall] of them so a page without a match doesn't
-  /// look like the end. The answer's `number` is then the last page read
-  /// (ask for the one after it next) and `totalElements` counts every
-  /// branch.
-  ///
-  /// Throws [ApiException]; `validation` (400) for a blank query.
+  /// Throws [ApiException]; `validation` (400) for a blank query,
+  /// `forbidden` for an Agent naming another branch.
   Future<MemberSearchPage> searchMembers(
     String query, {
     int page = 0,
     String? branchId,
   }) async {
-    var result = await _searchPage(query, page);
-    if (branchId == null) return result;
-    bool inBranch(MemberSummary member) => member.branchId == branchId;
-    final kept = result.items.where(inBranch).toList();
-    var pagesRead = 1;
-    while (kept.isEmpty &&
-        result.hasMore &&
-        pagesRead < branchSearchPagesPerCall) {
-      result = await _searchPage(query, result.number + 1);
-      kept.addAll(result.items.where(inBranch));
-      pagesRead++;
-    }
-    return PagedResult(
-      items: kept,
-      number: result.number,
-      size: result.size,
-      totalElements: result.totalElements,
-      totalPages: result.totalPages,
-    );
-  }
-
-  Future<MemberSearchPage> _searchPage(String query, int page) async {
     final uri = apiUri(_baseUrl, searchPath, {
       'query': query.trim(),
+      'branchId': ?branchId,
       'page': '$page',
       'size': '$pageSize',
     });

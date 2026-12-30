@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cash_client_desktop/loans/loan_application_flow.dart';
 import 'package:cash_client_desktop/members/member_profile.dart';
 import 'package:cash_client_desktop/theme/app_theme.dart';
@@ -163,7 +165,9 @@ void main() {
 
     await tapKey(tester, 'next');
 
-    expect(loans.lastBody('/loan-applications'), {
+    final body = loans.lastBody('/loan-applications')!;
+    expect(body.remove('idempotencyKey'), isA<String>());
+    expect(body, {
       'memberId': 'm-1',
       'productId': 1,
       'amount': 2000.0,
@@ -197,6 +201,14 @@ void main() {
       ..actionCode = 'LOAN_APPLICATION_PENDING';
     await tapKey(tester, 'next');
     expect(find.textContaining('was probably sent then'), findsOneWidget);
+
+    final keys = [
+      for (final r in backend.requests)
+        if (r.method == 'POST' && r.url.path.endsWith('/loan-applications'))
+          (jsonDecode(r.body) as Map<String, dynamic>)['idempotencyKey'],
+    ];
+    expect(keys, hasLength(2));
+    expect(keys.toSet(), hasLength(1));
   });
 
   testWidgets('started from a member, the member is filled in',

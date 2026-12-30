@@ -397,20 +397,13 @@ void main() {
     expect(key('memberDetails.upload'), findsOneWidget);
   });
 
-  test('a branch-limited search reads on past pages without a match',
-      () async {
-    final members = FakeMemberBackend()
-      ..searchResults = [FakeMemberBackend.summaryJson('m-ama', 'Ama')]
-      ..searchTotal = MemberApi.pageSize * 10;
+  test('a branch-limited search sends the branch to the backend', () async {
+    final members = FakeMemberBackend();
 
-    final page = await members.api
-        .searchMembers('Mensah', branchId: 'b-accra');
+    await members.api.searchMembers('Mensah', branchId: 'b-accra');
+    await members.api.searchMembers('Mensah');
 
-    expect(page.items, isEmpty);
-    expect(members.searches.map((s) => s.$2),
-        List.generate(MemberApi.branchSearchPagesPerCall, (i) => i));
-    expect(page.number, MemberApi.branchSearchPagesPerCall - 1);
-    expect(page.hasMore, isTrue);
+    expect(members.searchBranches, ['b-accra', null]);
   });
 
   test('the list sends the branch, page and size', () async {
